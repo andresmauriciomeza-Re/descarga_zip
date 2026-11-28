@@ -733,7 +733,9 @@ export function FichaTecnicaEditor({
               <div className="flex flex-wrap gap-2">
                 {filas.map((fila, idx) => (
                   <div key={idx}
-                    className="flex-1 min-w-[9rem] flex items-center justify-between gap-2 px-3 py-2.5 bg-muted rounded-xl border border-border focus-within:ring-2 focus-within:ring-primary/30">
+                    className={`flex-1 min-w-[9rem] flex items-center justify-between gap-2 px-3 py-2.5 bg-muted rounded-xl border focus-within:ring-2 focus-within:ring-primary/30 ${
+                      porcionesFijas(idx, fila.tamano) ? "border-border" : "border-[var(--pn-borde-campo)]"
+                    }`}>
                     <span className="min-w-0 truncate text-sm font-medium text-foreground">{fila.tamano}</span>
                     <input type="number" min={1} step={1} value={fila.porciones}
                       aria-label={`Porciones de ${fila.tamano}`}

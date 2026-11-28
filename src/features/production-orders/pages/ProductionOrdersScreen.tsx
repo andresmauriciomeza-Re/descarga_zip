@@ -1892,7 +1892,7 @@ export function OrdenProduccionScreen({
               </div>
               <div className="shrink-0 flex gap-3 px-5 py-4 border-t border-border">
                 <button onClick={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }}
-                  className="flex-1 py-2 min-h-[2.875rem] border-2 border-black rounded-2xl text-base font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors">
+                  className="flex-1 py-2 min-h-[2.875rem] border-2 border-[#BFB3A6] rounded-2xl text-base font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors">
                   Todavía no
                 </button>
                 <button

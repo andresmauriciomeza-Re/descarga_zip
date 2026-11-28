@@ -186,7 +186,7 @@ export function SelectorProductoInsumo({
       <div
         ref={trigger}
         className={`relative min-h-[2.875rem] h-[2.875rem] w-full rounded-[0.875rem] bg-white border-2 focus-within:ring-2 focus-within:ring-primary/30 ${
-          open ? "border-primary" : "border-border"
+          open ? "border-primary" : "border-[var(--pn-borde-campo)]"
         }`}
       >
         <Search className="absolute left-[1.125rem] top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground pointer-events-none" />

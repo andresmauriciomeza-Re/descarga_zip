@@ -45,7 +45,7 @@ body:has([data-panel-texto-grande]) {
 .pn-boton:active:not(:disabled) { transform: scale(.98); }
 .pn-boton:disabled, .pn-boton[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .pn-boton--principal { background: var(--rojo); color: #fff; border-color: var(--rojo); }
-.pn-boton--normal { background: #fff; color: var(--texto); border-color: #1a1a1a; }
+.pn-boton--normal { background: #fff; color: var(--texto); border-color: #BFB3A6; }
 .pn-boton--peligro { background: #fff; color: var(--rojo); border-color: var(--rojo); }
 .pn-boton--bien { background: var(--verde); color: #fff; border-color: var(--verde); }
 .pn-boton--oscuro { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
@@ -78,12 +78,18 @@ body:has([data-panel-texto-grande]) {
 .pn-aviso .pn-boton { background: var(--ambar-texto); color: #fff; border-color: var(--ambar-texto); }
 
 /* ── Buscador y campos ── */
+/* Borde de los campos del panel: 3:1 o más contra blanco y crema. */
+:root { --pn-borde-campo: #8F8275; }
+/* Campos y desplegables hechos con Tailwind. Desde <body> para cubrir los
+   modales en portal. Error (también el rojo al enfocar), deshabilitado y solo
+   lectura conservan su borde. .w-8 es el botón de icono de EstadoSelect. */
+body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"]):is(.border-border, .border-input):not(:disabled, [readonly], [aria-invalid="true"], .border-red-300, .border-red-400, .border-destructive, .border-primary, .focus\:border-red-400:focus, .pn-campo--error *, .w-8) { border-color: var(--pn-borde-campo); }
 .pn-etiqueta { display: block; font-size: 1.125rem; font-weight: 600; color: var(--texto); margin-bottom: 0.5rem; }
 .pn-buscador { position: relative; }
 /* Icono de 1.5rem centrado en el campo de 2.875rem: (2.875 - 1.5) / 2. */
 .pn-buscador svg { position: absolute; left: 0.875rem; bottom: 0.6875rem; color: var(--gris-texto); pointer-events: none; }
-.pn-buscador input { width: 100%; height: 2.875rem; padding: 0 0.875rem 0 2.875rem; font-size: 1rem; border: 2px solid var(--borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
-.pn-campo input, .pn-campo select, .pn-campo textarea { width: 100%; height: 2.875rem; padding: 0 0.75rem; font-size: 1rem; border: 2px solid var(--borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
+.pn-buscador input { width: 100%; height: 2.875rem; padding: 0 0.875rem 0 2.875rem; font-size: 1rem; border: 2px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
+.pn-campo input, .pn-campo select, .pn-campo textarea { width: 100%; height: 2.875rem; padding: 0 0.75rem; font-size: 1rem; border: 2px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
 .pn-campo textarea { height: auto; min-height: 5.5rem; padding: 0.625rem 0.75rem; }
 .pn-campo--error input, .pn-campo--error select, .pn-campo--error textarea { border-color: var(--rojo); }
 .pn-campo__ayuda { font-size: 1rem; color: var(--gris-texto); margin: 0.375rem 0 0; }
@@ -735,16 +741,16 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 /* Editor de recetas (ficha técnica) con letra y campos grandes */
 .pn-ficha .text-xs, .pn-ficha .text-\[0\.6875rem\], .pn-ficha .text-\[0\.625rem\] { font-size: 1rem !important; }
 .pn-ficha .text-sm { font-size: 1.125rem !important; }
-.pn-ficha input:not([type="checkbox"]), .pn-ficha select { min-height: 2.875rem; font-size: 1rem !important; border: 2px solid var(--borde-campo); border-radius: 0.75rem; background: #fff; }
+.pn-ficha input:not([type="checkbox"]), .pn-ficha select { min-height: 2.875rem; font-size: 1rem !important; border: 2px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; }
 .pn-ficha table { font-size: 1.125rem; }
 .pn-ficha table td, .pn-ficha table th { padding-top: 0.625rem; padding-bottom: 0.625rem; }
 .pn-ficha button { font-size: 1.0625rem; }
 .pn-ficha .pn-quitar { border: 2px solid var(--rojo); color: var(--rojo); border-radius: 0.75rem; padding: 0 0.875rem; min-height: 2.875rem; font-weight: 600; background: #fff; display: inline-flex; align-items: center; gap: 0.375rem; }
-.pn-ficha .pn-cambiar { border: 2px solid #1a1a1a; color: var(--texto); border-radius: 0.75rem; padding: 0 0.875rem; min-height: 2.875rem; font-weight: 600; background: #fff; display: inline-flex; align-items: center; gap: 0.375rem; }
+.pn-ficha .pn-cambiar { border: 2px solid #BFB3A6; color: var(--texto); border-radius: 0.75rem; padding: 0 0.875rem; min-height: 2.875rem; font-weight: 600; background: #fff; display: inline-flex; align-items: center; gap: 0.375rem; }
 
 /* ═══════════ Proveedores / formularios compartidos ═══════════ */
 .pn-lectura { display: flex; align-items: center; min-height: 2.875rem; padding: 0 0.75rem; font-size: 1rem; background: var(--gris-suave); border: 2px solid var(--borde-suave); border-radius: 0.75rem; color: var(--gris-texto); }
-.pn-campo button[role="combobox"] { min-height: 2.875rem; font-size: 1rem; border: 2px solid var(--borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); padding: 0 0.75rem; }
+.pn-campo button[role="combobox"] { min-height: 2.875rem; font-size: 1rem; border: 2px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); padding: 0 0.75rem; }
 .pn-campo input[type="file"] { height: auto; min-height: 2.875rem; padding: 0.375rem 0.75rem; font-size: 1rem; }
 .pn-prov-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(26.25rem, 100%), 1fr)); }
 .pn-tarjeta { display: flex; flex-direction: column; gap: 0.875rem; background: #fff; border: 2px solid var(--borde-suave); border-radius: 1.25rem; padding: 1.25rem 1.375rem; color: var(--texto); }

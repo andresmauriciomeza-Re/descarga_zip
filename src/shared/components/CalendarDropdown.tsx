@@ -184,7 +184,7 @@ export function CalendarDropdown({
         }}
         aria-invalid={error}
         className={`w-full flex items-center justify-between px-3 py-2.5 min-h-[2.875rem] bg-muted rounded-xl border text-sm text-foreground hover:border-primary/50 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-          error ? "border-red-400 focus:ring-red-300" : "border-border"
+          error ? "border-red-400 focus:ring-red-300" : "border-[var(--pn-borde-campo)]"
         }`}
       >
         <span className={displayDate ? "text-foreground" : "text-muted-foreground"}>

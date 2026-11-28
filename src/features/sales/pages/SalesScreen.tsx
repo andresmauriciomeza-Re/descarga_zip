@@ -2654,7 +2654,7 @@ export function VentasScreen({
                 <div className="flex gap-2 px-5 pb-5">
                   <button
                     onClick={cerrarAnular}
-                    className="flex-1 py-2.5 max-md:min-h-11 rounded-2xl min-h-[2.875rem] border-2 border-black text-base font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
+                    className="flex-1 py-2.5 max-md:min-h-11 rounded-2xl min-h-[2.875rem] border-2 border-[#BFB3A6] text-base font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
                   >
                     No, dejarlo como está
                   </button>

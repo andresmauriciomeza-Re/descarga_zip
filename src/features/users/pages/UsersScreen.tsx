@@ -259,8 +259,8 @@ export function GestionUsuariosScreen({
           <p>Los clientes se agregan en Clientes y los trabajadores en Empleados. Ahí mismo se les crea la cuenta.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {onIrAClientes && <BotonAccion onClick={onIrAClientes} style={{ background: "#fff", color: "var(--texto)", borderColor: "#1a1a1a" }}>Ir a Clientes</BotonAccion>}
-          {onIrAEmpleados && <BotonAccion onClick={onIrAEmpleados} style={{ background: "#fff", color: "var(--texto)", borderColor: "#1a1a1a" }}>Ir a Empleados</BotonAccion>}
+          {onIrAClientes && <BotonAccion onClick={onIrAClientes} style={{ background: "#fff", color: "var(--texto)", borderColor: "#BFB3A6" }}>Ir a Clientes</BotonAccion>}
+          {onIrAEmpleados && <BotonAccion onClick={onIrAEmpleados} style={{ background: "#fff", color: "var(--texto)", borderColor: "#BFB3A6" }}>Ir a Empleados</BotonAccion>}
         </div>
       </section>
 
