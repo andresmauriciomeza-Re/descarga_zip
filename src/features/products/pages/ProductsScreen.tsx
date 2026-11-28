@@ -1,3 +1,4 @@
+import { useIdioma } from "@/shared/i18n";
 import { Download, Package } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
@@ -381,6 +382,7 @@ export function GestionProductosScreen({
   canDelete?: boolean;
   canExportExcel?: boolean;
 }) {
+  const { t: textoUi } = useIdioma();
   const opcionesCategoriaBase = categorias ?? CATEGORIAS_PRODUCTO;
   const [search, setSearch] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"Todos" | TipoProducto>("Todos");
@@ -484,8 +486,20 @@ export function GestionProductosScreen({
     }
   };
 
-  // Bloque 2.4: el historial de versiones de la ficha se pide a la API al abrir
-  // "Ver detalle" (el estado solo trae la vigente de GET /fichas/vigentes).
+  /** Historial guardado de cada producto: mientras `fichas[id]` siga siendo esa
+      misma lista, no se vuelve a pedir (al guardar una versión se reemplaza). */
+  const historialCargado = useRef(new Map<string, FichaVersion[]>());
+  const pedidoEditor = useRef(0);
+
+  // Bloque 2.4: el historial de versiones de la ficha se pide a la API (el
+  // estado solo trae la vigente de GET /fichas/vigentes). Lo usan el detalle y el editor.
+  const pedirHistorial = async (p: Producto) => {
+    const filas = await obtenerFichasDe({ id_producto: Number(p.id) });
+    return filas
+      .map((f) => mapearFichaApi(f, cfgDe(p.idCategoria)))
+      .sort((a, b) => a.version - b.version);
+  };
+
   useEffect(() => {
     if (!detailItem) return;
     const id = detailItem.id;
@@ -493,11 +507,9 @@ export function GestionProductosScreen({
     let cancelado = false;
     void (async () => {
       try {
-        const filas = await obtenerFichasDe({ id_producto: Number(id) });
-        const versiones = filas
-          .map((f) => mapearFichaApi(f, cfgDe(detailItem.idCategoria)))
-          .sort((a, b) => a.version - b.version);
+        const versiones = await pedirHistorial(detailItem);
         if (cancelado || versiones.length === 0) return;
+        historialCargado.current.set(id, versiones);
         setFichas((prev) => ({ ...prev, [id]: versiones }));
         setDetailVIdx(versiones.length - 1);
       } catch {
@@ -616,6 +628,22 @@ export function GestionProductosScreen({
     setEditFichaSel("borrador");
     setFichaOculta(false);
     setConfirmCategoriaEdit(null);
+    // El editor muestra el historial: si no está cargado, se pide ahora.
+    const pedido = ++pedidoEditor.current;
+    const antes = fichas[p.id];
+    if (!p.id || Number.isNaN(Number(p.id))) return;
+    if (antes && historialCargado.current.get(p.id) === antes) return;
+    void pedirHistorial(p)
+      .then((versiones) => {
+        if (versiones.length === 0) return;
+        historialCargado.current.set(p.id, versiones);
+        // Si entretanto se guardó una versión nueva, no se pisa.
+        setFichas((prev) => (prev[p.id] === antes ? { ...prev, [p.id]: versiones } : prev));
+        if (pedidoEditor.current === pedido) setEditFichaVersiones(versiones.map(copiarFicha));
+      })
+      .catch(() => {
+        // Sin historial se queda con la vigente del estado.
+      });
   };
 
   const fmtCOP = (n: number) => `$${n.toLocaleString("es-CO")}`;
@@ -2008,33 +2036,6 @@ export function GestionProductosScreen({
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            {canEdit && (
-              <BotonAccion variante="principal" onClick={() => { openEdit(detailItem); setDetailItem(null); }}>Cambiar datos</BotonAccion>
-            )}
-            {canEdit && llevaFichaDetalle && (
-              <BotonAccion variante="normal" onClick={() => { openEdit(detailItem); setDetailItem(null); }}>Hacer una receta nueva</BotonAccion>
-            )}
-            {canEdit && (detailItem.estado === "Disponible" ? (
-              <BotonAccion
-                variante="peligro"
-                onClick={() => setConfirmEstado({ id: detailItem.id, nombre: detailItem.nombre, current: detailItem.estado, next: "Descontinuado", tieneStock: false })}
-              >
-                Sacar del menú
-              </BotonAccion>
-            ) : (
-              <BotonAccion
-                variante="bien"
-                onClick={() => setConfirmEstado({
-                  id: detailItem.id,
-                  nombre: detailItem.nombre,
-                  current: detailItem.estado,
-                  next: "Automático",
-                  tieneStock: esCategoriaPizza(catName(detailItem.idCategoria)) ? disponiblesMedianaPizza(detailItem) > 0 : detailItem.stockDisponible > 0,
-                })}
-              >
-                Volver a poner en el menú
-              </BotonAccion>
-            ))}
             <BotonAccion variante="oscuro" onClick={() => setDetailItem(null)}>Volver a la lista</BotonAccion>
           </div>
         </div>
@@ -2704,7 +2705,7 @@ export function GestionProductosScreen({
       esCategoriaPizza(catName(p.idCategoria))
       && !(Number(p.precioUnitario) > 0 && Number(p.precioGrande) > Number(p.precioUnitario))
     ) {
-      toast.error("No se puede volver a poner la pizza: sus precios por porción deben ser mayores a 0 y la Grande mayor que la Mediana. Primero ajusta los precios en «Cambiar datos».");
+      toast.error(textoUi("comun.ayuda.preciosPizza"));
       return;
     }
     setConfirmEstado({
@@ -2831,7 +2832,7 @@ export function GestionProductosScreen({
                 }
                 acciones={
                   <div className="pn-acciones-icono">
-                    <BotonIcono accion="ver" texto="verCambiar" onClick={() => abrirDetalle(p)} />
+                    <BotonIcono accion="ver" onClick={() => abrirDetalle(p)} />
                     {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => openEdit(p)} />}
                     {canEdit && (fuera
                       ? <BotonIcono accion="activar" texto="volverMenu" onClick={() => ponerEnMenu(p)} />

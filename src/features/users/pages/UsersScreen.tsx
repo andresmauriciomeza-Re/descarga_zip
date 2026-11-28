@@ -93,10 +93,38 @@ export function GestionUsuariosScreen({
     setFilterEstado(v === "inactivos" ? "inactivo" : "todos");
   };
 
+  // Confirmaciones de las acciones de la fila.
+  const dialogos = (
+    <>
+      <DialogoConfirmacion
+        abierto={!!quitarItem}
+        onCambiarAbierto={a => { if (!a) setQuitarItem(null); }}
+        titulo={`¿Quitarle la entrada a ${quitarItem?.nombre ?? ""}?`}
+        queVaAPasar={[
+          "Ya no podrá entrar al panel ni usar su cargo",
+          "Sí podrá seguir comprando por la página, como cliente",
+          "Puedes devolverle la entrada cuando quieras",
+        ]}
+        textoAccion="Sí, quitarle la entrada"
+        onConfirmar={() => { if (quitarItem) void cambiarEstado(quitarItem, false); }}
+      />
+      <DialogoConfirmacion
+        abierto={!!deleteItem}
+        onCambiarAbierto={a => { if (!a) setDeleteItem(null); }}
+        titulo={`¿Borrar la cuenta de ${deleteItem?.nombre ?? ""}?`}
+        queVaAPasar={[
+          "Se borra para siempre y no se puede deshacer",
+          "Si la cuenta ya tiene registros, no se borra: se le quita la entrada y te lo avisamos",
+        ]}
+        textoAccion="Sí, borrar la cuenta"
+        onConfirmar={() => void eliminar()}
+      />
+    </>
+  );
+
   // ── Detalle de una persona ──
   if (detail) {
     const u = detail;
-    const nombreCorto = u.nombre;
     return (
       <div className="pn-contenido pn-detalle">
         <BotonRuta>
@@ -131,62 +159,8 @@ export function GestionUsuariosScreen({
             {onIrAEmpleados && <BotonAccion onClick={onIrAEmpleados}>Ir a Empleados</BotonAccion>}
           </SeccionFormulario>
 
-          <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-            {canEdit && (
-              u.estado ? (
-                <BotonAccion
-                  variante="normal"
-                  disabled={Boolean(u.esSuperAdmin) || actualizando === u.id}
-                  onClick={() => setQuitarItem(u)}
-                >
-                  Quitarle la entrada
-                </BotonAccion>
-              ) : (
-                <BotonAccion
-                  variante="bien"
-                  disabled={Boolean(u.esSuperAdmin) || actualizando === u.id}
-                  onClick={() => void cambiarEstado(u, true)}
-                >
-                  Devolverle la entrada
-                </BotonAccion>
-              )
-            )}
-            {canDelete && (
-              <BotonAccion
-                variante="peligro"
-                disabled={Boolean(u.esSuperAdmin)}
-                title={u.esSuperAdmin ? "Cuenta de super administrador" : undefined}
-                onClick={() => setDeleteItem(u)}
-              >
-                Borrar
-              </BotonAccion>
-            )}
-          </div>
         </div>
 
-        <DialogoConfirmacion
-          abierto={!!quitarItem}
-          onCambiarAbierto={a => { if (!a) setQuitarItem(null); }}
-          titulo={`¿Quitarle la entrada a ${quitarItem?.nombre ?? nombreCorto}?`}
-          queVaAPasar={[
-            "Ya no podrá entrar al panel ni usar su cargo",
-            "Sí podrá seguir comprando por la página, como cliente",
-            "Puedes devolverle la entrada cuando quieras",
-          ]}
-          textoAccion="Sí, quitarle la entrada"
-          onConfirmar={() => { if (quitarItem) void cambiarEstado(quitarItem, false); }}
-        />
-        <DialogoConfirmacion
-          abierto={!!deleteItem}
-          onCambiarAbierto={a => { if (!a) setDeleteItem(null); }}
-          titulo={`¿Borrar la cuenta de ${deleteItem?.nombre ?? ""}?`}
-          queVaAPasar={[
-            "Se borra para siempre y no se puede deshacer",
-            "Si la cuenta ya tiene registros, no se borra: se le quita la entrada y te lo avisamos",
-          ]}
-          textoAccion="Sí, borrar la cuenta"
-          onConfirmar={() => void eliminar()}
-        />
       </div>
     );
   }
@@ -245,7 +219,28 @@ export function GestionUsuariosScreen({
                   <EstadoEntrada activo={u.estado} />
                 </div>
               }
-              acciones={<BotonIcono accion="ver" texto="verDatos" onClick={() => setDetail(u)} />}
+              acciones={
+                <div className="pn-acciones-icono">
+                  <BotonIcono accion="ver" texto="verDatos" onClick={() => setDetail(u)} />
+                  {canEdit && (
+                    <BotonIcono
+                      accion={u.estado ? "desactivar" : "activar"}
+                      texto={u.estado ? "quitarEntrada" : "devolverEntrada"}
+                      deshabilitado={Boolean(u.esSuperAdmin) || actualizando === u.id}
+                      motivo={u.esSuperAdmin ? "Cuenta de super administrador" : undefined}
+                      onClick={() => (u.estado ? setQuitarItem(u) : void cambiarEstado(u, true))}
+                    />
+                  )}
+                  {canDelete && (
+                    <BotonIcono
+                      accion="borrar"
+                      deshabilitado={Boolean(u.esSuperAdmin)}
+                      motivo="Cuenta de super administrador"
+                      onClick={() => setDeleteItem(u)}
+                    />
+                  )}
+                </div>
+              }
             />
           ))}
         </div>
@@ -264,6 +259,7 @@ export function GestionUsuariosScreen({
         </div>
       </section>
 
+      {dialogos}
       <DialogoConfirmacion
         variante="bloqueo"
         abierto={!!noBorrada}

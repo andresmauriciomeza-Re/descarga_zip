@@ -1,5 +1,5 @@
 import { useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { Ban, Briefcase, CheckCircle2, ClipboardList, Eye, FileText, History, Info, PackageCheck, Pencil, Play, Power, PowerOff, Send, Trash2, Undo2, type LucideIcon } from "lucide-react";
+import { Ban, Briefcase, CheckCircle2, ChefHat, ClipboardList, Eye, FileText, History, Info, PackageCheck, Pencil, Play, Power, PowerOff, Printer, Send, ShieldCheck, Trash2, Undo2, type LucideIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { useIdioma } from "@/shared/i18n";
 
@@ -51,6 +51,7 @@ const ACCIONES = {
   borrar: { icono: Trash2, tono: "rojo" },
   quitar: { icono: Trash2, tono: "rojo" },
   desactivar: { icono: PowerOff, tono: "ambar" },
+  apagar: { icono: PowerOff, tono: "ambar" },
   activar: { icono: Power, tono: "verde" },
   // Pasos de un flujo: rellenos para distinguirlos; anular y dar de baja, con contorno.
   enviar: { icono: Send, tono: "rojo", estilo: "relleno" },
@@ -62,8 +63,11 @@ const ACCIONES = {
   completar: { icono: CheckCircle2, tono: "rojo", estilo: "relleno" },
   resolver: { icono: Undo2, tono: "rojo", estilo: "relleno" },
   contrato: { icono: Briefcase, tono: "rojo", estilo: "relleno" },
-  apagar: { icono: PowerOff, tono: "rojo", estilo: "relleno" },
   anular: { icono: Ban, tono: "rojo", estilo: "contorno" },
+  revisar: { icono: ShieldCheck, tono: "rojo", estilo: "relleno" },
+  tanda: { icono: ChefHat, tono: "rojo", estilo: "relleno" },
+  imprimir: { icono: Printer, tono: "neutro" },
+  devolver: { icono: Undo2, tono: "neutro" },
   baja: { icono: Ban, tono: "rojo", estilo: "contorno" },
 } satisfies Record<string, { icono: LucideIcon; tono: string; estilo?: "relleno" | "contorno" }>;
 
@@ -80,6 +84,7 @@ if (typeof document !== "undefined") {
 export function BotonIcono({
   accion,
   texto = accion,
+  valores,
   onClick,
   deshabilitado = false,
   motivo,
@@ -88,6 +93,8 @@ export function BotonIcono({
   accion: keyof typeof ACCIONES;
   /** Clave en `comun.accion.*`: nombre accesible y tooltip. */
   texto?: string;
+  /** Variables del texto, p. ej. los minutos que quedan. */
+  valores?: Record<string, string | number>;
   onClick?: () => void;
   deshabilitado?: boolean;
   /** Por qué está deshabilitado (en español; se traduce al mostrarlo). */
@@ -97,7 +104,7 @@ export function BotonIcono({
 }) {
   const { t, tf } = useIdioma();
   const { icono: Icono, tono, estilo }: { icono: LucideIcon; tono: string; estilo?: string } = ACCIONES[accion];
-  const nombre = t(`comun.accion.${texto}`);
+  const nombre = t(`comun.accion.${texto}`, valores);
   const [abierto, setAbierto] = useState(false);
   const focoDevuelto = useRef(false);
   const boton = (

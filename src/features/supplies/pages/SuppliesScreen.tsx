@@ -1,7 +1,8 @@
+import { useIdioma } from "@/shared/i18n";
 import React, { useState, useMemo, useEffect } from "react";
 import { AnimatePresence } from "motion/react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Plus, X, Check, Package, AlertTriangle, ChefHat, Download } from "lucide-react";
+import { Plus, X, Check, Package, AlertTriangle, Download } from "lucide-react";
 import { toast } from "sonner";
 import { UnidadSelect } from "@/features/purchases/components/UnitSelect";
 import {
@@ -146,6 +147,7 @@ interface Props {
 }
 
 export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando, errorCarga, onReintentar, fichas, setFichas, idsConFicha, productosMenu = [], abrirOrdenProduccion, recargarProduccion, verOrdenProduccion, abrirOrdenCompra }: Props) {
+  const { t: textoUi } = useIdioma();
   // Categorías con las que trabajan el buscador y los selectores: las de la
   // API (por props) o, si la pantalla se abre sin API, el catálogo local.
   const cats = categorias.length > 0 ? categorias : CATEGORIAS_INSUMO;
@@ -963,7 +965,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           Revisa cómo lo escribiste, cambia el filtro o agrega uno nuevo con «Agregar un insumo».
         </VacioEstado>
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--insumos">
           {paged.map(insumo => {
             const apagado = insumo.estado === "inactivo";
             return (
@@ -975,7 +977,31 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                 centro={barraStock(insumo)}
                 estado={<EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Deshabilitado" : "Habilitado"}</EstadoPill>}
                 acciones={
-                  <BotonIcono accion="ver" texto="verCambiar" onClick={() => { setDetalleItem(insumo); setShowDetalleModal(true); }} />
+                  <div className="pn-acciones-icono">
+                    {insumo.tipo === "ProductoInsumo" && (
+                      <BotonIcono
+                        accion="tanda"
+                        texto="programarTanda"
+                        deshabilitado={!fichaVigente(fichas, insumo) || apagado}
+                        motivo={apagado ? "Está deshabilitado" : !fichaVigente(fichas, insumo) ? "Registra su receta primero" : undefined}
+                        onClick={() => { cerrarDetalle(); abrirOrdenProduccion?.(insumo.id); }}
+                      />
+                    )}
+                    <BotonIcono accion="ver" onClick={() => { setDetalleItem(insumo); setShowDetalleModal(true); }} />
+                    <BotonIcono
+                      accion="editar"
+                      texto="cambiarDatos"
+                      deshabilitado={apagado}
+                      motivo="Habilítalo para poder cambiarlo"
+                      onClick={() => openEdit(insumo)}
+                    />
+                    <BotonIcono
+                      accion={apagado ? "activar" : "desactivar"}
+                      texto={apagado ? "habilitar" : "deshabilitar"}
+                      onClick={() => toggleEstado(insumo.id)}
+                    />
+                    <BotonIcono accion="borrar" onClick={() => intentarEliminar(insumo.id)} />
+                  </div>
                 }
               />
             );
@@ -1254,39 +1280,16 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                           ))}
                         </div>
                       ) : (
-                        <p className="pn-seccion__ayuda">Todavía no tiene receta. Regístrala con «Cambiar datos».</p>
+                        <p className="pn-seccion__ayuda">{textoUi("comun.ayuda.sinReceta")}</p>
                       )}
                     </SeccionFormulario>
                   )}
                 </div>
 
                 <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-                  {esProd && (
-                    <BotonAccion
-                      variante="principal"
-                      icono={ChefHat}
-                      disabled={!fichaVigente(fichas, d) || apagado}
-                      title={apagado ? "Está deshabilitado" : !fichaVigente(fichas, d) ? "Registra su receta primero" : undefined}
-                      onClick={() => { cerrarDetalle(); abrirOrdenProduccion?.(d.id); }}
-                    >
-                      Programar una tanda
-                    </BotonAccion>
-                  )}
-                  <BotonAccion
-                    variante="normal"
-                    disabled={apagado}
-                    title={apagado ? "Habilítalo para poder cambiarlo" : undefined}
-                    onClick={() => { cerrarDetalle(); openEdit(d); }}
-                  >
-                    Cambiar datos
-                  </BotonAccion>
-                  <BotonAccion variante="normal" onClick={() => { cerrarDetalle(); toggleEstado(d.id); }}>
-                    {apagado ? "Habilitar" : "Deshabilitar"}
-                  </BotonAccion>
-                  <BotonAccion variante="peligro" onClick={() => { cerrarDetalle(); intentarEliminar(d.id); }}>Borrar</BotonAccion>
                   <BotonAccion variante="oscuro" onClick={cerrarDetalle}>Cerrar</BotonAccion>
                 </div>
-                {apagado && <p className="pn-campo__ayuda" style={{ marginTop: "0.625rem" }}>Para cambiar sus datos, primero habilítalo.</p>}
+                {apagado && <p className="pn-campo__ayuda" style={{ marginTop: "0.625rem" }}>{textoUi("comun.ayuda.habilitaPrimero")}</p>}
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>

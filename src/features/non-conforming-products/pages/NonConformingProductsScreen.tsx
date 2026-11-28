@@ -914,15 +914,6 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 </SeccionFormulario>
               </div>
               <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-                {canEdit && viewItem.estado === "Pendiente" && (
-                  <BotonAccion variante="principal" onClick={() => { const it = viewItem; setViewItem(null); abrirCompletar(it); }}>Completar</BotonAccion>
-                )}
-                {canEdit && viewItem.estado === "Pendiente" && (
-                  <BotonAccion variante="normal" onClick={() => { const it = viewItem; setViewItem(null); abrirEditar(it); }}>Cambiar datos</BotonAccion>
-                )}
-                {canDelete && viewItem.estado === "Pendiente" && !viewItem.generadoPorSistema && (
-                  <BotonAccion variante="peligro" onClick={() => { const it = viewItem; setViewItem(null); setDeleteTarget(it); }}>Borrar</BotonAccion>
-                )}
                 <BotonAccion variante="oscuro" onClick={() => setViewItem(null)}>Cerrar</BotonAccion>
               </div>
             </Dialog.Content>

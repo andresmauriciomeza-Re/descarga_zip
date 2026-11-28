@@ -201,30 +201,16 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
   const cerrarCrear = () => { setShowCreate(false); resetCreate(); };
   const chipEstado = filterEstado === "inactivo" ? "inactivo" : "todos";
 
-  /** Botón de estado de un cliente: «Desactivar» pide confirmación; «Volver a activar» se hace directo. */
-  const botonEstado = (c: Cliente, enLista = false) => {
+  /** Icono de estado de la fila: «Desactivar» pide confirmación; «Volver a activar» se hace directo. */
+  const botonEstado = (c: Cliente) => {
     if (!canEdit) return null;
-    const bloqueo = bloqueoEstado(c);
-    const cambiar = () => (c.activo ? setDesactivarItem(c) : void toggleEstado(c.id));
-    if (enLista) {
-      return (
-        <BotonIcono
-          accion={c.activo ? "desactivar" : "activar"}
-          deshabilitado={!!bloqueo}
-          motivo={tooltipEstado(c) ?? undefined}
-          onClick={cambiar}
-        />
-      );
-    }
     return (
-      <BotonAccion
-        variante={c.activo ? "peligro" : "bien"}
-        disabled={!!bloqueo}
-        title={tooltipEstado(c) ?? undefined}
-        onClick={cambiar}
-      >
-        {c.activo ? "Desactivar" : "Volver a activar"}
-      </BotonAccion>
+      <BotonIcono
+        accion={c.activo ? "desactivar" : "activar"}
+        deshabilitado={!!bloqueoEstado(c)}
+        motivo={tooltipEstado(c) ?? undefined}
+        onClick={() => (c.activo ? setDesactivarItem(c) : void toggleEstado(c.id))}
+      />
     );
   };
 
@@ -275,7 +261,6 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
               { etiqueta: "Pedidos hechos", valor: <span style={{ font: "700 1.625rem var(--font-titulo)" }}>{c.pedidos}</span> },
             ]} />
           </SeccionFormulario>
-          <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>{botonEstado(c)}</div>
         </div>
         {dialogoDesactivar}
       </div>
@@ -351,7 +336,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
               acciones={
                 <div className="pn-acciones-icono">
                   <BotonIcono accion="ver" texto="verDatosPedidos" onClick={() => setDetailItem(c)} />
-                  {botonEstado(c, true)}
+                  {botonEstado(c)}
                 </div>
               }
             />

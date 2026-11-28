@@ -502,13 +502,6 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
           <p style={{ fontSize: "1.375rem", fontWeight: 600, margin: 0 }}>{cuentaMenu(c)}</p>
           <p className="pn-seccion__ayuda" style={{ margin: "0.5rem 0 0" }}>Para ver y cambiar cada producto, entra a Productos.</p>
         </SeccionFormulario>
-        <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-          {canEdit && <BotonAccion variante="principal" onClick={() => abrirEditar(c)}>Cambiar nombre o dibujo</BotonAccion>}
-          {canEdit && (
-            <BotonAccion variante={apagada(c) ? "bien" : "normal"} onClick={() => pedirCambioEstado(c)}>{apagada(c) ? "Encender" : "Apagar"}</BotonAccion>
-          )}
-          {canDelete && <BotonAccion variante="peligro" onClick={() => pedirEliminar(c)}>Borrar</BotonAccion>}
-        </div>
         {dialogos}
       </div>
     );
@@ -560,7 +553,15 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                   acciones={
                     <div className="pn-acciones-icono">
                       <BotonIcono accion="ver" texto="verProductos" onClick={() => setDetailItem(c)} />
-                      {canEdit && <BotonIcono accion="editar" texto="cambiarNombre" onClick={() => abrirEditar(c)} />}
+                      {canEdit && <BotonIcono accion="editar" texto="cambiarNombreDibujo" onClick={() => abrirEditar(c)} />}
+                      {canEdit && (
+                        <BotonIcono
+                          accion={apagada(c) ? "activar" : "desactivar"}
+                          texto={apagada(c) ? "encender" : "apagarCategoria"}
+                          onClick={() => pedirCambioEstado(c)}
+                        />
+                      )}
+                      {canDelete && <BotonIcono accion="borrar" onClick={() => pedirEliminar(c)} />}
                     </div>
                   }
                 />

@@ -534,20 +534,6 @@ export function SuppliersScreen({
               <TipoPersonaSelector comoEtiqueta valor={s.tipoPersona ?? ""} />
             </div>
 
-            <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start", marginBottom: "1.25rem" }}>
-              {canEdit && (
-                <BotonAccion variante="principal" onClick={() => setEditItem({ ...s })}>Cambiar datos</BotonAccion>
-              )}
-              {canEdit && (
-                <BotonAccion variante={apagado ? "bien" : "normal"} onClick={() => setConfirmToggleId(s.id)}>
-                  {apagado ? "Activar" : "Desactivar"}
-                </BotonAccion>
-              )}
-              {canDelete && (
-                <BotonAccion variante="peligro" onClick={() => alPedirEliminar(s)}>Borrar</BotonAccion>
-              )}
-            </div>
-
             <DetalleContenido s={s} />
 
             {pedidos.length > 0 && (
@@ -621,7 +607,20 @@ export function SuppliersScreen({
                   { etiqueta: "Teléfono", valor: s.telefono || (s as Supplier).contactoTelefono || "—" },
                 ]}
                 estado={<EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Apagado" : "Activo"}</EstadoPill>}
-                acciones={<BotonIcono accion="ver" texto="verTodos" onClick={() => setDetailItem(s)} />}
+                acciones={
+                  <div className="pn-acciones-icono">
+                    <BotonIcono accion="ver" texto="verTodos" onClick={() => setDetailItem(s)} />
+                    {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => setEditItem({ ...s })} />}
+                    {canEdit && (
+                      <BotonIcono
+                        accion={apagado ? "activar" : "desactivar"}
+                        texto={apagado ? "activarProveedor" : "desactivar"}
+                        onClick={() => setConfirmToggleId(s.id)}
+                      />
+                    )}
+                    {canDelete && <BotonIcono accion="borrar" onClick={() => alPedirEliminar(s)} />}
+                  </div>
+                }
               />
             );
           })}

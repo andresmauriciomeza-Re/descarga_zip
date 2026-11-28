@@ -68,10 +68,10 @@ const ESTADO_VENTA_TXT: Record<Venta["estado"], string> = {
 };
 const ESTADO_VENTA_TONO: Record<Venta["estado"], TonoPill> = {
   "Por verificar": "ambar",
-  "En espera": "azul",
-  "Por entregar": "morado",
+  "En espera": "rojo",
+  "Por entregar": "azul",
   Completado: "verde",
-  Devolucion: "gris",
+  Devolucion: "morado",
   Anulado: "rojo",
 };
 const MESES_ES = [

@@ -1826,7 +1826,7 @@ export function VentasScreen({
     "Por entregar": "azul",
     Completado: "verde",
     Devolucion: "morado",
-    Anulado: "gris",
+    Anulado: "rojo",
   };
   const fraseEstado = (p: Venta): string => {
     switch (p.estado) {
@@ -1847,14 +1847,16 @@ export function VentasScreen({
     }
   };
   const esperandoGloria = (p: Venta) => p.estado === "Por verificar" || p.estado === "En espera";
+  /** Paso principal del flujo de la fila. «Imprimir factura» va aparte, tras «Ver». */
   const botonPrincipalVenta = (p: Venta) => {
-    if (esperandoGloria(p)) return <BotonAccion variante="principal" onClick={() => abrirDetalle(p)}>Revisar el pago</BotonAccion>;
+    if (esperandoGloria(p)) return <BotonIcono accion="revisar" texto="revisarPago" onClick={() => abrirDetalle(p)} />;
     if (canEdit && p.estado === "Por entregar") {
       return p.ventaLocal && p.finVentaLocalMs != null && (p.estadoOrden === "En proceso" || !p.estadoOrden) ? (
-        <BotonAccion variante="bien" disabled={marcandoLista} onClick={() => setVentaLista(p)}>Marcar como listo</BotonAccion>
+        <BotonIcono accion="listo" texto="marcarListo" deshabilitado={marcandoLista} onClick={() => setVentaLista(p)} />
       ) : (
-        <BotonAccion
-          variante="principal"
+        <BotonIcono
+          accion="entregar"
+          texto={p.estadoOrden === "Completada" ? "entregarYa" : "yaRecogio"}
           onClick={() => {
             if (p.estadoOrden && p.estadoOrden !== "Completada") {
               toast.error("La cocina aún no termina este pedido");
@@ -1862,14 +1864,11 @@ export function VentasScreen({
             }
             setVentaAdelantar(p);
           }}
-        >
-          {p.estadoOrden === "Completada" ? "Entregar ya" : "Ya lo recogió"}
-        </BotonAccion>
+        />
       );
     }
-    if (p.estado === "Completado") return <BotonAccion variante="principal" onClick={() => setFacturaVenta(p)}>Imprimir factura</BotonAccion>;
-    if (p.estado === "Devolucion") return <BotonAccion variante="principal" onClick={() => onGestionarDevolucion(p.id)}>Ir a la devolución</BotonAccion>;
-    if (p.estado === "Anulado") return <BotonAccion variante="principal" onClick={() => abrirDetalle(p)}>Ver por qué</BotonAccion>;
+    if (p.estado === "Devolucion") return <BotonIcono accion="resolver" texto="irDevolucion" onClick={() => onGestionarDevolucion(p.id)} />;
+    if (p.estado === "Anulado") return <BotonIcono accion="motivo" onClick={() => abrirDetalle(p)} />;
     return null;
   };
   const conteoEstado = (e: string) => pedidos.filter((p) => p.estado === e).length;
@@ -1984,10 +1983,26 @@ export function VentasScreen({
                 </div>
               }
               acciones={
-                <>
+                <div className="pn-acciones-icono">
                   {botonPrincipalVenta(p)}
                   <BotonIcono accion="ver" texto="verPedido" onClick={() => abrirDetalle(p)} />
-                </>
+                  {!["Por verificar", "En espera", "Anulado", "Devolucion"].includes(p.estado) && (
+                    <BotonIcono accion="imprimir" texto="imprimirFactura" onClick={() => setFacturaVenta(p)} />
+                  )}
+                  {canEdit && p.estado === "Completado" && (
+                    <BotonIcono accion="devolver" texto="clienteDevolvio" onClick={() => setVentaDevolver(p)} />
+                  )}
+                  {canEdit && ESTADOS_ANULABLES.includes(p.estado) && (
+                    <BotonIcono
+                      accion="anular"
+                      texto={puedeAnular(p) ? "anularQuedan" : "anular"}
+                      valores={{ min: Math.ceil(segundosAnulacion(p) / 60) }}
+                      deshabilitado={!puedeAnular(p)}
+                      motivo="Solo se puede anular en los primeros 10 minutos"
+                      onClick={() => { if (puedeAnular(p)) abrirAnular(p); }}
+                    />
+                  )}
+                </div>
               }
             />
           ))}
@@ -2034,26 +2049,6 @@ export function VentasScreen({
               <p className="pn-seccion__ayuda" style={{ marginBottom: "1rem" }}>
                 {detailItem.ventaLocal ? "Venta del local" : "Pedido de la página"} · {detailItem.fecha}
               </p>
-
-              {/* Lo que se puede hacer con el pedido (anular y devolución viven aquí) */}
-              <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start", marginBottom: "1.25rem" }}>
-                {!["Por verificar", "En espera", "Anulado", "Devolucion"].includes(detailItem.estado) && (
-                  <BotonAccion variante="normal" onClick={() => setFacturaVenta(detailItem)}>Imprimir factura</BotonAccion>
-                )}
-                {canEdit && detailItem.estado === "Completado" && (
-                  <BotonAccion variante="normal" onClick={() => setVentaDevolver(detailItem)}>El cliente devolvió algo</BotonAccion>
-                )}
-                {canEdit && ESTADOS_ANULABLES.includes(detailItem.estado) && (
-                  <BotonAccion
-                    variante="peligro"
-                    disabled={!puedeAnular(detailItem)}
-                    title={puedeAnular(detailItem) ? undefined : "Solo se puede anular en los primeros 10 minutos"}
-                    onClick={() => { if (puedeAnular(detailItem)) abrirAnular(detailItem); }}
-                  >
-                    {puedeAnular(detailItem) ? `Anular (te quedan ${Math.ceil(segundosAnulacion(detailItem) / 60)} min)` : "Anular"}
-                  </BotonAccion>
-                )}
-              </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* COL 1 — Lo que pidió + cómo fue el pedido */}

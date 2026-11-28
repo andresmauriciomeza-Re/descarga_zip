@@ -5,10 +5,9 @@ import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
 
 // ── Ver qué puede hacer un cargo ──────────────────────────────────────
-export function DetalleCargo({ rol, onClose, onCambiar, onIrAEmpleados, puedeCambiar }: {
+export function DetalleCargo({ rol, onClose, onIrAEmpleados, puedeCambiar }: {
   rol: Rol;
   onClose: () => void;
-  onCambiar: () => void;
   onIrAEmpleados?: () => void;
   puedeCambiar: boolean;
 }) {
@@ -61,9 +60,6 @@ export function DetalleCargo({ rol, onClose, onCambiar, onIrAEmpleados, puedeCam
           </div>
 
           <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem" }}>
-            {puedeCambiar && !rol.activo && (
-              <BotonAccion variante="principal" onClick={onCambiar}>Cambiar permisos</BotonAccion>
-            )}
             <BotonAccion variante="oscuro" onClick={onClose}>Cerrar</BotonAccion>
           </div>
           {puedeCambiar && rol.activo && (

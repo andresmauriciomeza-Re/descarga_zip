@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { PackageCheck, X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { EstadoSelect } from "@/shared/components/StatusSelect";
+import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { SearchInput } from "@/shared/components/SearchInput";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
@@ -13,10 +13,6 @@ import type { ProductoTerminado, EstadoEntrega } from "@/features/products/utils
 
 const SERIF = "var(--font-titulo)";
 
-const ESTADO_COLOR: Record<EstadoEntrega, string> = {
-  listo:      "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300",
-  entregado:  "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300",
-};
 const ESTADO_LABEL: Record<EstadoEntrega, string> = {
   listo:     "Listo",
   entregado: "Entregado",
@@ -153,32 +149,7 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
                 { etiqueta: "Porciones / tamaño", valor: `${p.cantidad} porc. · ${p.tamano}` },
                 { etiqueta: "Recalentado", valor: p.estadoEntrega === "entregado" ? (p.recalentado ? "Sí" : "No") : "—" },
               ]}
-              estado={
-                /* La única transición es listo → entregado y pasa por el MISMO
-                   modal de confirmación del botón; entregado es estado final. */
-                <EstadoSelect
-                  value={p.estadoEntrega}
-                  onChange={next => {
-                    if (next === p.estadoEntrega) return;
-                    openConfirm(p);
-                  }}
-                  options={[
-                    {
-                      value: p.estadoEntrega,
-                      label: ESTADO_LABEL[p.estadoEntrega],
-                      color: ESTADO_COLOR[p.estadoEntrega],
-                    },
-                    ...(p.estadoEntrega === "listo"
-                      ? [{
-                          value: "entregado" as EstadoEntrega,
-                          label: ESTADO_LABEL.entregado,
-                          color: ESTADO_COLOR.entregado,
-                        }]
-                      : []),
-                  ]}
-                  disabled={p.estadoEntrega === "entregado"}
-                />
-              }
+              estado={<EstadoPill tono={p.estadoEntrega === "listo" ? "azul" : "verde"}>{ESTADO_LABEL[p.estadoEntrega]}</EstadoPill>}
               acciones={p.estadoEntrega === "listo" ? (
                 <BotonIcono accion="entregar" onClick={() => openConfirm(p)} />
               ) : null}

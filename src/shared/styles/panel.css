@@ -274,6 +274,7 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
   .pn-fila--columnas { display: grid; grid-template-columns: var(--pn-columnas); --pn-col-dato: 10rem; --pn-col-estado: 12rem; --pn-col-acciones: 12.5rem; }
   .pn-ordenes .pn-fila--columnas { --pn-col-estado: 14rem; }
   .pn-lista--compras .pn-fila--columnas { --pn-col-dato: 9rem; --pn-col-acciones: 19rem; }
+  .pn-lista--insumos .pn-fila--columnas { --pn-col-acciones: 16rem; }
   .pn-fila--columnas .pn-fila__acciones { margin-left: 0; flex-wrap: nowrap; }
 }
 /* Órdenes de compra: cada acción tiene su ranura, así la misma cae en el mismo lugar. */

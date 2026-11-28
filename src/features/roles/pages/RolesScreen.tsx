@@ -261,6 +261,7 @@ export function GestionConfigScreen({
             <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
           ) : r.activo ? (
             <div className="pn-acciones-icono">
+              <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
               {canEdit && (
                 <BotonIcono
                   accion="apagar"
@@ -269,10 +270,10 @@ export function GestionConfigScreen({
                   onClick={() => setDesactivarId(r.id)}
                 />
               )}
-              <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
               </div>
               ) : (
               <div className="pn-acciones-icono">
+                <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
                 {canEdit && (
                   <BotonIcono accion="editar" texto="cambiarPermisos" onClick={() => setEditItem(r)} />
                 )}
@@ -285,7 +286,6 @@ export function GestionConfigScreen({
                     onClick={() => void aplicarEstado(r, true)}
                   />
                 )}
-                <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
                 {canDelete && (
                   <BotonIcono
                     accion="borrar"
@@ -401,7 +401,6 @@ export function GestionConfigScreen({
           rol={detailItem}
           puedeCambiar={canEdit && rolEditable(detailItem)}
           onClose={() => setDetailItem(null)}
-          onCambiar={() => { setEditItem(detailItem); setDetailItem(null); }}
           onIrAEmpleados={onIrAEmpleados}
         />
       )}

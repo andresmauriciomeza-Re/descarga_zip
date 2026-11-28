@@ -1224,7 +1224,7 @@ export function OrdenProduccionScreen({
     completada: "Terminada",
     cancelada: "Cancelada",
   };
-  const TONO_ESTADO: Record<EstadoOrden, TonoPill> = { pendiente: "ambar", "en-proceso": "azul", completada: "verde", cancelada: "gris" };
+  const TONO_ESTADO: Record<EstadoOrden, TonoPill> = { pendiente: "ambar", "en-proceso": "azul", completada: "verde", cancelada: "rojo" };
 
   const faltantesDe = (o: OrdenProduccion) =>
     o.tipo === "preparacion" && o.estadoOrden === "pendiente" ? faltantesPara(o.insumosRequeridos, 1, insumos) : [];
@@ -1266,7 +1266,7 @@ export function OrdenProduccionScreen({
         estado={
           <div className="flex flex-wrap items-center gap-2">
             <EstadoPill tono={TONO_ESTADO[o.estadoOrden]}>{ESTADO_GLORIA[o.estadoOrden]}</EstadoPill>
-            {falt.length > 0 && <EstadoPill tono="ambar">Faltan insumos</EstadoPill>}
+            {falt.length > 0 && <EstadoPill tono="rojo">Faltan insumos</EstadoPill>}
             <EstimacionPedido orden={o} />
           </div>
         }
@@ -1984,7 +1984,7 @@ export function OrdenProduccionScreen({
                       </li>
                     );
                   })}
-                  {detailItem.estadoOrden === "cancelada" && <li><EstadoPill tono="gris">Cancelada</EstadoPill></li>}
+                  {detailItem.estadoOrden === "cancelada" && <li><EstadoPill tono="rojo">Cancelada</EstadoPill></li>}
                 </ol>
 
                 {/* Contador grande mientras está en la cocina */}
@@ -2019,13 +2019,6 @@ export function OrdenProduccionScreen({
                           />
                         </div>
                       )}
-                      {canEdit && detailItem.tipo === "pedido" && (
-                        <div style={{ marginTop: "1rem" }}>
-                          <BotonAccion variante="bien" className="pn-boton--grande" onClick={() => { const o = detailItem; setDetailItem(null); setOrdenLista(o); }}>
-                            Ya está listo para entregar
-                          </BotonAccion>
-                        </div>
-                      )}
                     </section>
                   );
                 })()}
@@ -2047,7 +2040,7 @@ export function OrdenProduccionScreen({
                 )}
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <EstadoPill tono={detailItem.estadoOrden === "en-proceso" ? "azul" : detailItem.estadoOrden === "completada" ? "verde" : detailItem.estadoOrden === "cancelada" ? "gris" : "ambar"}>
+                  <EstadoPill tono={detailItem.estadoOrden === "en-proceso" ? "azul" : detailItem.estadoOrden === "completada" ? "verde" : detailItem.estadoOrden === "cancelada" ? "rojo" : "ambar"}>
                     {detailItem.estadoOrden === "pendiente" ? "Por empezar" : detailItem.estadoOrden === "en-proceso" ? "En la cocina" : detailItem.estadoOrden === "completada" ? "Terminada" : "Cancelada"}
                   </EstadoPill>
                   <span style={{ fontSize: "1rem", color: "var(--gris-texto)" }}>Desde {formatearFechaHora(ultimoCambio(detailItem))}</span>

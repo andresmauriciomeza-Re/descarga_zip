@@ -497,62 +497,21 @@ export function GestionEmpleadosScreen({
   };
 
   /** Botones de una persona según la regla de siempre. */
-  // En la lista cada acción es un icono; en el detalle van con texto.
-  const botonesEmpleado = (e: Empleado, enLista = false) => {
-    const abrirDatos = () => { setVerTodoHistorial(false); setDetailItem(e); };
-    const corregir = () => { setEditItem({ ...e }); setEditErrors({}); };
+  // Acciones de la fila (el detalle es solo de consulta).
+  const botonesEmpleado = (e: Empleado) => {
     const pendiente = invitacionesPendientes.has(e.numeroDocumento);
-    if (enLista) {
-      return (
-        <div className="pn-acciones-icono">
-          {pendiente && (
-            <BotonIcono accion="invitar" deshabilitado={reenviando === e.numeroDocumento} onClick={() => setReenviarItem(e)} />
-          )}
-          {!pendiente && !e.activo && <BotonIcono accion="contrato" onClick={() => abrirContratoNuevo(e)} />}
-          <BotonIcono accion="ver" texto="verDatos" onClick={abrirDatos} />
-          {!pendiente && !e.activo && <BotonIcono accion="editar" texto="corregirDatos" onClick={corregir} />}
-          {!pendiente && e.activo && (
-            <BotonIcono accion="desactivar" deshabilitado={esSuperAdmin(e)} motivo={TITULO_SUPER_ADMIN} onClick={() => setDesactivarItem(e)} />
-          )}
-        </div>
-      );
-    }
-    const verDatos = <BotonAccion key="ver" variante="normal" onClick={abrirDatos}>Ver datos</BotonAccion>;
-    if (pendiente) {
-      return (
-        <>
-          <BotonAccion
-            variante="principal"
-            disabled={reenviando === e.numeroDocumento}
-            onClick={() => setReenviarItem(e)}
-          >
-            Mandar la invitación otra vez
-          </BotonAccion>
-          {verDatos}
-        </>
-      );
-    }
-    if (e.activo) {
-      return (
-        <>
-          {verDatos}
-          <BotonAccion
-            variante="peligro"
-            disabled={esSuperAdmin(e)}
-            title={esSuperAdmin(e) ? TITULO_SUPER_ADMIN : undefined}
-            onClick={() => setDesactivarItem(e)}
-          >
-            Desactivar
-          </BotonAccion>
-        </>
-      );
-    }
     return (
-      <>
-        <BotonAccion variante="principal" onClick={() => abrirContratoNuevo(e)}>Darle un contrato nuevo</BotonAccion>
-        <BotonAccion variante="normal" onClick={corregir}>Corregir sus datos</BotonAccion>
-        {verDatos}
-      </>
+      <div className="pn-acciones-icono">
+        {pendiente && (
+          <BotonIcono accion="invitar" deshabilitado={reenviando === e.numeroDocumento} onClick={() => setReenviarItem(e)} />
+        )}
+        {!pendiente && !e.activo && <BotonIcono accion="contrato" onClick={() => abrirContratoNuevo(e)} />}
+        <BotonIcono accion="ver" texto="verDatos" onClick={() => { setVerTodoHistorial(false); setDetailItem(e); }} />
+        {!pendiente && !e.activo && <BotonIcono accion="editar" texto="corregirDatos" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }} />}
+        {!pendiente && e.activo && (
+          <BotonIcono accion="desactivar" deshabilitado={esSuperAdmin(e)} motivo={TITULO_SUPER_ADMIN} onClick={() => setDesactivarItem(e)} />
+        )}
+      </div>
     );
   };
 
@@ -875,7 +834,6 @@ export function GestionEmpleadosScreen({
             )}
           </SeccionFormulario>
           </div>
-          <div className="pn-dialogo__botones lg:col-span-2" style={{ justifyContent: "flex-start" }}>{botonesEmpleado(d)}</div>
         </div>
         {dialogos}
         {formularios}
@@ -963,7 +921,7 @@ export function GestionEmpleadosScreen({
                     : <span style={{ fontSize: "1.0625rem", color: "var(--verde-texto)", fontWeight: 600 }}>✓ Ya entró al sistema</span>}
                 </div>
               }
-              acciones={botonesEmpleado(e, true)}
+              acciones={botonesEmpleado(e)}
             />
           ))}
         </div>

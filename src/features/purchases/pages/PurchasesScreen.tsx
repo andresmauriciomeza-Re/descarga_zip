@@ -413,9 +413,6 @@ export function GestionCompraScreen({
           <TablaItemsFactura items={itemsDetalle} soloLectura onEdit={() => {}} onRemove={() => {}} />
         </SeccionFormulario>
         <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-          {det.estado === "Recibido" && canEdit && (
-            <BotonAccion variante="peligro" onClick={() => pedirCambiarEstado(det.id)}>Anular la factura</BotonAccion>
-          )}
           <BotonAccion variante="oscuro" onClick={() => setDetail(null)}>Volver a la lista</BotonAccion>
         </div>
         {dialogoAnular}
@@ -498,7 +495,14 @@ export function GestionCompraScreen({
                   )}
                 </div>
               }
-              acciones={<BotonIcono accion="ver" texto="verLlego" onClick={() => setDetail(g)} />}
+              acciones={
+                <div className="pn-acciones-icono">
+                  <BotonIcono accion="ver" texto="verLlego" onClick={() => setDetail(g)} />
+                  {g.estado === "Recibido" && canEdit && (
+                    <BotonIcono accion="anular" texto="anularFactura" onClick={() => pedirCambiarEstado(g.id)} />
+                  )}
+                </div>
+              }
             />
           ))}
         </div>
