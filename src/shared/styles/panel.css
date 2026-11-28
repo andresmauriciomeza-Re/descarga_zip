@@ -50,6 +50,34 @@ body:has([data-panel-texto-grande]) {
 .pn-boton--bien { background: var(--verde); color: #fff; border-color: var(--verde); }
 .pn-boton--oscuro { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
 
+/* ── Acciones de un registro: solo icono (BotonIcono) ── */
+.pn-acciones-icono { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; }
+.pn-icono { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 0.375rem; min-width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 0.75rem; background: transparent; color: var(--pn-tono); cursor: pointer; transition: background-color .15s, color .15s, transform .15s; }
+.pn-icono svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.pn-icono--neutro { --pn-tono: #4A423B; }
+.pn-icono--azul { --pn-tono: #1565C0; }
+.pn-icono--rojo { --pn-tono: #991B1B; }
+.pn-icono--ambar { --pn-tono: #8A5A00; }
+.pn-icono--verde { --pn-tono: #2E7D32; }
+.pn-icono:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--pn-tono) 12%, transparent); }
+.pn-icono:active:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--pn-tono) 20%, transparent); transform: scale(.96); }
+.pn-icono[aria-disabled="true"] { color: #A89C8F; cursor: not-allowed; }
+.pn-icono__texto { display: none; }
+.pn-fila__acciones > .pn-icono { align-self: center; }
+/* Tooltip (ui/tooltip, en portal): oscuro y por encima de los modales. */
+.pn-tooltip { z-index: 100; max-width: 18rem; background: #1a1a1a; color: #fff; font: 600 1rem/1.35 var(--font-texto); }
+.pn-tooltip svg { background: #1a1a1a; fill: #1a1a1a; }
+@media (min-width: 821px) { .pn-pedido .pn-icono { min-width: 2.25rem; height: 2.25rem; } }
+/* Táctil: no hay hover, así que cada acción lleva su texto corto. */
+@media (max-width: 820px) {
+  .pn-icono { min-height: 2.75rem; padding: 0 0.75rem; background: color-mix(in srgb, var(--pn-tono) 8%, transparent); font: 600 1rem var(--font-texto); }
+  .pn-icono__texto { display: inline; }
+  .pn-fila__acciones .pn-acciones-icono > .pn-icono { flex: 1 1 8rem; }
+  .pn-fila__acciones > .pn-icono { align-self: stretch; }
+  .pn-tooltip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pn-icono { transition: none; } }
+
 /* ── Encabezado de página ── */
 .pn-encabezado { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 1.5rem; }
 .pn-encabezado h1 { font: 700 2.375rem/1.15 var(--font-titulo); color: var(--texto); margin: 0; }
@@ -745,8 +773,6 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-ficha table { font-size: 1.125rem; }
 .pn-ficha table td, .pn-ficha table th { padding-top: 0.625rem; padding-bottom: 0.625rem; }
 .pn-ficha button { font-size: 1.0625rem; }
-.pn-ficha .pn-quitar { border: 2px solid var(--rojo); color: var(--rojo); border-radius: 0.75rem; padding: 0 0.875rem; min-height: 2.875rem; font-weight: 600; background: #fff; display: inline-flex; align-items: center; gap: 0.375rem; }
-.pn-ficha .pn-cambiar { border: 2px solid #BFB3A6; color: var(--texto); border-radius: 0.75rem; padding: 0 0.875rem; min-height: 2.875rem; font-weight: 600; background: #fff; display: inline-flex; align-items: center; gap: 0.375rem; }
 
 /* ═══════════ Proveedores / formularios compartidos ═══════════ */
 .pn-lectura { display: flex; align-items: center; min-height: 2.875rem; padding: 0 0.75rem; font-size: 1rem; background: var(--gris-suave); border: 2px solid var(--borde-suave); border-radius: 0.75rem; color: var(--gris-texto); }

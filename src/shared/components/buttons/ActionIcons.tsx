@@ -1,20 +1,12 @@
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
+import { useIdioma } from "@/shared/i18n";
 
 /**
- * Iconos de acción de fila unificados (diseño de Gestión Proveedor):
- * ver detalle → editar → eliminar, en ese orden, con lucide-react a 16px
- * (`w-4 h-4`), botón `p-1.5 rounded-lg`, gris por defecto y hover NEUTRO
- * (`hover:bg-muted hover:text-foreground`): la columna Acciones de los
- * listados no lleva color ni en reposo ni al pasar el mouse.
+ * Acciones de fila en el orden ver → editar → eliminar. Icono, color, tooltip y
+ * estado deshabilitado los pone `BotonIcono`.
  *
- * Cada acción se muestra sólo si su callback existe; los flags `*Disabled`
- * la muestran atenuada con `cursor-not-allowed` (sin hover y sin disparar la
- * acción), conservando el tooltip del módulo vía `*Title`. Los nombres
- * accesibles son siempre "Ver detalle", "Editar" y "Eliminar".
- *
- * Las acciones de dominio de cada módulo (Verificar, Anular, Imprimir,
- * Dar de baja, etc.) quedan fuera de este componente y se pintan a mano
- * junto a él, respetando el orden que cada pantalla ya tenga hoy.
+ * Cada acción se muestra sólo si su callback existe; los flags `*Disabled` la
+ * muestran atenuada y sin acción, con el motivo (`*Title`) en el tooltip.
  */
 interface ActionIconsProps {
   onView?: () => void;
@@ -27,25 +19,10 @@ interface ActionIconsProps {
   viewTitle?: string;
   editTitle?: string;
   deleteTitle?: string;
-  /** Nombre accesible de la acción de eliminar cuando el módulo la usa para
-   *  otra cosa (p. ej. Productos la convirtió en "Descontinuar"). Por defecto
-   *  sigue siendo "Eliminar". */
+  /** Nombre de la acción de eliminar cuando el módulo la usa para otra cosa
+   *  (p. ej. Productos la convirtió en "Descontinuar"). */
   deleteLabel?: string;
 }
-
-/** Exportadas: las tablas de ítems (Orden de Compra, Recepción y Compras)
-    pintan a mano su lápiz/basurero y deben usar EXACTAMENTE el mismo estilo
-    que esta columna para que ninguna acción quede azul ni roja. */
-export const CLASE_BASE = "p-1.5 rounded-lg transition-colors";
-
-/** Hover NEUTRO compartido por las tres acciones: "ver" dejó de ser azul y
-    "eliminar" dejó de ser rojo para que ninguna acción de la columna
-    Acciones tenga color en reposo ni al pasar el mouse. */
-export const CLASE_HOVER =
-  "text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer";
-
-/** Atenuado, sin hover y sin acción: mismo aspecto en todos los módulos. */
-export const CLASE_DISABLED = "text-muted-foreground/40 cursor-not-allowed";
 
 export function ActionIcons({
   onView,
@@ -57,45 +34,25 @@ export function ActionIcons({
   viewTitle,
   editTitle,
   deleteTitle,
-  deleteLabel = "Eliminar",
+  deleteLabel,
 }: ActionIconsProps) {
+  const { tf } = useIdioma();
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="pn-acciones-icono">
       {onView && (
-        <button
-          type="button"
-          onClick={viewDisabled ? undefined : onView}
-          disabled={viewDisabled}
-          aria-label="Ver detalle"
-          title={viewTitle ?? "Ver detalle"}
-          className={`${CLASE_BASE} max-md:p-3.5 ${viewDisabled ? CLASE_DISABLED : CLASE_HOVER}`}
-        >
-          <Eye className="w-4 h-4" />
-        </button>
+        <BotonIcono accion="ver" onClick={onView} deshabilitado={viewDisabled} motivo={viewTitle} />
       )}
       {onEdit && (
-        <button
-          type="button"
-          onClick={editDisabled ? undefined : onEdit}
-          disabled={editDisabled}
-          aria-label="Editar"
-          title={editTitle ?? "Editar"}
-          className={`${CLASE_BASE} max-md:p-3.5 ${editDisabled ? CLASE_DISABLED : CLASE_HOVER}`}
-        >
-          <Pencil className="w-4 h-4" />
-        </button>
+        <BotonIcono accion="editar" onClick={onEdit} deshabilitado={editDisabled} motivo={editTitle} />
       )}
       {onDelete && (
-        <button
-          type="button"
-          onClick={deleteDisabled ? undefined : onDelete}
-          disabled={deleteDisabled}
-          aria-label={deleteLabel}
-          title={deleteTitle ?? deleteLabel}
-          className={`${CLASE_BASE} max-md:p-3.5 ${deleteDisabled ? CLASE_DISABLED : CLASE_HOVER}`}
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        <BotonIcono
+          accion="borrar"
+          texto="eliminar"
+          onClick={onDelete}
+          deshabilitado={deleteDisabled}
+          motivo={deleteTitle ?? (deleteLabel && tf(deleteLabel))}
+        />
       )}
     </div>
   );

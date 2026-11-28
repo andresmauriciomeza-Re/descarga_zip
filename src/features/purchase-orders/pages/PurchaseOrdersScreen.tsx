@@ -1,3 +1,4 @@
+import { Ban as IconoAnular, PackageCheck as IconoRecibir, Send as IconoEnviar } from "lucide-react";
 import { formatearFechaHora } from "@/shared/utils/time";
 import React, { useState, useEffect } from "react";
 // Bloque 3: el "+ Crear insumo" comparte el mismo catálogo de categorías
@@ -31,7 +32,7 @@ import { SearchInput } from "@/shared/components/SearchInput";
 import { ActionIcons } from "@/shared/components/buttons/ActionIcons";
 import { Paginador } from "@/shared/components/Paginator";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -665,32 +666,34 @@ export function OrdenCompraScreen({
                     <EstadoPill tono={tonoEstado[o.estado]}>{o.estado}</EstadoPill>
                     <span style={{ fontSize: "1rem", color: "var(--gris-texto)" }}>{fechaUltimoCambio(o)}</span>
                     <EstadoHistorialTooltip historial={o.historialEstados ?? []} estadoColors={ESTADO_CONFIG}>
-                      <button type="button" className="pn-boton pn-boton--normal" style={{ minHeight: "2.75rem", fontSize: "1rem" }}>Ver historial</button>
+                      <BotonIcono accion="historial" sinTooltip={(o.historialEstados ?? []).length > 0} />
                     </EstadoHistorialTooltip>
                   </div>
                 }
                 acciones={
                   <>
                     {o.estado === "Borrador" && (
-                      <BotonAccion variante="principal" onClick={() => setEstadoConfirm({ id: o.id, from: o.estado, next: "Enviado" })}>
+                      <BotonAccion variante="principal" icono={IconoEnviar} onClick={() => setEstadoConfirm({ id: o.id, from: o.estado, next: "Enviado" })}>
                         Enviar al proveedor
                       </BotonAccion>
                     )}
                     {puedeRecibir && (
-                      <BotonAccion variante="principal" onClick={() => onAbrirRecepcion?.(o)}>Ya llegó: recibir</BotonAccion>
+                      <BotonAccion variante="principal" icono={IconoRecibir} onClick={() => onAbrirRecepcion?.(o)}>Ya llegó: recibir</BotonAccion>
                     )}
-                    {o.estado === "Completado" && (
-                      <BotonAccion variante="principal" onClick={() => onVerDetalle(o)}>Ver la factura</BotonAccion>
-                    )}
-                    {o.estado === "Anulado" && (
-                      <BotonAccion variante="principal" onClick={() => onVerDetalle(o)}>Ver por qué</BotonAccion>
-                    )}
-                    <BotonAccion variante="normal" onClick={() => onVerDetalle(o)}>Ver la orden</BotonAccion>
-                    {esBorrador(o.estado) && (
-                      <BotonAccion variante="normal" onClick={() => onEditarOrden(o)}>Cambiar</BotonAccion>
-                    )}
+                    <div className="pn-acciones-icono">
+                      {o.estado === "Completado" && (
+                        <BotonIcono accion="factura" onClick={() => onVerDetalle(o)} />
+                      )}
+                      {o.estado === "Anulado" && (
+                        <BotonIcono accion="motivo" onClick={() => onVerDetalle(o)} />
+                      )}
+                      <BotonIcono accion="ver" texto="verOrden" onClick={() => onVerDetalle(o)} />
+                      {esBorrador(o.estado) && (
+                        <BotonIcono accion="editar" onClick={() => onEditarOrden(o)} />
+                      )}
+                    </div>
                     {!finalizada && (
-                      <BotonAccion variante="peligro" onClick={() => { setMotivoAnulacion(""); setAnularConfirm(o); }}>Anular</BotonAccion>
+                      <BotonAccion variante="peligro" icono={IconoAnular} onClick={() => { setMotivoAnulacion(""); setAnularConfirm(o); }}>Anular</BotonAccion>
                     )}
                   </>
                 }

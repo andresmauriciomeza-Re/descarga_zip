@@ -1,6 +1,6 @@
 import { ArrowLeft as IconoVolver, Download as IconoBajar, Plus as IconoMas, ShoppingCart as IconoCarro } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { DatosDetalle, Historial } from "@/shared/components/panel/DetailData";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
@@ -1986,7 +1986,7 @@ export function VentasScreen({
               acciones={
                 <>
                   {botonPrincipalVenta(p)}
-                  <BotonAccion variante="normal" onClick={() => abrirDetalle(p)}>Ver pedido</BotonAccion>
+                  <BotonIcono accion="ver" texto="verPedido" onClick={() => abrirDetalle(p)} />
                 </>
               }
             />

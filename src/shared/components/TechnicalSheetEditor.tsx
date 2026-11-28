@@ -14,8 +14,9 @@
  *   - "insumo": ficha de un Producto Insumo → tiempo + rendimiento por
  *     preparación + insumos (SOLO crudos) + pasos.
  */
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { Fragment, useEffect, useRef, useState, type Ref } from "react";
-import { Check, ChevronDown, ChevronUp, Edit2, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { enfocarFilaNueva } from "@/shared/hooks/useFormValidation";
 import type { Insumo } from "@/features/supplies/utils/supplies";
@@ -378,22 +379,8 @@ function InsumosFichaTable({
                   {editable && (
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          title="Editar"
-                          onClick={() => onEdit(idx)}
-                          className="pn-cambiar cursor-pointer"
-                        >
-                          <Edit2 className="w-4 h-4" /> Cambiar
-                        </button>
-                        <button
-                          type="button"
-                          title="Eliminar"
-                          onClick={() => onRemove(idx)}
-                          className="pn-quitar cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" /> Quitar
-                        </button>
+                        <BotonIcono accion="editar" onClick={() => onEdit(idx)} />
+                        <BotonIcono accion="quitar" texto="quitarInsumo" onClick={() => onRemove(idx)} />
                       </div>
                     </td>
                   )}
@@ -756,7 +743,7 @@ export function FichaTecnicaEditor({
                 <div className="flex gap-2 text-[0.6875rem] font-semibold text-muted-foreground mb-1">
                   <span className="flex-1 min-w-0">Tamaño</span>
                   <span className="w-20 shrink-0">Porciones</span>
-                  <span className="w-6 shrink-0" />
+                  <span className="w-[2.75rem] shrink-0" />
                 </div>
                 <div className="space-y-2">
                   {filas.map((fila, idx) => (
@@ -773,11 +760,7 @@ export function FichaTecnicaEditor({
                       <input type="number" min={1} step={1} value={fila.porciones} aria-label="Porciones"
                         onChange={e => updatePorcionesTamano(idx, Number(e.target.value))}
                         className="w-20 shrink-0 px-3 py-2 bg-muted rounded-xl border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30" />
-                      <button type="button" title="Quitar tamaño" onClick={() => removeTamano(idx)}
-                        disabled={filas.length === 1}
-                        className="w-6 shrink-0 p-1 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500 disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer transition-colors">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <BotonIcono accion="quitar" texto="quitarTamano" deshabilitado={filas.length === 1} onClick={() => removeTamano(idx)} />
                     </div>
                   ))}
                 </div>
@@ -966,10 +949,7 @@ export function FichaTecnicaEditor({
                     <ChevronDown className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <button onClick={() => removePaso(idx)} title="Eliminar paso"
-                  className="p-1 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500 cursor-pointer transition-colors">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <BotonIcono accion="quitar" texto="quitarPaso" onClick={() => removePaso(idx)} />
               </li>
             ))}
           </ol>

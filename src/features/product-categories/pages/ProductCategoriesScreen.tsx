@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft as IconoVolver, Tag as IconoTag } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { CampoFormulario } from "@/shared/components/panel/FormField";
@@ -558,10 +558,10 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                   datos={[{ etiqueta: "En el menú", valor: cuentaMenu(c) }]}
                   estado={<PillEstado c={c} />}
                   acciones={
-                    <>
-                      <BotonAccion variante="normal" onClick={() => setDetailItem(c)}>Ver sus productos</BotonAccion>
-                      {canEdit && <BotonAccion variante="normal" onClick={() => abrirEditar(c)}>Cambiar nombre</BotonAccion>}
-                    </>
+                    <div className="pn-acciones-icono">
+                      <BotonIcono accion="ver" texto="verProductos" onClick={() => setDetailItem(c)} />
+                      {canEdit && <BotonIcono accion="editar" texto="cambiarNombre" onClick={() => abrirEditar(c)} />}
+                    </div>
                   }
                 />
               ))}

@@ -1,7 +1,7 @@
 import { Download, Package } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -2830,13 +2830,13 @@ export function GestionProductosScreen({
                   </div>
                 }
                 acciones={
-                  <>
-                    <BotonAccion variante="normal" onClick={() => abrirDetalle(p)}>Ver y cambiar</BotonAccion>
-                    {canEdit && <BotonAccion variante="normal" onClick={() => openEdit(p)}>Cambiar datos</BotonAccion>}
+                  <div className="pn-acciones-icono">
+                    <BotonIcono accion="ver" texto="verCambiar" onClick={() => abrirDetalle(p)} />
+                    {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => openEdit(p)} />}
                     {canEdit && (fuera
-                      ? <BotonAccion variante="bien" onClick={() => ponerEnMenu(p)}>Volver a poner en el menú</BotonAccion>
-                      : <BotonAccion variante="peligro" onClick={() => sacarDelMenu(p)}>Sacar del menú</BotonAccion>)}
-                  </>
+                      ? <BotonIcono accion="activar" texto="volverMenu" corto="volver" onClick={() => ponerEnMenu(p)} />
+                      : <BotonIcono accion="desactivar" texto="sacarMenu" corto="sacar" onClick={() => sacarDelMenu(p)} />)}
+                  </div>
                 }
               />
             );

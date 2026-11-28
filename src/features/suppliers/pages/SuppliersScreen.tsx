@@ -25,7 +25,7 @@ import {
   mensajeErrorProveedores,
 } from "@/features/suppliers/services/suppliersApi";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -621,7 +621,7 @@ export function SuppliersScreen({
                   { etiqueta: "Teléfono", valor: s.telefono || (s as Supplier).contactoTelefono || "—" },
                 ]}
                 estado={<EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Apagado" : "Activo"}</EstadoPill>}
-                acciones={<BotonAccion variante="normal" onClick={() => setDetailItem(s)}>Ver todos los datos</BotonAccion>}
+                acciones={<BotonIcono accion="ver" texto="verTodos" onClick={() => setDetailItem(s)} />}
               />
             );
           })}

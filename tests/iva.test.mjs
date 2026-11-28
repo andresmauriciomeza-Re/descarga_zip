@@ -35,7 +35,23 @@ const {
   sumarTotales,
 } = await compilar("../src/features/purchases/services/vat.ts");
 const { UNIDADES, etiquetaPresentacion } = await compilar("../src/shared/utils/units.ts");
-const { InsumosSolicitadosTable } = await compilar("../src/features/purchases/components/RequestedSuppliesTable.tsx");
+// Un componente con hooks debe usar la MISMA copia de React que lo dibuja: se
+// compila dejando React fuera del paquete y se resuelve desde esta prueba.
+const compilarComponente = async (rutaRelativa) => {
+  const compilado = await build({
+    entryPoints: [fileURLToPath(new URL(rutaRelativa, import.meta.url))],
+    alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) },
+    bundle: true,
+    write: false,
+    format: "cjs",
+    platform: "node",
+    external: ["react", "react-dom", "react/jsx-runtime"],
+  });
+  const modulo = { exports: {} };
+  new Function("module", "exports", "require", compilado.outputFiles[0].text)(modulo, modulo.exports, createRequire(import.meta.url));
+  return modulo.exports;
+};
+const { InsumosSolicitadosTable } = await compilarComponente("../src/features/purchases/components/RequestedSuppliesTable.tsx");
 
 // ---------------------------------------------------------------------------
 // Catálogos (deben coincidir con el backend)

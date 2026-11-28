@@ -1,3 +1,4 @@
+import { Undo2 as IconoResolver } from "lucide-react";
 import { formatearHora } from "@/shared/utils/time";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -6,7 +7,7 @@ import { Banknote, Check, CircleCheck, Eye, FileText, Minus, PackageCheck, Plus,
 import { toast } from "sonner";
 
 import { SearchInput } from "@/shared/components/SearchInput";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
@@ -751,9 +752,9 @@ export function DevolucionesScreen({
                     acciones={
                       <>
                         {pendiente && (
-                          <BotonAccion variante="principal" onClick={() => setActiva(nuevaDevolucion(dev))}>Resolver</BotonAccion>
+                          <BotonAccion variante="principal" icono={IconoResolver} onClick={() => setActiva(nuevaDevolucion(dev))}>Resolver</BotonAccion>
                         )}
-                        <BotonAccion variante="normal" onClick={() => setDetalleDevolucion(dev)}>Ver detalle</BotonAccion>
+                        <BotonIcono accion="ver" onClick={() => setDetalleDevolucion(dev)} />
                       </>
                     }
                   />

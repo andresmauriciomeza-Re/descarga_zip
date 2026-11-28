@@ -1,3 +1,4 @@
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { type LineaOrden, esProductoInsumo, esPizzaProducto, fichaVigente, requeridosDeLinea, resumenNecesita, snapshotDeFicha, esDecimal, INPUT_LINEA_CLS, fmtMinutos } from "@/features/production-orders/utils/production-orders";
 import type { Insumo } from "@/features/supplies/utils/supplies";
 import type { Producto } from "@/features/products/utils/products";
@@ -156,9 +157,7 @@ export function LineaPreparacion({
           </>
         </div>
         {puedeQuitar && (
-          <button type="button" onClick={onRemove} title="Quitar este producto" className="pn-boton pn-boton--peligro">
-            Quitar
-          </button>
+          <BotonIcono accion="quitar" texto="quitarProducto" onClick={onRemove} />
         )}
       </div>
 

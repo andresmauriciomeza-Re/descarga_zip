@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, Lock, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
@@ -245,7 +245,7 @@ export function GestionUsuariosScreen({
                   <EstadoEntrada activo={u.estado} />
                 </div>
               }
-              acciones={<BotonAccion variante="normal" onClick={() => setDetail(u)}>Ver datos</BotonAccion>}
+              acciones={<BotonIcono accion="ver" texto="verDatos" onClick={() => setDetail(u)} />}
             />
           ))}
         </div>

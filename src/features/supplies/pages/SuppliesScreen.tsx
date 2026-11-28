@@ -27,7 +27,7 @@ import { SearchInput } from "@/shared/components/SearchInput";
 import { Paginador } from "@/shared/components/Paginator";
 import { ActionIcons } from "@/shared/components/buttons/ActionIcons";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { CampoFormulario } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
@@ -975,9 +975,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                 centro={barraStock(insumo)}
                 estado={<EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Deshabilitado" : "Habilitado"}</EstadoPill>}
                 acciones={
-                  <BotonAccion variante="normal" onClick={() => { setDetalleItem(insumo); setShowDetalleModal(true); }}>
-                    Ver y cambiar
-                  </BotonAccion>
+                  <BotonIcono accion="ver" texto="verCambiar" onClick={() => { setDetalleItem(insumo); setShowDetalleModal(true); }} />
                 }
               />
             );

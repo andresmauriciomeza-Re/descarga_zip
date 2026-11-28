@@ -12,7 +12,7 @@ import { limpiarNumeroInput, numeroDeInput } from "@/shared/utils/numberInput";
 import { Paginador } from "@/shared/components/Paginator";
 import { BotonDescargarExcel } from "@/shared/components/buttons/DownloadExcelButton";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
@@ -498,7 +498,7 @@ export function GestionCompraScreen({
                   )}
                 </div>
               }
-              acciones={<BotonAccion variante="normal" onClick={() => setDetail(g)}>Ver qué llegó</BotonAccion>}
+              acciones={<BotonIcono accion="ver" texto="verLlego" onClick={() => setDetail(g)} />}
             />
           ))}
         </div>

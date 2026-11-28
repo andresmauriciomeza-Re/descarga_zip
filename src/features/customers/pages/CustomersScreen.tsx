@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { CampoFormulario } from "@/shared/components/panel/FormField";
@@ -202,15 +202,26 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
   const chipEstado = filterEstado === "inactivo" ? "inactivo" : "todos";
 
   /** Botón de estado de un cliente: «Desactivar» pide confirmación; «Volver a activar» se hace directo. */
-  const botonEstado = (c: Cliente) => {
+  const botonEstado = (c: Cliente, enLista = false) => {
     if (!canEdit) return null;
     const bloqueo = bloqueoEstado(c);
+    const cambiar = () => (c.activo ? setDesactivarItem(c) : void toggleEstado(c.id));
+    if (enLista) {
+      return (
+        <BotonIcono
+          accion={c.activo ? "desactivar" : "activar"}
+          deshabilitado={!!bloqueo}
+          motivo={tooltipEstado(c) ?? undefined}
+          onClick={cambiar}
+        />
+      );
+    }
     return (
       <BotonAccion
         variante={c.activo ? "peligro" : "bien"}
         disabled={!!bloqueo}
         title={tooltipEstado(c) ?? undefined}
-        onClick={() => (c.activo ? setDesactivarItem(c) : void toggleEstado(c.id))}
+        onClick={cambiar}
       >
         {c.activo ? "Desactivar" : "Volver a activar"}
       </BotonAccion>
@@ -338,10 +349,10 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
               datos={[{ etiqueta: "Pedidos", valor: <span style={{ font: "700 1.625rem var(--font-titulo)" }}>{c.pedidos}</span> }]}
               estado={<EstadoCompra activo={c.activo} />}
               acciones={
-                <>
-                  <BotonAccion variante="normal" onClick={() => setDetailItem(c)}>Ver datos y pedidos</BotonAccion>
-                  {botonEstado(c)}
-                </>
+                <div className="pn-acciones-icono">
+                  <BotonIcono accion="ver" texto="verDatosPedidos" onClick={() => setDetailItem(c)} />
+                  {botonEstado(c, true)}
+                </div>
               }
             />
           ))}

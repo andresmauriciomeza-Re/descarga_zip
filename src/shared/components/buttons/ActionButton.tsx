@@ -1,5 +1,7 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import { useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { ClipboardList, Eye, FileText, History, Info, Pencil, Power, PowerOff, Trash2, type LucideIcon } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
+import { useIdioma } from "@/shared/i18n";
 
 export type VarianteBoton = "principal" | "normal" | "peligro" | "bien" | "oscuro";
 
@@ -35,5 +37,89 @@ export function BotonAccion(props: ComoBoton | ComoEnlace) {
     <button type={type} className={clases} {...b}>
       {contenido}
     </button>
+  );
+}
+
+/** Acciones de un registro: la misma acción lleva el mismo icono y color en todo el panel. */
+const ACCIONES = {
+  ver: { icono: Eye, tono: "neutro" },
+  factura: { icono: FileText, tono: "neutro" },
+  motivo: { icono: Info, tono: "neutro" },
+  insumos: { icono: ClipboardList, tono: "neutro" },
+  historial: { icono: History, tono: "neutro" },
+  editar: { icono: Pencil, tono: "azul" },
+  borrar: { icono: Trash2, tono: "rojo" },
+  quitar: { icono: Trash2, tono: "rojo" },
+  desactivar: { icono: PowerOff, tono: "ambar" },
+  activar: { icono: Power, tono: "verde" },
+} satisfies Record<string, { icono: LucideIcon; tono: string }>;
+
+/** ¿Lo último que hizo la persona fue pulsar Tab? Así se distingue el foco por
+ *  teclado del que devuelve un diálogo o un menú al cerrarse (Escape, Enter o clic). */
+let llegoConTab = false;
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", (e) => { llegoConTab = e.key === "Tab" || (llegoConTab && e.key === "Shift"); }, true);
+  document.addEventListener("pointerdown", () => { llegoConTab = false; }, true);
+}
+
+/** Botón de solo icono con tooltip; en pantallas de 820px o menos muestra además un texto corto.
+ *  Deshabilitado usa `aria-disabled` para que el tooltip con el motivo se pueda ver. */
+export function BotonIcono({
+  accion,
+  texto = accion,
+  corto = accion,
+  onClick,
+  deshabilitado = false,
+  motivo,
+  sinTooltip = false,
+}: {
+  accion: keyof typeof ACCIONES;
+  /** Clave en `comun.accion.*`: nombre accesible y tooltip. */
+  texto?: string;
+  /** Clave en `comun.corta.*`: texto visible en celular y tableta. */
+  corto?: string;
+  onClick?: () => void;
+  deshabilitado?: boolean;
+  /** Por qué está deshabilitado (en español; se traduce al mostrarlo). */
+  motivo?: string;
+  /** Para disparadores que ya abren su propio panel al pasar el mouse. */
+  sinTooltip?: boolean;
+}) {
+  const { t, tf } = useIdioma();
+  const { icono: Icono, tono } = ACCIONES[accion];
+  const nombre = t(`comun.accion.${texto}`);
+  const [abierto, setAbierto] = useState(false);
+  const focoDevuelto = useRef(false);
+  const boton = (
+    <button
+      type="button"
+      className={`pn-icono pn-icono--${tono}`}
+      aria-label={nombre}
+      aria-disabled={deshabilitado || undefined}
+      // Estos corren antes que los del tooltip: deciden si se le deja abrir.
+      onFocus={() => { focoDevuelto.current = !llegoConTab; }}
+      onBlur={() => { focoDevuelto.current = false; }}
+      onPointerMove={() => { focoDevuelto.current = false; }}
+      onClick={(e) => {
+        if (deshabilitado) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        onClick?.();
+      }}
+    >
+      <Icono aria-hidden="true" />
+      <span className="pn-icono__texto">{t(`comun.corta.${corto}`)}</span>
+    </button>
+  );
+  if (sinTooltip) return boton;
+  return (
+    <Tooltip open={abierto} onOpenChange={(abrir) => setAbierto(abrir && !focoDevuelto.current)}>
+      <TooltipTrigger asChild>{boton}</TooltipTrigger>
+      <TooltipContent className="pn-tooltip" sideOffset={6}>
+        {deshabilitado && motivo ? tf(motivo) : nombre}
+      </TooltipContent>
+    </Tooltip>
   );
 }

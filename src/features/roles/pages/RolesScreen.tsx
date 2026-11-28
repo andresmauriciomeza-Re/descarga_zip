@@ -1,8 +1,9 @@
+import { PowerOff as IconoApagar } from "lucide-react";
 import { useState } from "react";
 import { Plus, Lock, Home, Settings, Users, ShoppingBag, Layers, DollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -258,37 +259,47 @@ export function GestionConfigScreen({
         }
         acciones={
           fijo ? (
-            <BotonAccion variante="normal" onClick={() => setDetailItem(r)}>Ver qué puede hacer</BotonAccion>
+            <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
           ) : r.activo ? (
             <>
               {canEdit && (
                 <BotonAccion
                   variante="principal"
+                  icono={IconoApagar}
                   disabled={propio || ocupado}
                   onClick={() => setDesactivarId(r.id)}
                 >
                   Apagar para cambiarlo
                 </BotonAccion>
               )}
-              <BotonAccion variante="normal" onClick={() => setDetailItem(r)}>Ver qué puede hacer</BotonAccion>
-            </>
-          ) : (
-            <>
-              {canEdit && (
-                <BotonAccion variante="principal" onClick={() => setEditItem(r)}>Cambiar permisos</BotonAccion>
-              )}
-              {canEdit && (
-                <BotonAccion variante="bien" disabled={propio || ocupado} onClick={() => void aplicarEstado(r, true)}>
-                  Encender
-                </BotonAccion>
-              )}
-              <BotonAccion variante="normal" onClick={() => setDetailItem(r)}>Ver qué puede hacer</BotonAccion>
-              {canDelete && (
-                <BotonAccion variante="peligro" disabled={propio} onClick={() => setDeleteId(r.id)}>
-                  Borrar cargo
-                </BotonAccion>
-              )}
-            </>
+              <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
+              </>
+              ) : (
+              <div className="pn-acciones-icono">
+                {canEdit && (
+                  <BotonIcono accion="editar" texto="cambiarPermisos" onClick={() => setEditItem(r)} />
+                )}
+                {canEdit && (
+                  <BotonIcono
+                    accion="activar"
+                    texto="encender"
+                    corto="encender"
+                    deshabilitado={propio || ocupado}
+                    motivo={propio ? "Es tu propio cargo: no puedes apagarlo ni borrarlo." : undefined}
+                    onClick={() => void aplicarEstado(r, true)}
+                  />
+                )}
+                <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
+                {canDelete && (
+                  <BotonIcono
+                    accion="borrar"
+                    texto="borrarCargo"
+                    deshabilitado={propio}
+                    motivo="Es tu propio cargo: no puedes apagarlo ni borrarlo."
+                    onClick={() => setDeleteId(r.id)}
+                  />
+                )}
+              </div>
           )
         }
       />

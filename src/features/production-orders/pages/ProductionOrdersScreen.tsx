@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { ChefHat, Download } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -1277,6 +1277,7 @@ export function OrdenProduccionScreen({
             {o.estadoOrden === "pendiente" && (
               <BotonAccion
                 variante="principal"
+                icono={Play}
                 disabled={iniciandoId !== null}
                 onClick={() => (falt.length > 0 ? setBloqueoEmpezar({ orden: o, faltantes: falt }) : setEmpezarItem(o))}
               >
@@ -1284,15 +1285,17 @@ export function OrdenProduccionScreen({
               </BotonAccion>
             )}
             {o.estadoOrden === "en-proceso" && o.tipo !== "pedido" && (
-              <BotonAccion variante="bien" onClick={() => abrirCompletar(o.id)}>Ya está listo</BotonAccion>
+              <BotonAccion variante="bien" icono={CheckCircle2} onClick={() => abrirCompletar(o.id)}>Ya está listo</BotonAccion>
             )}
             {canEdit && o.estadoOrden === "en-proceso" && esPedido && (
-              <BotonAccion variante="bien" disabled={marcandoLista} onClick={() => setOrdenLista(o)}>Ya está listo</BotonAccion>
+              <BotonAccion variante="bien" icono={CheckCircle2} disabled={marcandoLista} onClick={() => setOrdenLista(o)}>Ya está listo</BotonAccion>
             )}
-            {o.estadoOrden === "completada" && (
-              <BotonAccion variante="principal" onClick={() => setDetailItem(o)}>Ver qué se usó</BotonAccion>
-            )}
-            <BotonAccion variante="normal" onClick={() => setDetailItem(o)}>Ver la orden</BotonAccion>
+            <div className="pn-acciones-icono">
+              {o.estadoOrden === "completada" && (
+                <BotonIcono accion="insumos" onClick={() => setDetailItem(o)} />
+              )}
+              <BotonIcono accion="ver" texto="verOrden" onClick={() => setDetailItem(o)} />
+            </div>
             {/* Acciones secundarias, con las mismas condiciones de siempre. */}
             {(o.estadoOrden === "pendiente" || o.estadoOrden === "en-proceso") && (
               <DropdownMenu modal={false}>
@@ -1301,12 +1304,12 @@ export function OrdenProduccionScreen({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-48">
                   <DropdownMenuItem className="py-2.5 text-base cursor-pointer text-red-700" onSelect={() => openDarBaja(o)}>
-                    Dar de baja
-                  </DropdownMenuItem>
+                    <Ban aria-hidden="true" /> Dar de baja
+                    </DropdownMenuItem>
                   {canDelete && o.estadoOrden === "pendiente" && o.tipo !== "pedido" && (
                     <DropdownMenuItem className="py-2.5 text-base cursor-pointer text-red-700" onSelect={() => setDeleteId(o.id)}>
-                      Borrar
-                    </DropdownMenuItem>
+                      <Trash2 aria-hidden="true" /> Borrar
+                      </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>

@@ -1,3 +1,4 @@
+import { Send as IconoEnviar } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, Briefcase, Lock, UserPlus, Users } from "lucide-react";
@@ -6,7 +7,7 @@ import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { cambiarEstadoEmpleado, crearContratacion, crearEmpleado, editarEmpleado, reenviarInvitacion } from "@/shared/services/employeesService";
 import type { ApiErrorConEstado, CrearEmpleadoResponse } from "@/types/api";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { CampoFormulario } from "@/shared/components/panel/FormField";
@@ -497,13 +498,18 @@ export function GestionEmpleadosScreen({
   };
 
   /** Botones de una persona según la regla de siempre. */
-  const botonesEmpleado = (e: Empleado) => {
-    const verDatos = <BotonAccion key="ver" variante="normal" onClick={() => { setVerTodoHistorial(false); setDetailItem(e); }}>Ver datos</BotonAccion>;
+  // En la lista las acciones simples son iconos; en el detalle siguen con texto.
+  const botonesEmpleado = (e: Empleado, enLista = false) => {
+    const abrirDatos = () => { setVerTodoHistorial(false); setDetailItem(e); };
+    const verDatos = enLista
+      ? <BotonIcono key="ver" accion="ver" texto="verDatos" onClick={abrirDatos} />
+      : <BotonAccion key="ver" variante="normal" onClick={abrirDatos}>Ver datos</BotonAccion>;
     if (invitacionesPendientes.has(e.numeroDocumento)) {
       return (
         <>
           <BotonAccion
             variante="principal"
+            icono={enLista ? IconoEnviar : undefined}
             disabled={reenviando === e.numeroDocumento}
             onClick={() => setReenviarItem(e)}
           >
@@ -511,6 +517,14 @@ export function GestionEmpleadosScreen({
           </BotonAccion>
           {verDatos}
         </>
+      );
+    }
+    if (e.activo && enLista) {
+      return (
+        <div className="pn-acciones-icono">
+          {verDatos}
+          <BotonIcono accion="desactivar" deshabilitado={esSuperAdmin(e)} motivo={TITULO_SUPER_ADMIN} onClick={() => setDesactivarItem(e)} />
+        </div>
       );
     }
     if (e.activo) {
@@ -530,9 +544,18 @@ export function GestionEmpleadosScreen({
     }
     return (
       <>
-        <BotonAccion variante="principal" onClick={() => abrirContratoNuevo(e)}>Darle un contrato nuevo</BotonAccion>
-        <BotonAccion variante="normal" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }}>Corregir sus datos</BotonAccion>
-        {verDatos}
+        <BotonAccion variante="principal" icono={enLista ? Briefcase : undefined} onClick={() => abrirContratoNuevo(e)}>Darle un contrato nuevo</BotonAccion>
+        {enLista ? (
+          <div className="pn-acciones-icono">
+            <BotonIcono accion="editar" texto="corregirDatos" corto="corregir" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }} />
+            {verDatos}
+          </div>
+        ) : (
+          <>
+            <BotonAccion variante="normal" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }}>Corregir sus datos</BotonAccion>
+            {verDatos}
+          </>
+        )}
       </>
     );
   };
@@ -944,7 +967,7 @@ export function GestionEmpleadosScreen({
                     : <span style={{ fontSize: "1.0625rem", color: "var(--verde-texto)", fontWeight: 600 }}>✓ Ya entró al sistema</span>}
                 </div>
               }
-              acciones={botonesEmpleado(e)}
+              acciones={botonesEmpleado(e, true)}
             />
           ))}
         </div>

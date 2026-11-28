@@ -1,3 +1,4 @@
+import { CheckCircle2 as IconoCompletar } from "lucide-react";
 import React, { useState, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -8,7 +9,7 @@ import { toast } from "sonner";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ClipboardCheck, Download } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { CampoFormulario } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
@@ -845,12 +846,14 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 }
                 acciones={
                   <>
-                    {canEdit && pendiente && <BotonAccion variante="principal" onClick={() => abrirCompletar(item)}>Completar</BotonAccion>}
-                    <BotonAccion variante="normal" onClick={() => setViewItem(item)}>Ver detalle</BotonAccion>
-                    {canEdit && pendiente && <BotonAccion variante="normal" onClick={() => abrirEditar(item)}>Cambiar datos</BotonAccion>}
-                    {canDelete && pendiente && !item.generadoPorSistema && (
-                      <BotonAccion variante="peligro" onClick={() => setDeleteTarget(item)}>Borrar</BotonAccion>
-                    )}
+                    {canEdit && pendiente && <BotonAccion variante="principal" icono={IconoCompletar} onClick={() => abrirCompletar(item)}>Completar</BotonAccion>}
+                    <div className="pn-acciones-icono">
+                      <BotonIcono accion="ver" onClick={() => setViewItem(item)} />
+                      {canEdit && pendiente && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => abrirEditar(item)} />}
+                      {canDelete && pendiente && !item.generadoPorSistema && (
+                        <BotonIcono accion="borrar" onClick={() => setDeleteTarget(item)} />
+                      )}
+                    </div>
                   </>
                 }
               />
