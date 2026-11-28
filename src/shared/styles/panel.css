@@ -820,3 +820,50 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-dibujos { display: flex; flex-wrap: wrap; gap: 0.625rem; }
 .pn-dibujo { width: 4rem; height: 4rem; font-size: 2.125rem; line-height: 1; border-radius: 1rem; border: 2px solid var(--borde-campo); background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .pn-dibujo[aria-pressed="true"] { border: 3px solid #1a1a1a; background: var(--crema); }
+
+/* ═══════════ Profundidad (rediseño) ═══════════
+   Solo sombras, fondos y pseudo-elementos: nada cambia de tamaño. Va al final
+   para ganar por orden. Los contenedores no usan transform ni filtros, porque
+   encerrarían las ventanas `fixed` que viven dentro de las pantallas. */
+:root {
+  --pn-sombra-1: 0 1px 2px rgba(60, 40, 25, .06), 0 2px 8px rgba(60, 40, 25, .07);
+  --pn-sombra-2: 0 2px 4px rgba(60, 40, 25, .07), 0 8px 20px rgba(60, 40, 25, .11);
+  --pn-sombra-3: 0 12px 24px rgba(40, 20, 10, .16), 0 24px 60px rgba(40, 20, 10, .22);
+  --pn-realce: inset 0 1px 0 rgba(255, 255, 255, .75);
+  --pn-degradado-marca: linear-gradient(135deg, #B91C1C 0%, #991B1B 55%, #7F1D1D 100%);
+  --pn-tinte-rojo: rgba(153, 27, 27, .06);
+  --pn-tinte-verde: rgba(46, 125, 50, .07);
+  --pn-tinte-azul: rgba(21, 101, 192, .07);
+  --pn-tinte-ambar: rgba(224, 178, 92, .08);
+}
+
+/* ── Fondo de la aplicación ── */
+.panel-admin { background-image: radial-gradient(110rem 34rem at 50% 6rem, var(--pn-tinte-rojo), transparent 70%); background-repeat: no-repeat; }
+
+/* ── Marco de página ── */
+.pn-ruta { background: linear-gradient(180deg, #fff, #FBF9F6); box-shadow: var(--pn-sombra-1); }
+/* Acento bajo el título: va superpuesto, dentro del margen que ya existe. */
+.pn-encabezado h1 { position: relative; }
+.pn-encabezado h1::after { content: ""; position: absolute; left: 0; bottom: -0.375rem; width: 3rem; height: 0.25rem; border-radius: 62.4375rem; background: var(--pn-degradado-marca); pointer-events: none; }
+.pn-prov-pantalla .pn-encabezado h1::after { content: none; }
+
+/* ── Contenedores ── */
+.pn-seccion:not(.pn-seccion--plana), .pn-recuadro, .pn-tarjeta { background: linear-gradient(180deg, #fff 65%, #FDFBF8); box-shadow: var(--pn-sombra-1); }
+.pn-seccion.pn-seccion--plana { border-top-color: var(--borde-suave); box-shadow: none; }
+.pn-pasos { box-shadow: var(--pn-sombra-1); }
+.pn-aviso { box-shadow: var(--pn-sombra-1), var(--pn-realce); }
+
+.pn-kpi { box-shadow: var(--pn-sombra-1); }
+.pn-kpi:not(.pn-kpi--alerta) { background: linear-gradient(160deg, #fff 45%, #FBF0F0); box-shadow: inset 0 0.25rem 0 var(--rojo), var(--pn-sombra-1); }
+.pn-kpi--alerta { background: linear-gradient(160deg, #FFF6E4 30%, var(--ambar-suave)); box-shadow: var(--pn-sombra-2), var(--pn-realce); }
+
+.pn-vacio { background: linear-gradient(180deg, #fff, #FAF7F2); box-shadow: var(--pn-sombra-1); }
+.pn-vacio__icono { background: linear-gradient(160deg, #F6F2EC, var(--gris-suave)); box-shadow: var(--pn-sombra-1), var(--pn-realce); }
+
+/* ── Ventanas y barras fijas ── */
+.pn-dialogo-fondo { background: rgba(35, 18, 12, .55); }
+.pn-dialogo, .pn-modal { box-shadow: var(--pn-sombra-3); }
+/* Línea bajo la cabecera dibujada con sombra (un borde cambiaría el alto). */
+.pn-modal__cab { box-shadow: 0 1px 0 var(--borde-suave); }
+.pn-barra-guardar { box-shadow: 0 -6px 16px rgba(60, 40, 25, .10); }
+.pn-venta__pie { box-shadow: 0 -6px 12px -6px rgba(60, 40, 25, .16); }
