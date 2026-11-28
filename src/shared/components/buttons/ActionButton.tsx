@@ -1,5 +1,5 @@
 import { useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { ClipboardList, Eye, FileText, History, Info, Pencil, Power, PowerOff, Trash2, type LucideIcon } from "lucide-react";
+import { Ban, Briefcase, CheckCircle2, ClipboardList, Eye, FileText, History, Info, PackageCheck, Pencil, Play, Power, PowerOff, Send, Trash2, Undo2, type LucideIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { useIdioma } from "@/shared/i18n";
 
@@ -52,7 +52,20 @@ const ACCIONES = {
   quitar: { icono: Trash2, tono: "rojo" },
   desactivar: { icono: PowerOff, tono: "ambar" },
   activar: { icono: Power, tono: "verde" },
-} satisfies Record<string, { icono: LucideIcon; tono: string }>;
+  // Pasos de un flujo: rellenos para distinguirlos; anular y dar de baja, con contorno.
+  enviar: { icono: Send, tono: "rojo", estilo: "relleno" },
+  invitar: { icono: Send, tono: "rojo", estilo: "relleno" },
+  recibir: { icono: PackageCheck, tono: "rojo", estilo: "relleno" },
+  entregar: { icono: PackageCheck, tono: "rojo", estilo: "relleno" },
+  empezar: { icono: Play, tono: "rojo", estilo: "relleno" },
+  listo: { icono: CheckCircle2, tono: "verde", estilo: "relleno" },
+  completar: { icono: CheckCircle2, tono: "rojo", estilo: "relleno" },
+  resolver: { icono: Undo2, tono: "rojo", estilo: "relleno" },
+  contrato: { icono: Briefcase, tono: "rojo", estilo: "relleno" },
+  apagar: { icono: PowerOff, tono: "rojo", estilo: "relleno" },
+  anular: { icono: Ban, tono: "rojo", estilo: "contorno" },
+  baja: { icono: Ban, tono: "rojo", estilo: "contorno" },
+} satisfies Record<string, { icono: LucideIcon; tono: string; estilo?: "relleno" | "contorno" }>;
 
 /** ¿Lo último que hizo la persona fue pulsar Tab? Así se distingue el foco por
  *  teclado del que devuelve un diálogo o un menú al cerrarse (Escape, Enter o clic). */
@@ -62,12 +75,11 @@ if (typeof document !== "undefined") {
   document.addEventListener("pointerdown", () => { llegoConTab = false; }, true);
 }
 
-/** Botón de solo icono con tooltip; en pantallas de 820px o menos muestra además un texto corto.
+/** Acción de fila: solo icono, con tooltip y nombre accesible, en cualquier ancho.
  *  Deshabilitado usa `aria-disabled` para que el tooltip con el motivo se pueda ver. */
 export function BotonIcono({
   accion,
   texto = accion,
-  corto = accion,
   onClick,
   deshabilitado = false,
   motivo,
@@ -76,8 +88,6 @@ export function BotonIcono({
   accion: keyof typeof ACCIONES;
   /** Clave en `comun.accion.*`: nombre accesible y tooltip. */
   texto?: string;
-  /** Clave en `comun.corta.*`: texto visible en celular y tableta. */
-  corto?: string;
   onClick?: () => void;
   deshabilitado?: boolean;
   /** Por qué está deshabilitado (en español; se traduce al mostrarlo). */
@@ -86,15 +96,15 @@ export function BotonIcono({
   sinTooltip?: boolean;
 }) {
   const { t, tf } = useIdioma();
-  const { icono: Icono, tono } = ACCIONES[accion];
+  const { icono: Icono, tono, estilo }: { icono: LucideIcon; tono: string; estilo?: string } = ACCIONES[accion];
   const nombre = t(`comun.accion.${texto}`);
   const [abierto, setAbierto] = useState(false);
   const focoDevuelto = useRef(false);
   const boton = (
     <button
       type="button"
-      className={`pn-icono pn-icono--${tono}`}
-      aria-label={nombre}
+      className={`pn-icono pn-icono--${tono}${estilo ? ` pn-icono--${estilo}` : ""}`}
+      aria-label={deshabilitado && motivo ? `${nombre}. ${tf(motivo)}` : nombre}
       aria-disabled={deshabilitado || undefined}
       // Estos corren antes que los del tooltip: deciden si se le deja abrir.
       onFocus={() => { focoDevuelto.current = !llegoConTab; }}
@@ -110,7 +120,6 @@ export function BotonIcono({
       }}
     >
       <Icono aria-hidden="true" />
-      <span className="pn-icono__texto">{t(`comun.corta.${corto}`)}</span>
     </button>
   );
   if (sinTooltip) return boton;

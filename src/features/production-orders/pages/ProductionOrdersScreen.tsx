@@ -1,5 +1,3 @@
-import { ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { ChefHat, Download } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
@@ -1273,48 +1271,32 @@ export function OrdenProduccionScreen({
           </div>
         }
         acciones={
-          <>
+          <div className="pn-acciones-icono">
             {o.estadoOrden === "pendiente" && (
-              <BotonAccion
-                variante="principal"
-                icono={Play}
-                disabled={iniciandoId !== null}
+              <BotonIcono
+                accion="empezar"
+                deshabilitado={iniciandoId !== null}
                 onClick={() => (falt.length > 0 ? setBloqueoEmpezar({ orden: o, faltantes: falt }) : setEmpezarItem(o))}
-              >
-                Empezar a preparar
-              </BotonAccion>
+              />
             )}
             {o.estadoOrden === "en-proceso" && o.tipo !== "pedido" && (
-              <BotonAccion variante="bien" icono={CheckCircle2} onClick={() => abrirCompletar(o.id)}>Ya está listo</BotonAccion>
+              <BotonIcono accion="listo" onClick={() => abrirCompletar(o.id)} />
             )}
             {canEdit && o.estadoOrden === "en-proceso" && esPedido && (
-              <BotonAccion variante="bien" icono={CheckCircle2} disabled={marcandoLista} onClick={() => setOrdenLista(o)}>Ya está listo</BotonAccion>
+              <BotonIcono accion="listo" deshabilitado={marcandoLista} onClick={() => setOrdenLista(o)} />
             )}
-            <div className="pn-acciones-icono">
-              {o.estadoOrden === "completada" && (
-                <BotonIcono accion="insumos" onClick={() => setDetailItem(o)} />
-              )}
-              <BotonIcono accion="ver" texto="verOrden" onClick={() => setDetailItem(o)} />
-            </div>
+            {o.estadoOrden === "completada" && (
+              <BotonIcono accion="insumos" onClick={() => setDetailItem(o)} />
+            )}
+            <BotonIcono accion="ver" texto="verOrden" onClick={() => setDetailItem(o)} />
             {/* Acciones secundarias, con las mismas condiciones de siempre. */}
             {(o.estadoOrden === "pendiente" || o.estadoOrden === "en-proceso") && (
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger type="button" className="pn-boton pn-boton--normal">
-                  Más acciones <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-48">
-                  <DropdownMenuItem className="py-2.5 text-base cursor-pointer text-red-700" onSelect={() => openDarBaja(o)}>
-                    <Ban aria-hidden="true" /> Dar de baja
-                    </DropdownMenuItem>
-                  {canDelete && o.estadoOrden === "pendiente" && o.tipo !== "pedido" && (
-                    <DropdownMenuItem className="py-2.5 text-base cursor-pointer text-red-700" onSelect={() => setDeleteId(o.id)}>
-                      <Trash2 aria-hidden="true" /> Borrar
-                      </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <BotonIcono accion="baja" onClick={() => openDarBaja(o)} />
             )}
-          </>
+            {(o.estadoOrden === "pendiente" || o.estadoOrden === "en-proceso") && canDelete && o.estadoOrden === "pendiente" && o.tipo !== "pedido" && (
+              <BotonIcono accion="borrar" onClick={() => setDeleteId(o.id)} />
+            )}
+          </div>
         }
       />
     );

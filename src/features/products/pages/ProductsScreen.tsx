@@ -2834,8 +2834,8 @@ export function GestionProductosScreen({
                     <BotonIcono accion="ver" texto="verCambiar" onClick={() => abrirDetalle(p)} />
                     {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => openEdit(p)} />}
                     {canEdit && (fuera
-                      ? <BotonIcono accion="activar" texto="volverMenu" corto="volver" onClick={() => ponerEnMenu(p)} />
-                      : <BotonIcono accion="desactivar" texto="sacarMenu" corto="sacar" onClick={() => sacarDelMenu(p)} />)}
+                      ? <BotonIcono accion="activar" texto="volverMenu" onClick={() => ponerEnMenu(p)} />
+                      : <BotonIcono accion="desactivar" texto="sacarMenu" onClick={() => sacarDelMenu(p)} />)}
                   </div>
                 }
               />

@@ -1,4 +1,3 @@
-import { Undo2 as IconoResolver } from "lucide-react";
 import { formatearHora } from "@/shared/utils/time";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -750,12 +749,12 @@ export function DevolucionesScreen({
                     }
                     estado={<EstadoPill tono={pendiente ? "ambar" : "verde"}>{pendiente ? "Sin resolver" : "Resuelta"}</EstadoPill>}
                     acciones={
-                      <>
+                      <div className="pn-acciones-icono">
                         {pendiente && (
-                          <BotonAccion variante="principal" icono={IconoResolver} onClick={() => setActiva(nuevaDevolucion(dev))}>Resolver</BotonAccion>
+                          <BotonIcono accion="resolver" onClick={() => setActiva(nuevaDevolucion(dev))} />
                         )}
                         <BotonIcono accion="ver" onClick={() => setDetalleDevolucion(dev)} />
-                      </>
+                      </div>
                     }
                   />
                 );

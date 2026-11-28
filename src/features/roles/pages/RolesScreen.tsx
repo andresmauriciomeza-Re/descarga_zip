@@ -1,4 +1,3 @@
-import { PowerOff as IconoApagar } from "lucide-react";
 import { useState } from "react";
 import { Plus, Lock, Home, Settings, Users, ShoppingBag, Layers, DollarSign } from "lucide-react";
 import { toast } from "sonner";
@@ -261,19 +260,17 @@ export function GestionConfigScreen({
           fijo ? (
             <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
           ) : r.activo ? (
-            <>
+            <div className="pn-acciones-icono">
               {canEdit && (
-                <BotonAccion
-                  variante="principal"
-                  icono={IconoApagar}
-                  disabled={propio || ocupado}
+                <BotonIcono
+                  accion="apagar"
+                  deshabilitado={propio || ocupado}
+                  motivo={propio ? "Es tu propio cargo: no puedes apagarlo ni borrarlo." : undefined}
                   onClick={() => setDesactivarId(r.id)}
-                >
-                  Apagar para cambiarlo
-                </BotonAccion>
+                />
               )}
               <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
-              </>
+              </div>
               ) : (
               <div className="pn-acciones-icono">
                 {canEdit && (
@@ -283,7 +280,6 @@ export function GestionConfigScreen({
                   <BotonIcono
                     accion="activar"
                     texto="encender"
-                    corto="encender"
                     deshabilitado={propio || ocupado}
                     motivo={propio ? "Es tu propio cargo: no puedes apagarlo ni borrarlo." : undefined}
                     onClick={() => void aplicarEstado(r, true)}

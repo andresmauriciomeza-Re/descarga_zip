@@ -7,7 +7,7 @@ import { EstadoSelect } from "@/shared/components/StatusSelect";
 import { SearchInput } from "@/shared/components/SearchInput";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { useFinishedProducts } from "@/features/products/hooks/useFinishedProducts";
 import type { ProductoTerminado, EstadoEntrega } from "@/features/products/utils/products";
 
@@ -180,10 +180,8 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
                 />
               }
               acciones={p.estadoEntrega === "listo" ? (
-                <BotonAccion variante="principal" icono={PackageCheck} onClick={() => openConfirm(p)}>
-                  Marcar como Entregada
-                </BotonAccion>
-              ) : undefined}
+                <BotonIcono accion="entregar" onClick={() => openConfirm(p)} />
+              ) : null}
             />
           ))}
         </div>

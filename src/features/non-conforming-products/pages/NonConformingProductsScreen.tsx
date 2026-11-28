@@ -1,4 +1,3 @@
-import { CheckCircle2 as IconoCompletar } from "lucide-react";
 import React, { useState, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -846,8 +845,8 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 }
                 acciones={
                   <>
-                    {canEdit && pendiente && <BotonAccion variante="principal" icono={IconoCompletar} onClick={() => abrirCompletar(item)}>Completar</BotonAccion>}
                     <div className="pn-acciones-icono">
+                      {canEdit && pendiente && <BotonIcono accion="completar" onClick={() => abrirCompletar(item)} />}
                       <BotonIcono accion="ver" onClick={() => setViewItem(item)} />
                       {canEdit && pendiente && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => abrirEditar(item)} />}
                       {canDelete && pendiente && !item.generadoPorSistema && (

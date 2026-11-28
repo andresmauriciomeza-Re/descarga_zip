@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { TonoPill } from "@/shared/components/panel/StatusPill";
 
 const COLOR_TONO: Record<TonoPill, string> = {
@@ -33,15 +33,29 @@ export function TarjetaFila({
   datos?: { etiqueta: string; valor: ReactNode }[];
   /** Normalmente un <EstadoPill>. */
   estado?: ReactNode;
-  /** Botones en columna: el principal arriba, «Ver …» debajo. */
+  /** Iconos en una fila, alineados a la derecha: primero el paso principal. */
   acciones?: ReactNode;
   /** Borde de 3px del color del estado. */
   resaltada?: TonoPill;
 }) {
+  // Con acciones es un listado: cada parte ocupa una columna de ancho fijo.
+  // `acciones={null}` reserva la columna en las filas que no tienen ninguna.
+  const enColumnas = acciones !== undefined;
+  const columnas = [
+    avatar ? "auto" : "",
+    "minmax(0, 1fr)",
+    centro ? "minmax(0, 1.2fr)" : "",
+    ...datos.slice(0, 3).map(() => "var(--pn-col-dato)"),
+    estado ? "var(--pn-col-estado)" : "",
+    "var(--pn-col-acciones)",
+  ].filter(Boolean).join(" ");
   return (
     <article
-      className={`pn-fila${resaltada ? " pn-fila--resaltada" : ""}`}
-      style={resaltada ? { borderColor: COLOR_TONO[resaltada] } : undefined}
+      className={`pn-fila${enColumnas ? " pn-fila--columnas" : ""}${resaltada ? " pn-fila--resaltada" : ""}`}
+      style={{
+        ...(enColumnas ? { "--pn-columnas": columnas } : {}),
+        ...(resaltada ? { borderColor: COLOR_TONO[resaltada] } : {}),
+      } as CSSProperties}
     >
       {avatar}
       <div className="pn-fila__id">
@@ -56,8 +70,8 @@ export function TarjetaFila({
           <dd>{d.valor}</dd>
         </dl>
       ))}
-      {estado && <div>{estado}</div>}
-      {acciones && <div className="pn-fila__acciones">{acciones}</div>}
+      {estado && <div className="pn-fila__estado">{estado}</div>}
+      {enColumnas && <div className="pn-fila__acciones">{acciones}</div>}
     </article>
   );
 }

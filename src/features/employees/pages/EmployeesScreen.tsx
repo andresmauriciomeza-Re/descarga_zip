@@ -1,4 +1,3 @@
-import { Send as IconoEnviar } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, Briefcase, Lock, UserPlus, Users } from "lucide-react";
@@ -498,18 +497,32 @@ export function GestionEmpleadosScreen({
   };
 
   /** Botones de una persona según la regla de siempre. */
-  // En la lista las acciones simples son iconos; en el detalle siguen con texto.
+  // En la lista cada acción es un icono; en el detalle van con texto.
   const botonesEmpleado = (e: Empleado, enLista = false) => {
     const abrirDatos = () => { setVerTodoHistorial(false); setDetailItem(e); };
-    const verDatos = enLista
-      ? <BotonIcono key="ver" accion="ver" texto="verDatos" onClick={abrirDatos} />
-      : <BotonAccion key="ver" variante="normal" onClick={abrirDatos}>Ver datos</BotonAccion>;
-    if (invitacionesPendientes.has(e.numeroDocumento)) {
+    const corregir = () => { setEditItem({ ...e }); setEditErrors({}); };
+    const pendiente = invitacionesPendientes.has(e.numeroDocumento);
+    if (enLista) {
+      return (
+        <div className="pn-acciones-icono">
+          {pendiente && (
+            <BotonIcono accion="invitar" deshabilitado={reenviando === e.numeroDocumento} onClick={() => setReenviarItem(e)} />
+          )}
+          {!pendiente && !e.activo && <BotonIcono accion="contrato" onClick={() => abrirContratoNuevo(e)} />}
+          <BotonIcono accion="ver" texto="verDatos" onClick={abrirDatos} />
+          {!pendiente && !e.activo && <BotonIcono accion="editar" texto="corregirDatos" onClick={corregir} />}
+          {!pendiente && e.activo && (
+            <BotonIcono accion="desactivar" deshabilitado={esSuperAdmin(e)} motivo={TITULO_SUPER_ADMIN} onClick={() => setDesactivarItem(e)} />
+          )}
+        </div>
+      );
+    }
+    const verDatos = <BotonAccion key="ver" variante="normal" onClick={abrirDatos}>Ver datos</BotonAccion>;
+    if (pendiente) {
       return (
         <>
           <BotonAccion
             variante="principal"
-            icono={enLista ? IconoEnviar : undefined}
             disabled={reenviando === e.numeroDocumento}
             onClick={() => setReenviarItem(e)}
           >
@@ -517,14 +530,6 @@ export function GestionEmpleadosScreen({
           </BotonAccion>
           {verDatos}
         </>
-      );
-    }
-    if (e.activo && enLista) {
-      return (
-        <div className="pn-acciones-icono">
-          {verDatos}
-          <BotonIcono accion="desactivar" deshabilitado={esSuperAdmin(e)} motivo={TITULO_SUPER_ADMIN} onClick={() => setDesactivarItem(e)} />
-        </div>
       );
     }
     if (e.activo) {
@@ -544,18 +549,9 @@ export function GestionEmpleadosScreen({
     }
     return (
       <>
-        <BotonAccion variante="principal" icono={enLista ? Briefcase : undefined} onClick={() => abrirContratoNuevo(e)}>Darle un contrato nuevo</BotonAccion>
-        {enLista ? (
-          <div className="pn-acciones-icono">
-            <BotonIcono accion="editar" texto="corregirDatos" corto="corregir" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }} />
-            {verDatos}
-          </div>
-        ) : (
-          <>
-            <BotonAccion variante="normal" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }}>Corregir sus datos</BotonAccion>
-            {verDatos}
-          </>
-        )}
+        <BotonAccion variante="principal" onClick={() => abrirContratoNuevo(e)}>Darle un contrato nuevo</BotonAccion>
+        <BotonAccion variante="normal" onClick={corregir}>Corregir sus datos</BotonAccion>
+        {verDatos}
       </>
     );
   };

@@ -1,4 +1,3 @@
-import { Ban as IconoAnular, PackageCheck as IconoRecibir, Send as IconoEnviar } from "lucide-react";
 import { formatearFechaHora } from "@/shared/utils/time";
 import React, { useState, useEffect } from "react";
 // Bloque 3: el "+ Crear insumo" comparte el mismo catálogo de categorías
@@ -630,7 +629,7 @@ export function OrdenCompraScreen({
           Revisa cómo lo escribiste, cambia el filtro o haz un pedido nuevo.
         </VacioEstado>
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--compras">
           {paged.map(o => {
             const facturas = getFacturas(o.id);
             const totalOrden = o.total ?? calcTotal(o.items);
@@ -665,37 +664,45 @@ export function OrdenCompraScreen({
                   <div className="grid gap-1 justify-items-start">
                     <EstadoPill tono={tonoEstado[o.estado]}>{o.estado}</EstadoPill>
                     <span style={{ fontSize: "1rem", color: "var(--gris-texto)" }}>{fechaUltimoCambio(o)}</span>
-                    <EstadoHistorialTooltip historial={o.historialEstados ?? []} estadoColors={ESTADO_CONFIG}>
-                      <BotonIcono accion="historial" sinTooltip={(o.historialEstados ?? []).length > 0} />
-                    </EstadoHistorialTooltip>
                   </div>
                 }
                 acciones={
-                  <>
-                    {o.estado === "Borrador" && (
-                      <BotonAccion variante="principal" icono={IconoEnviar} onClick={() => setEstadoConfirm({ id: o.id, from: o.estado, next: "Enviado" })}>
-                        Enviar al proveedor
-                      </BotonAccion>
-                    )}
-                    {puedeRecibir && (
-                      <BotonAccion variante="principal" icono={IconoRecibir} onClick={() => onAbrirRecepcion?.(o)}>Ya llegó: recibir</BotonAccion>
-                    )}
-                    <div className="pn-acciones-icono">
+                  <div className="pn-acciones-icono pn-acciones-icono--ranuras">
+                    <span className="pn-ranura">
+                      {o.estado === "Borrador" && (
+                        <BotonIcono accion="enviar" onClick={() => setEstadoConfirm({ id: o.id, from: o.estado, next: "Enviado" })} />
+                      )}
+                      {puedeRecibir && (
+                        <BotonIcono accion="recibir" onClick={() => onAbrirRecepcion?.(o)} />
+                      )}
+                    </span>
+                    <span className="pn-ranura">
+                      <EstadoHistorialTooltip historial={o.historialEstados ?? []} estadoColors={ESTADO_CONFIG}>
+                        <BotonIcono accion="historial" sinTooltip={(o.historialEstados ?? []).length > 0} />
+                      </EstadoHistorialTooltip>
+                    </span>
+                    <span className="pn-ranura">
                       {o.estado === "Completado" && (
                         <BotonIcono accion="factura" onClick={() => onVerDetalle(o)} />
                       )}
                       {o.estado === "Anulado" && (
                         <BotonIcono accion="motivo" onClick={() => onVerDetalle(o)} />
                       )}
+                    </span>
+                    <span className="pn-ranura">
                       <BotonIcono accion="ver" texto="verOrden" onClick={() => onVerDetalle(o)} />
+                    </span>
+                    <span className="pn-ranura">
                       {esBorrador(o.estado) && (
                         <BotonIcono accion="editar" onClick={() => onEditarOrden(o)} />
                       )}
-                    </div>
-                    {!finalizada && (
-                      <BotonAccion variante="peligro" icono={IconoAnular} onClick={() => { setMotivoAnulacion(""); setAnularConfirm(o); }}>Anular</BotonAccion>
-                    )}
-                  </>
+                    </span>
+                    <span className="pn-ranura">
+                      {!finalizada && (
+                        <BotonIcono accion="anular" onClick={() => { setMotivoAnulacion(""); setAnularConfirm(o); }} />
+                      )}
+                    </span>
+                  </div>
                 }
               />
             );
