@@ -106,8 +106,8 @@ export function ManageProductsScreen() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1
-            className="text-3xl font-bold text-foreground"
-            style={{ fontFamily: SERIF }}
+            className="text-3xl font-semibold text-foreground"
+            style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
           >
             Gestión de productos
           </h1>
@@ -293,8 +293,8 @@ export function ManageProductsScreen() {
             >
               <div className="flex items-center justify-between mb-5">
                 <h3
-                  className="text-xl font-bold text-foreground"
-                  style={{ fontFamily: SERIF }}
+                  className="text-xl font-semibold text-foreground"
+                  style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
                 >
                   Editar producto
                 </h3>
@@ -398,8 +398,8 @@ export function ManageProductsScreen() {
             >
               <div className="flex items-center justify-between mb-5">
                 <h3
-                  className="text-xl font-bold text-foreground"
-                  style={{ fontFamily: SERIF }}
+                  className="text-xl font-semibold text-foreground"
+                  style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
                 >
                   Nuevo producto
                 </h3>

@@ -186,8 +186,8 @@ export function CrearProductoModal({
         <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <h3
-              className="text-lg font-bold text-foreground"
-              style={{ fontFamily: SERIF }}
+              className="text-lg font-semibold text-foreground"
+              style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
             >
               Nuevo producto
             </h3>

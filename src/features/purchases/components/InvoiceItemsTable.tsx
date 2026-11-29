@@ -227,7 +227,7 @@ export function TablaItemsFactura({
                 <span className="text-base font-bold text-muted-foreground">
                   Total pagado
                 </span>
-                <span style={{ font: "700 1.75rem var(--font-titulo)" }}>{fmtCOP(totales.totalPagado)}</span>
+                <span className="tabular-nums" style={{ font: "600 1.75rem var(--font-titulo)" }}>{fmtCOP(totales.totalPagado)}</span>
               </>
             )}
           </div>

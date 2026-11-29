@@ -565,7 +565,7 @@ export function GestionEmpleadosScreen({
               <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Agregar un empleado</Dialog.Title></div>
               <div className="grid gap-5">
-                <SeccionFormulario numero={1} titulo="Datos de la persona">
+                <SeccionFormulario titulo="Datos de la persona">
                   <div className="pn-grilla">
                     <CampoFormulario etiqueta="Tipo de documento" obligatorio error={createErrors.tipoDocumento}>
                       {(p) => (
@@ -602,7 +602,7 @@ export function GestionEmpleadosScreen({
                     </CampoFormulario>
                   </div>
                 </SeccionFormulario>
-                <SeccionFormulario numero={2} titulo="Su trabajo">
+                <SeccionFormulario titulo="Su trabajo">
                   <div className="pn-grilla">
                     <div style={{ gridColumn: "1 / -1" }}>
                       <p className="pn-etiqueta">Cargo</p>
@@ -796,7 +796,7 @@ export function GestionEmpleadosScreen({
           <Avatar e={d} tam={80} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
+              <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
               <EstadoTrabajo activo={d.activo} />
             </div>
             <p className="pn-seccion__ayuda" style={{ margin: "0.375rem 0 0" }}>{cargoTexto(d.rolIds)} · {contratoTexto(d).toLowerCase()}</p>

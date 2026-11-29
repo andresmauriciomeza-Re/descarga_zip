@@ -79,7 +79,7 @@ export function OrdenDetallePageContenido({
       </BotonRuta>
 
       <div className="flex flex-wrap items-center gap-3 mb-1">
-        <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0 }}>Orden de compra #{numero}</h1>
+        <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0 }}>Orden de compra #{numero}</h1>
         <EstadoPill tono={tonoEstado[orden.estado]}>{orden.estado}</EstadoPill>
       </div>
       <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>
@@ -116,7 +116,7 @@ export function OrdenDetallePageContenido({
               );
             })}
           </div>
-          <p style={{ font: "700 1.625rem var(--font-titulo)", margin: "1rem 0 0", textAlign: "right" }}>
+          <p className="tabular-nums" style={{ font: "600 1.625rem var(--font-titulo)", margin: "1rem 0 0", textAlign: "right" }}>
             Total con IVA: {fmtCOP(orden.total ?? calcTotal(orden.items))}
           </p>
         </SeccionFormulario>
@@ -163,7 +163,7 @@ export function OrdenDetallePageContenido({
                       </p>
                     </div>
                   )}
-                  <p style={{ font: "700 1.625rem var(--font-titulo)", margin: 0, textAlign: "right" }}>
+                  <p className="tabular-nums" style={{ font: "600 1.625rem var(--font-titulo)", margin: 0, textAlign: "right" }}>
                     Total pagado: {fmtCOP(totalPagado)}
                   </p>
                 </div>

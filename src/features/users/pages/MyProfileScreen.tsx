@@ -139,7 +139,7 @@ export function MiPerfilScreen({ navigate, userRole, onLogout, isStaff, loggedIn
   return (
     <div className="p-6 max-w-2xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground" style={{ fontFamily: SERIF }}>
+        <h1 className="text-3xl font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>
           Mi Perfil
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
@@ -183,7 +183,7 @@ export function MiPerfilScreen({ navigate, userRole, onLogout, isStaff, loggedIn
             {iniciales}
           </div>
           <div className="flex-1 min-w-0 max-lg:min-w-[12rem]">
-            <h2 className="text-xl font-bold text-foreground truncate max-lg:whitespace-normal max-lg:break-words" style={{ fontFamily: SERIF }}>
+            <h2 className="text-xl font-semibold text-foreground truncate max-lg:whitespace-normal max-lg:break-words" style={{ fontFamily: SERIF }}>
               {nombre}
             </h2>
             {rolesParaCambiar && rolesParaCambiar.length > 0 && onCambiarRol ? (

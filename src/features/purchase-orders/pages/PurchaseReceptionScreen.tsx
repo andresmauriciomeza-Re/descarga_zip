@@ -1354,8 +1354,8 @@ export function RecepcionCompraScreen({
 
         <div>
           <h1
-            className="text-2xl font-bold text-foreground"
-            style={{ fontFamily: SERIF }}
+            className="text-2xl font-semibold text-foreground"
+            style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
           >
             Recibir la mercancía de la orden #{String(orden.id).replace(/^OC-?/i, "")}
           </h1>

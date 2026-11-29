@@ -682,7 +682,7 @@ export function CompactInsumoForm({
     ? "p-3 bg-muted/30 border border-border rounded-xl"
     : `${compacto ? "p-1.5" : "p-4"} bg-muted/40 border border-border rounded-xl`;
 
-  const tituloCls = "text-xl font-bold text-foreground m-0";
+  const tituloCls = "text-xl font-semibold text-foreground m-0";
 
   const inputClsCompacta = "w-full min-h-[2.875rem] px-2.5 bg-muted border border-border rounded-lg text-base text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30";
   const labelClsCompacta = "block text-base font-semibold text-muted-foreground mb-1";

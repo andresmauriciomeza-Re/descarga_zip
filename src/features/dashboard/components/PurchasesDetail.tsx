@@ -17,7 +17,7 @@ export function ComprasDetail({ week, items, total, onBack }: { week: WeekEntry;
         </button>
         <div className="flex-1 min-w-0">
           <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">{t("dashboard.d.compras")} · {week.range}</p>
-          <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>{week.label}</h2>
+          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>{week.label}</h2>
         </div>
         <div className="text-right">
           <p className="text-2xl font-bold text-blue-700">{fmtCOP(total)}</p>

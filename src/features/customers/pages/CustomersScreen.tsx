@@ -243,7 +243,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         <div className="flex flex-wrap items-center gap-5 mb-6">
           <Avatar c={c} tam={80} />
           <div className="min-w-0">
-            <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
+            <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
             <div className="mt-2"><EstadoCompra activo={c.activo} /></div>
           </div>
         </div>
@@ -260,7 +260,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           </SeccionFormulario>
           <SeccionFormulario titulo="Resumen">
             <DatosDetalle datos={[
-              { etiqueta: "Pedidos hechos", valor: <span style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
+              { etiqueta: "Pedidos hechos", valor: <span className="tabular-nums" style={{ font: "600 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
             ]} />
           </SeccionFormulario>
         </div>
@@ -337,7 +337,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                   <br />{c.correo || "Sin correo"}
                 </>
               }
-              datos={[{ etiqueta: "Pedidos", valor: <span style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> }]}
+              datos={[{ etiqueta: "Pedidos", valor: <span className="tabular-nums" style={{ font: "600 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> }]}
               estado={<EstadoCompra activo={c.activo} />}
               acciones={
                 <div className="pn-acciones-icono">

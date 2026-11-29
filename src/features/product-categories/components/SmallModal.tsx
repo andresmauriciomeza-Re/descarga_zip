@@ -36,8 +36,8 @@ export function SmModal({
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <h3
-            className="text-lg font-bold text-foreground"
-            style={{ fontFamily: SERIF }}
+            className="text-lg font-semibold text-foreground"
+            style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
           >
             {title}
           </h3>

@@ -1513,7 +1513,7 @@ export function OrdenProduccionScreen({
             <div className="space-y-6">
               {/* Solo se crean Preparaciones en lote: los pedidos los crea el
                   backend al aceptar una venta. */}
-              <h3 className="pn-h2">1 · ¿Qué hay que preparar?</h3>
+              <h3 className="pn-h2">¿Qué hay que preparar?</h3>
               <div className="space-y-4">
                 {form.lineas.map((l, idx) => (
                   <LineaPreparacion
@@ -1536,7 +1536,7 @@ export function OrdenProduccionScreen({
 
               {/* Bloque 4: mientras falten insumos el botón Crear viene
                   deshabilitado y aquí se ven el mensaje y la lista. */}
-              <h3 className="pn-h2">2 · ¿Alcanza lo de la bodega?</h3>
+              <h3 className="pn-h2">¿Alcanza lo de la bodega?</h3>
               {faltantesForm.length === 0 && (
                 <p className="flex items-center gap-3 text-lg" style={{ margin: 0 }}>
                   <EstadoPill tono="verde">✓ Alcanza</EstadoPill>
@@ -1551,7 +1551,7 @@ export function OrdenProduccionScreen({
                 onPreparar={(f) => prepararFaltante(f, true)}
               />
 
-              <h3 className="pn-h2">3 · Detalles</h3>
+              <h3 className="pn-h2">Detalles</h3>
               <div>
                 <label className="pn-etiqueta">Nota para la cocina</label>
                 <textarea value={form.observacion} onChange={e => setForm(p => ({ ...p, observacion: e.target.value }))}
@@ -1991,7 +1991,7 @@ export function OrdenProduccionScreen({
               className="pn-orden bg-card rounded-2xl w-full max-w-[1152px] shadow-2xl border border-border max-h-[calc(100dvh-1.5rem)] flex flex-col">
               <div className="shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
                 <div className="min-w-0">
-                  <h3 style={{ font: "700 1.625rem/1.2 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>
+                  <h3 style={{ font: "600 1.625rem/1.2 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>
                     {detailItem.lineas.map((l) => l.nombre).join(", ") || `Orden OP-${detailItem.id.replace("OP-", "")}`}
                     {detailItem.tipo === "pedido" && detailItem.cliente ? ` para ${detailItem.cliente}` : ""}
                   </h3>
@@ -2028,7 +2028,7 @@ export function OrdenProduccionScreen({
                       <p style={{ fontSize: "1.1875rem", fontWeight: 600, margin: 0, color: "var(--azul-texto)" }}>Estará lista en</p>
                       {fin != null ? (
                         <>
-                          <p style={{ font: "700 3.25rem/1.1 var(--font-titulo)", margin: "0.25rem 0", color: "var(--azul-texto)" }} className="tabular-nums" aria-live="polite">
+                          <p style={{ font: "600 3.25rem/1.1 var(--font-titulo)", margin: "0.25rem 0", color: "var(--azul-texto)" }} className="tabular-nums" aria-live="polite">
                             {tiempoRestante(fin, ahoraCalentamiento)}
                           </p>
                           <p style={{ fontSize: "1.125rem", margin: 0 }}>

@@ -19,7 +19,7 @@ export function VentasDetail({ week, onBack }: { week: WeekEntry; onBack: () => 
         </button>
         <div className="flex-1 min-w-0">
           <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">{t("dashboard.d.ventas")} · {week.range}</p>
-          <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>{week.label}</h2>
+          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>{week.label}</h2>
         </div>
         <div className="text-right max-md:basis-full max-md:text-left">
           <p className="text-2xl font-bold text-foreground">{week.totalUnidades} <span className="text-sm font-normal text-muted-foreground">{t("dashboard.e.unidades")}</span> · {week.totalPorciones} <span className="text-sm font-normal text-muted-foreground">{t("dashboard.e.porciones")}</span></p>

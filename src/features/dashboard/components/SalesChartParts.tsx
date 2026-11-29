@@ -21,7 +21,7 @@ export interface ColumnaVentas {
 }
 export type Serie = "unidades" | "porciones";
 
-const COLOR_SERIE: Record<Serie, string> = { unidades: "var(--rojo)", porciones: "#1E5BB8" };
+const COLOR_SERIE: Record<Serie, string> = { unidades: "var(--rojo)", porciones: "#B7791F" };
 const SERIES: Serie[] = ["unidades", "porciones"];
 /** Ancho del eje Y y margen derecho: la capa de columnas se alinea con ellos. */
 const EJE_Y = 36;
@@ -46,7 +46,6 @@ export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, eje
   const columnas = useRef<(HTMLButtonElement | null)[]>([]);
   const toque = useRef({ esToque: false, yaActiva: false });
   const [tactil, setTactil] = useState(false);
-  const sinMovimiento = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   const sumar = (k: "ingresos" | Serie) => datos.reduce((s, d) => s + (d[k] ?? 0), 0);
   const unidades = (n: number) => t(n === 1 ? "dashboard.n.unidad" : "dashboard.n.unidades", { n });
@@ -89,7 +88,7 @@ export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, eje
             <XAxis dataKey="etiqueta" tick={{ fontSize: 12 }} interval={0} {...ejeX} />
             <YAxis width={EJE_Y} allowDecimals={false} tick={{ fontSize: 12 }} />
             {SERIES.map((s) => (
-              <Bar key={s} dataKey={s} hide={ocultas.includes(s)} fill={COLOR_SERIE[s]} radius={[4, 4, 0, 0]} isAnimationActive={!sinMovimiento} animationDuration={200} />
+              <Bar key={s} dataKey={s} hide={ocultas.includes(s)} fill={COLOR_SERIE[s]} radius={[4, 4, 0, 0]} isAnimationActive={false} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -134,8 +133,12 @@ export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, eje
             style={centro < 0.34 ? { left: EJE_Y } : centro > 0.66 ? { right: MARGEN_DER } : { left: "50%", transform: "translateX(-50%)" }}
           >
             <p className="pn-grafica__fecha">{elegida.titulo}</p>
-            <p>{t("dashboard.serie.unidades")}: <strong>{elegida.unidades ?? 0}</strong></p>
-            <p>{t("dashboard.serie.porciones")}: <strong>{elegida.porciones ?? 0}</strong></p>
+            {SERIES.map((s) => (
+              <p key={s}>
+                <span aria-hidden="true" className="pn-grafica__marca" style={{ backgroundColor: COLOR_SERIE[s], borderColor: COLOR_SERIE[s] }} />
+                {t(`dashboard.serie.${s}`)}: <strong>{elegida[s] ?? 0}</strong>
+              </p>
+            ))}
             <p>{t("dashboard.serie.ingresos")}: <strong>{cop(elegida.ingresos)}</strong></p>
             <p className="pn-grafica__pista">{elegida.ventas.length > 0 ? t("dashboard.g.clicDetalle") : sinVentas}</p>
             {tactil && elegida.ventas.length > 0 && (

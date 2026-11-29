@@ -429,7 +429,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
     return (
       <div className="pn-dos-columnas">
-        <SeccionFormulario numero={1} titulo="¿Qué pasó?">
+        <SeccionFormulario titulo="¿Qué pasó?">
           <div className="grid gap-5">
             <div>
               <p className="pn-etiqueta">¿De dónde viene?</p>
@@ -607,7 +607,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           </SeccionFormulario>
         )}
 
-        <SeccionFormulario numero={2} titulo="Foto">
+        <SeccionFormulario titulo="Foto">
           <input type="file" accept="image/jpeg,image/png,image/webp" ref={fileRef} className="hidden" onChange={handleFile} disabled={subiendo} />
           {f.evidencia ? (
             <div className="flex flex-wrap items-center gap-3">

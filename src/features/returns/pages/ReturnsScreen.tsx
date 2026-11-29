@@ -1308,7 +1308,7 @@ export function DevolucionesScreen({
                   <div className="shrink-0 border-t border-border bg-muted/30 p-4 space-y-2.5">
                     {dineroADar > 0 && (
                       <div>
-                        <p className="text-lg font-bold mb-2" style={{ fontFamily: SERIF_DEV }}>3 · ¿Por dónde le devolvemos la plata?<Asterisco /></p>
+                        <p className="text-lg font-semibold mb-2" style={{ fontFamily: SERIF_DEV }}>3 · ¿Por dónde le devolvemos la plata?<Asterisco /></p>
                         <OpcionesBotones
                           etiqueta="Cómo se le devuelve el dinero"
                           valor={activa.metodoReembolso}
@@ -1658,7 +1658,7 @@ export function DevolucionesScreen({
                       <p className="pn-seccion__ayuda" style={{ margin: 0 }}>{devolucionDetalle.productos || "Sin detalle de productos"}</p>
                     )}
                   </div>
-                  <p style={{ font: "700 1.375rem var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
+                  <p className="tabular-nums" style={{ font: "600 1.375rem var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
                     Total del pedido: {fmtCOPDev(totalDetalleDevolucion)}
                   </p>
                 </section>

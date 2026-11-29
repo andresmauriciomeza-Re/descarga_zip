@@ -111,7 +111,7 @@ export function NuevoInsumoModal({
       >
         <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
-            <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: SERIF }}>Crear Insumo</h3>
+            <h3 className="text-lg font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>Crear Insumo</h3>
             <p className="text-xs text-muted-foreground mt-0.5">Completa los datos del insumo para agregarlo a la orden.</p>
           </div>
           <button aria-label="Cerrar" onClick={onClose} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground">
