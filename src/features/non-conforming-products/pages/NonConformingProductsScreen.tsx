@@ -44,6 +44,7 @@ import {
 } from "@/features/non-conforming-products/services/nonConformingApi";
 import { useNonConformingProducts } from "@/features/non-conforming-products/hooks/useNonConformingProducts";
 import { type Tipo, type NoConformidad } from "@/features/non-conforming-products/utils/non-conforming-products";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 const SOLUCION_TXT: Record<string, string> = {
@@ -880,6 +881,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} style={{ width: "min(96vw, 56.25rem)" }} onInteractOutside={e => e.preventDefault()}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Reporte N.° {viewItem.id} · {viewItem.nombre}</Dialog.Title>
                 <EstadoPill tono={viewItem.estado === "Pendiente" ? "ambar" : "verde"}>{viewItem.estado === "Pendiente" ? "Falta completar" : "Cerrado"}</EstadoPill>
@@ -934,6 +936,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--formulario pn-modal--ancho" aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">{editItem ? `Cambiar el reporte N.° ${editItem.id}` : "Reportar algo que salió mal"}</Dialog.Title>
               </div>
@@ -951,6 +954,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
               <Dialog.Root open={visorFoto} onOpenChange={setVisorFoto}>
                 <Dialog.Portal>
                   <Dialog.Content aria-describedby={undefined}>
+                    <DevolverFoco />
                     <Dialog.Title className="sr-only">Foto del reporte</Dialog.Title>
                     <VisorImagen src={form.evidencia ?? null} alt="Foto del reporte" onClose={() => setVisorFoto(false)} />
                   </Dialog.Content>
@@ -967,6 +971,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} style={{ width: "min(96vw, 45rem)" }}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Completar el reporte N.° {completarItem.id} · {completarItem.nombre}</Dialog.Title>
               </div>

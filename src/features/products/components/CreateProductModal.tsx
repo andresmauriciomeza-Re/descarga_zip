@@ -7,6 +7,7 @@ import { configDeCategoria } from "@/shared/utils/categoryConfig";
 import { mismoNombre, nombreLimpio } from "@/shared/utils/names";
 import type { Producto } from "@/features/products/utils/products";
 import { mensajeErrorProductos } from "@/features/products/services/productsApi";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 
@@ -173,15 +174,15 @@ export function CrearProductoModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 p-4">
+    <VentanaAccesible onCerrar={onClose} className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 p-4">
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ duration: 0.15 }}
-        className="bg-card rounded-[1.375rem] w-full max-w-xl shadow-2xl border-2 border-border my-4"
+        className="bg-card rounded-[1.375rem] w-full max-w-xl shadow-2xl border-2 border-border flex flex-col max-h-[calc(100dvh-2rem)]"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <h3
               className="text-lg font-bold text-foreground"
@@ -199,7 +200,7 @@ export function CrearProductoModal({
             Cerrar
           </button>
         </div>
-        <div className="px-6 py-5 space-y-4">
+        <div className="min-h-0 overflow-y-auto px-6 py-5 space-y-4">
           <div>
             <label className="pn-etiqueta">
               Nombre *
@@ -289,7 +290,7 @@ export function CrearProductoModal({
             El precio y la imagen se definen después en Gestión de Productos.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3 px-6 py-4 border-t border-border">
+        <div className="flex flex-wrap gap-3 px-6 py-4 border-t border-border shrink-0">
           <button
             onClick={onClose}
             className="flex-1 py-2.5 border border-border rounded-xl text-sm font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
@@ -305,6 +306,6 @@ export function CrearProductoModal({
           </button>
         </div>
       </motion.div>
-    </div>
+    </VentanaAccesible>
   );
 }

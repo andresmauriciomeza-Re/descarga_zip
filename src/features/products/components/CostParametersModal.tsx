@@ -6,6 +6,7 @@ import {
 } from "@/shared/utils/costs";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
 import type { ParametrosCostosPayload } from "@/features/products/services/costParametersApi";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 type ValoresFormulario = Record<keyof ParametrosCostosPayload, string>;
 
@@ -82,13 +83,7 @@ export function ParametrosCostosModal({
 
   return (
     <div className="pn-dialogo-fondo" role="presentation" style={{ zIndex: 120 }}>
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="parametros-costos-titulo"
-        className="pn-dialogo"
-        style={{ zIndex: 121, width: "min(94vw, 45rem)" }}
-      >
+      <VentanaAccesible como="section" onCerrar={onCerrar} etiquetadoPor="parametros-costos-titulo" className="pn-dialogo" style={{ zIndex: 121, width: "min(94vw, 45rem)" }}>
         <h2 id="parametros-costos-titulo">Costos de preparación</h2>
         <p className="pn-seccion__ayuda" style={{ marginTop: "-0.375rem" }}>
           Con estos datos se calcula lo que cuesta hacer cada cosa y el precio que se recomienda.
@@ -149,7 +144,7 @@ export function ParametrosCostosModal({
             </BotonAccion>
           </div>
         </form>
-      </section>
+      </VentanaAccesible>
     </div>
   );
 }

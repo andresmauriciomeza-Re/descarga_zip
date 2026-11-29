@@ -10,6 +10,7 @@ import { motion } from "motion/react";
 import { X } from "lucide-react";
 import { UnidadSelect } from "@/features/purchases/components/UnitSelect";
 import { numeroDeInput, limpiarNumeroInput } from "@/shared/utils/numberInput";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 // ─── NUEVO INSUMO MODAL ───────────────────────────────────────────────────────
 
@@ -99,24 +100,24 @@ export function NuevoInsumoModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-4">
+    <VentanaAccesible onCerrar={onClose} className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-4">
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ duration: 0.15 }}
-        className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border my-4"
+        className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border flex flex-col max-h-[calc(100dvh-2rem)]"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: SERIF }}>Crear Insumo</h3>
             <p className="text-xs text-muted-foreground mt-0.5">Completa los datos del insumo para agregarlo a la orden.</p>
           </div>
-          <button onClick={onClose} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground">
+          <button aria-label="Cerrar" onClick={onClose} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="px-6 py-5 space-y-4">
+        <div className="min-h-0 overflow-y-auto px-6 py-5 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Nombre *</label>
             <input
@@ -200,7 +201,7 @@ export function NuevoInsumoModal({
             )}
           </div>
         </div>
-        <div className="flex gap-3 px-6 py-4 border-t border-border">
+        <div className="flex gap-3 px-6 py-4 border-t border-border shrink-0">
           <button onClick={onClose} className="flex-1 py-2.5 max-md:min-h-11 border border-border rounded-xl text-sm font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors">
             Cancelar
           </button>
@@ -213,6 +214,6 @@ export function NuevoInsumoModal({
           </button>
         </div>
       </motion.div>
-    </div>
+    </VentanaAccesible>
   );
 }

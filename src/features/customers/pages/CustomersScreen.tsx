@@ -24,6 +24,7 @@ import { filtrarCorreo, filtrarDocumento, filtrarNombre, normalizarNombre, soloD
 import { cambiarEstadoCliente, crearCliente } from "@/shared/services/authService";
 import { useCustomers } from "@/features/customers/hooks/useCustomers";
 import type { Cliente } from "@/features/customers/utils/customers";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 const MONO  = "var(--font-texto)";
@@ -357,6 +358,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Agregar un cliente</Dialog.Title>
               </div>

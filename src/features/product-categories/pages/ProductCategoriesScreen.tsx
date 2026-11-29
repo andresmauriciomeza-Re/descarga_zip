@@ -33,6 +33,7 @@ import { GRUPOS_ICONOS } from "@/features/product-categories/services/categoryIc
 import { useProductCategories } from "@/features/product-categories/hooks/useProductCategories";
 import type { CategoriaProducto, EstadoCategoria } from "@/features/product-categories/utils/product-categories";
 import { estadoDe } from "@/features/product-categories/utils/product-categories";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 /** Opciones de la pill de estado: mismos colores que Proveedores/Usuarios. Se
     usan en el selector del listado y, en solo lectura (Ver detalle y modal de
@@ -348,6 +349,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
         <Dialog.Portal>
           <Dialog.Overlay className="pn-dialogo-fondo" />
           <Dialog.Content className="pn-modal pn-modal--formulario pn-modal--ancho" aria-describedby={undefined}>
+            <DevolverFoco />
             <div className="pn-modal__cab">
               <Dialog.Title className="pn-modal__titulo">{e ? `Cambiar «${e.nombre}»` : "Agregar una categoría"}</Dialog.Title>
             </div>

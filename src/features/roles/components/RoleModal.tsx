@@ -8,6 +8,7 @@ import { CampoFormulario } from "@/shared/components/panel/FormField";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { Check, X } from "lucide-react";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 // ── Formulario crear / cambiar cargo ─────────────────────────────────
 export function RolModal({ title, initialNombre, initialDesc, initialActivo, initialAccesos, onClose, onSave, roles, rolId, accesosPropios }: {
@@ -134,6 +135,7 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
       <Dialog.Portal>
         <Dialog.Overlay className="pn-dialogo-fondo" />
         <Dialog.Content className="pn-modal" aria-describedby={undefined}>
+          <DevolverFoco />
           <div className="pn-modal__cab">
             <Dialog.Title className="pn-modal__titulo">{title}</Dialog.Title>
           </div>

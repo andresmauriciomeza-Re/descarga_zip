@@ -1957,7 +1957,7 @@ export function GestionProductosScreen({
             <ConfirmDeleteModal
               title="Guardar ficha técnica"
               message="¿Estás seguro de guardar la ficha técnica?"
-              confirmLabel="Sí"
+              confirmLabel="Guardar"
               onConfirm={confirmarGuardarFicha}
               onCancel={() => setConfirmGuardarFicha(false)}
             />
@@ -1968,7 +1968,7 @@ export function GestionProductosScreen({
             <ConfirmDeleteModal
               title="Cambiar categoría"
               message="Los tamaños de la ficha técnica se ajustarán a la nueva categoría. ¿Cambiar de categoría?"
-              confirmLabel="Sí"
+              confirmLabel="Cambiar"
               onConfirm={() => aplicarCategoriaCrear(confirmCategoria)}
               onCancel={() => setConfirmCategoria(null)}
             />
@@ -2469,7 +2469,7 @@ export function GestionProductosScreen({
             <ConfirmDeleteModal
               title="Cambiar categoría"
               message="Los tamaños de la ficha técnica se ajustarán a la nueva categoría. ¿Cambiar de categoría?"
-              confirmLabel="Sí"
+              confirmLabel="Cambiar"
               onConfirm={() => aplicarCategoriaEdit(confirmCategoriaEdit)}
               onCancel={() => setConfirmCategoriaEdit(null)}
             />

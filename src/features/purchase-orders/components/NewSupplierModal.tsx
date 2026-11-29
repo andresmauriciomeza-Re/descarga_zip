@@ -7,6 +7,7 @@ import { motion } from "motion/react";
 import { TipoPersonaSelector } from "@/features/suppliers/components/PersonTypeSelector";
 import { X } from "lucide-react";
 import { ProveedorFormCampos } from "@/features/suppliers/components/SupplierForm";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 // ��������� NUEVO PROVEEDOR MODAL ������������������������������������������������������������������������������������������������������������������������������������������������������������
 
@@ -98,7 +99,7 @@ export function NuevoProveedorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <VentanaAccesible onCerrar={onClose} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -124,7 +125,7 @@ export function NuevoProveedorModal({
               }}
               error={form.obtenerError("tipoPersona")}
             />
-            <button onClick={onClose} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground">
+            <button aria-label="Cerrar" onClick={onClose} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -149,6 +150,6 @@ export function NuevoProveedorModal({
           </button>
         </div>
       </motion.div>
-    </div>
+    </VentanaAccesible>
   );
 }

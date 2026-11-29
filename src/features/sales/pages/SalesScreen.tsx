@@ -45,6 +45,7 @@ import { etiquetaEstadoVenta, VENTA_STATUS_LABEL } from "@/features/sales/utils/
 import { ConfirmModal } from "@/features/sales/components/ConfirmModal";
 import { CampoComprobante } from "@/features/sales/components/ReceiptField";
 import { PagoPill } from "@/features/sales/components/PaymentPill";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 const MONO = "var(--font-texto)";
@@ -254,11 +255,6 @@ const hoyFecha = () => {
         del botón no alcanza si llegan dos clics en el mismo tick). */
     const [guardando, setGuardando] = useState(false);
     const guardandoRef = useRef(false);
-    useEffect(() => {
-      const alTeclear = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-      window.addEventListener("keydown", alTeclear);
-      return () => window.removeEventListener("keydown", alTeclear);
-    }, [onClose]);
 
     type EstadoBusquedaDocumento = "inactivo" | "pendiente" | "buscando" | "registrado" | "no-encontrado" | "error";
     const [estadoBusqueda, setEstadoBusqueda] = useState<EstadoBusquedaDocumento>("inactivo");
@@ -430,6 +426,7 @@ const hoyFecha = () => {
 
     const manejarTeclasNombre = (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "Escape") {
+        if (listaNombreAbierta) event.preventDefault();
         setListaNombreAbierta(false);
         return;
       }
@@ -729,7 +726,7 @@ const hoyFecha = () => {
     return (
       <>
         <div className="pn-dialogo-fondo" onClick={onClose} />
-        <div className="pn-modal pn-modal--formulario pn-modal--alto-fijo pn-modal--ancho pn-venta" role="dialog" aria-modal="true" aria-labelledby="titulo-venta-local">
+        <VentanaAccesible onCerrar={onClose} etiquetadoPor="titulo-venta-local" className="pn-modal pn-modal--formulario pn-modal--alto-fijo pn-modal--ancho pn-venta">
           <div className="pn-modal__cab">
             <h2 id="titulo-venta-local" className="pn-modal__titulo">Registrar venta del local</h2>
             <p className="sr-only" role="status" aria-live="polite">{anuncio}</p>
@@ -1254,7 +1251,7 @@ const hoyFecha = () => {
             </div>
             </div>
           </div>
-        </div>
+        </VentanaAccesible>
       </>
     );
   }
@@ -2532,7 +2529,7 @@ export function VentasScreen({
           const porcentaje = porcentajeReembolsoAnulacion(anularMotivoSel);
           const total = ventaAnular.total;
           return (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <VentanaAccesible onCerrar={cerrarAnular} className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
               <motion.div
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -2546,7 +2543,7 @@ export function VentasScreen({
                       <Ban className="w-5 h-5 text-red-600 dark:text-red-400" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>¿Anular el pedido #{ventaAnular.id}?</p>
+                      <p data-titulo className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>¿Anular el pedido #{ventaAnular.id}?</p>
                       <p className="text-base text-muted-foreground truncate">
                         Pedido #{ventaAnular.id} · {ventaAnular.usuario}
                       </p>
@@ -2687,7 +2684,7 @@ export function VentasScreen({
                   </button>
                 </div>
               </motion.div>
-            </div>
+            </VentanaAccesible>
           );
         })()}
       </AnimatePresence>
@@ -2695,7 +2692,7 @@ export function VentasScreen({
       {/* ── Elegir cómo emitir la factura ── */}
       <AnimatePresence>
         {facturaVenta && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <VentanaAccesible onCerrar={() => setFacturaVenta(null)} className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -2709,13 +2706,13 @@ export function VentasScreen({
                     <Printer className="w-5 h-5 text-violet-600 dark:text-violet-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-foreground">Imprimir factura</p>
+                    <p data-titulo className="text-sm font-bold text-foreground">Imprimir factura</p>
                     <p className="text-xs text-muted-foreground truncate">
                       Pedido #{facturaVenta.id} · {facturaVenta.usuario}
                     </p>
                   </div>
                 </div>
-                <button
+                <button aria-label="Cerrar"
                   onClick={() => setFacturaVenta(null)}
                   className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"
                 >
@@ -2772,7 +2769,7 @@ export function VentasScreen({
                 </p>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 

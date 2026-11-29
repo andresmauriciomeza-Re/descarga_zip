@@ -1,6 +1,7 @@
 import React from "react";
 import { motion } from "motion/react";
 import { SERIF } from "@/features/purchase-orders/utils/purchase-orders";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 // ��������� CONFIRM MODAL ������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������
 
@@ -21,7 +22,7 @@ export function ConfirmModal({
   const motivoVacio = showMotivo && !(motivo ?? "").trim();
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <VentanaAccesible onCerrar={loading ? undefined : onCancel} className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <motion.div
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -56,7 +57,7 @@ export function ConfirmModal({
         )}
         <div className="flex gap-3">
           <button
-            onClick={onCancel}
+            data-foco-inicial onClick={onCancel}
             disabled={loading}
             className="flex-1 py-2.5 max-md:min-h-11 border border-border rounded-xl text-sm font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
           >
@@ -76,6 +77,6 @@ export function ConfirmModal({
           </button>
         </div>
       </motion.div>
-    </div>
+    </VentanaAccesible>
   );
 }

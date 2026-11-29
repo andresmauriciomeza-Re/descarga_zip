@@ -5,6 +5,7 @@ import { type DayEntry } from "@/features/dashboard/utils/dashboard";
 import type { Venta } from "@/features/sales/utils/sales";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
 import { useIdioma } from "@/shared/i18n";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 // ── Gráfica «Ventas del periodo» del Dashboard ───────────────────────
 /** Una columna: una hora (Hoy), un día (Esta semana) o una semana (Este mes). */
@@ -195,6 +196,7 @@ function DetalleColumna({ columna, resumen, cop, onCerrar }: { columna: ColumnaV
       <Dialog.Portal>
         <Dialog.Overlay className="pn-dialogo-fondo" />
         <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+          <DevolverFoco />
           <div className="pn-modal__cab">
             <Dialog.Title className="pn-modal__titulo">{columna.titulo}</Dialog.Title>
           </div>

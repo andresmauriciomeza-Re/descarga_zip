@@ -1139,3 +1139,7 @@ body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"], but
   .pn-barra-filtros .pn-filtros { flex: 1 1 100%; }
   .pn-filtros__pista { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding: 0.3125rem 0.25rem; margin-block: -0.3125rem; }
 }
+
+/* ═══════════ Botones siempre visibles en ventanas con scroll ═══════════ */
+.pn-modal:has(.pn-pie-fijo) { padding-bottom: 0; }
+.pn-dialogo__botones.pn-pie-fijo { position: sticky; bottom: 0; margin-bottom: 0; padding: 0.75rem 0 1rem; background: var(--crema); box-shadow: 0 -6px 12px -8px rgba(60, 40, 25, .25); }

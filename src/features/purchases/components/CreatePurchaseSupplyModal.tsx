@@ -16,6 +16,7 @@ import {
 } from "@/shared/utils/units";
 import { limpiarNumeroInput, numeroDeInput } from "@/shared/utils/numberInput";
 import { mismoNombre, nombreLimpio, nombreParaGuardar } from "@/shared/utils/names";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 const ICLS_MODAL =
   "w-full px-3 py-2.5 min-h-[2.875rem] bg-muted rounded-xl border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30";
@@ -122,7 +123,7 @@ export function CrearInsumoCompraModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-4">
+    <VentanaAccesible onCerrar={guardando ? undefined : onClose} className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-4">
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -372,6 +373,6 @@ export function CrearInsumoCompraModal({
           </div>
         </form>
       </motion.div>
-    </div>
+    </VentanaAccesible>
   );
 }

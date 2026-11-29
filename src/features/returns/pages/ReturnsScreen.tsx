@@ -30,6 +30,8 @@ import { METODO_PAGO_ADMIN, type DevolucionTipo, type MetodoPago, type Venta, ty
 import { marcarDevolucionApi, obtenerVentasPanel, resolverDevolucionApi } from "@/features/sales/services/salesApi";
 import { useReturnsFilter } from "@/features/returns/hooks/useReturnsFilter";
 import { etiquetaEstadoDev } from "@/features/returns/utils/returns";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 // ─────────────────────────── DEVOLUCIONES SCREEN ───────────────────────────
 
@@ -791,7 +793,7 @@ export function DevolucionesScreen({
           canje y saldo— y en un modal encima quedaban demasiado apretadas. */}
       <AnimatePresence>
         {activa && devActiva && (
-          <div className="fixed inset-0 z-50 bg-background flex flex-col">
+          <VentanaAccesible onCerrar={() => setActiva(null)} className="fixed inset-0 z-50 bg-background flex flex-col">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -806,13 +808,13 @@ export function DevolucionesScreen({
                       <RefreshCw className="w-5 h-5 text-orange-600 dark:text-orange-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-base font-bold text-foreground">Resolver esta devolución</p>
+                    <p data-titulo className="text-base font-bold text-foreground">Resolver esta devolución</p>
                     <p className="text-base text-muted-foreground truncate">
                       #{devActiva.id} · {devActiva.usuario} · {devActiva.fecha}
                     </p>
                   </div>
                 </div>
-                <button
+                <button aria-label="Cerrar"
                   onClick={() => setActiva(null)}
                   className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"
                 >
@@ -1348,7 +1350,7 @@ export function DevolucionesScreen({
                 detrás: se abre desde el botón de cada producto y se cierra sin
                 perder lo que ya se había seleccionado. */}
             {activa.editandoMotivo !== null && (
-              <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+              <VentanaAccesible onCerrar={() => setActiva((p) => (p ? { ...p, editandoMotivo: null } : p))} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
                 <motion.div
                   initial={{ scale: 0.96, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
@@ -1365,7 +1367,7 @@ export function DevolucionesScreen({
                       <>
                         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-foreground">
+                            <p data-titulo className="text-sm font-bold text-foreground">
                               ¿Por qué devuelve este producto?
                             </p>
                             <p className="text-base text-muted-foreground truncate">
@@ -1463,16 +1465,16 @@ export function DevolucionesScreen({
                     );
                   })()}
                 </motion.div>
-              </div>
+              </VentanaAccesible>
             )}
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
       {/* Modal: resumen de la devolución ya confirmada */}
       <AnimatePresence>
         {resumen && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <VentanaAccesible onCerrar={() => setResumen(null)} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -1486,11 +1488,11 @@ export function DevolucionesScreen({
                     <CircleCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-foreground">Devolución confirmada</p>
+                    <p data-titulo className="text-sm font-bold text-foreground">Devolución confirmada</p>
                     <p className="text-xs text-muted-foreground truncate">Resumen de la compensación</p>
                   </div>
                 </div>
-                <button
+                <button aria-label="Cerrar"
                   onClick={() => setResumen(null)}
                   className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"
                 >
@@ -1606,7 +1608,7 @@ export function DevolucionesScreen({
                 </button>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
@@ -1616,6 +1618,7 @@ export function DevolucionesScreen({
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} style={{ width: "min(96vw, 51.25rem)", zIndex: 70 }} onInteractOutside={e => e.preventDefault()}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Devolución del pedido #{devolucionDetalle.id}</Dialog.Title>
                 <EstadoPill tono={devolucionDetalle.devolucionResuelta ? "verde" : "ambar"}>

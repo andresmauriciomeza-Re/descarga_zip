@@ -71,6 +71,7 @@ import { LineaPreparacion } from "@/features/production-orders/components/Prepar
 import { CamposPedido } from "@/features/production-orders/components/OrderFields";
 import { HORNEADO_MIN, esDecimal, fmtMinutos, normalizarNombre, normalizar, esPizzaProducto, fichaVigente, snapshotDeFicha, type Faltante, type OrdenForm, requeridosDeLinea, resumenNecesita } from "@/features/production-orders/utils/production-orders";
 import { hoyLocal, siguienteOrdenId } from "@/features/production-orders/utils/production-orders";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 
@@ -1139,14 +1140,14 @@ export function OrdenProduccionScreen({
   }) => (
     <>
       <div className="pn-dialogo-fondo" onClick={onClose} />
-      <div className="pn-modal pn-modal--medio" role="dialog" aria-modal="true" aria-label={title} style={{ width: "min(96vw, 56.25rem)" }}>
+      <VentanaAccesible onCerrar={onClose} className="pn-modal pn-modal--medio" style={{ width: "min(96vw, 56.25rem)" }}>
         <div className="pn-modal__cab"><h2 className="pn-modal__titulo">{title}</h2></div>
         <div className="pn-campo">{children}</div>
-        <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
+        <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
           <BotonAccion variante="normal" onClick={onClose}>Cancelar</BotonAccion>
           <BotonAccion variante="principal" onClick={onConfirm} disabled={deshabilitado}>{label}</BotonAccion>
         </div>
-      </div>
+      </VentanaAccesible>
     </>
   );
 
@@ -1646,7 +1647,7 @@ export function OrdenProduccionScreen({
       {/* ── Modal: Completar ── */}
       <AnimatePresence>
         {completarItem && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <VentanaAccesible onCerrar={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }} className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
               className="bg-card rounded-2xl w-full max-w-2xl shadow-2xl border border-border max-h-[90vh] flex flex-col my-4">
@@ -1654,7 +1655,7 @@ export function OrdenProduccionScreen({
                 <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: SERIF }}>
                   Terminar la orden OP-{completarItem.id.replace("OP-", "")}
                 </h3>
-                <button onClick={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
+                <button aria-label="Cerrar" onClick={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
               </div>
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3 pn-campo">
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted p-3">
@@ -1924,7 +1925,7 @@ export function OrdenProduccionScreen({
                 </button>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
@@ -1933,7 +1934,7 @@ export function OrdenProduccionScreen({
           Pendiente y no se descuenta nada. */}
       <AnimatePresence>
         {faltantesIniciar && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <VentanaAccesible onCerrar={() => setFaltantesIniciar(null)} className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
               className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border max-h-[90vh] flex flex-col my-4">
@@ -1941,7 +1942,7 @@ export function OrdenProduccionScreen({
                 <h3 className="text-lg font-bold text-foreground flex items-center gap-2" style={{ fontFamily: SERIF }}>
                   <AlertCircle className="w-5 h-5 text-red-600 shrink-0" /> No alcanza para empezar
                 </h3>
-                <button onClick={() => setFaltantesIniciar(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
+                <button aria-label="Cerrar" onClick={() => setFaltantesIniciar(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
               </div>
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
                 <p className="text-base text-muted-foreground">
@@ -1967,14 +1968,14 @@ export function OrdenProduccionScreen({
                 </button>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
       {/* ── Modal: Ver detalle ── */}
       <AnimatePresence>
         {detailItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+          <VentanaAccesible onCerrar={() => setDetailItem(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
             <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
               className="pn-orden bg-card rounded-2xl w-full max-w-[1152px] shadow-2xl border border-border max-h-[calc(100dvh-1.5rem)] flex flex-col">
@@ -2446,7 +2447,7 @@ export function OrdenProduccionScreen({
                 <button onClick={() => setVerFicha({ ordenId: detailItem.id, lineaIdx: 0 })} className="flex-1 py-2.5 max-md:min-h-11 bg-primary rounded-xl text-lg font-semibold text-white hover:bg-red-700 cursor-pointer transition-colors">Ver ficha del producto</button>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
@@ -2470,13 +2471,13 @@ export function OrdenProduccionScreen({
               }
             : null;
           return (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <VentanaAccesible onCerrar={() => setVerFicha(null)} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
               <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
                 className="bg-card rounded-2xl w-full max-w-2xl shadow-2xl border border-border flex flex-col max-h-[90vh]">
                 <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
                   <h3 className="text-lg font-bold text-foreground min-w-0 truncate" style={{ fontFamily: SERIF }}>Ficha técnica — {linea.nombre}</h3>
-                  <button onClick={() => setVerFicha(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"><X className="w-4 h-4" /></button>
+                  <button aria-label="Cerrar" onClick={() => setVerFicha(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"><X className="w-4 h-4" /></button>
                 </div>
                 <div className="flex-1 min-h-0 flex flex-col px-5 py-4 space-y-3">
                   {detailItem.lineas.length > 1 && (
@@ -2548,7 +2549,7 @@ export function OrdenProduccionScreen({
                   <button onClick={() => setVerFicha(null)} className="w-full py-2.5 max-md:min-h-11 bg-muted rounded-xl text-sm font-semibold text-foreground hover:bg-border cursor-pointer transition-colors">Cerrar</button>
                 </div>
               </motion.div>
-            </div>
+            </VentanaAccesible>
           );
         })()}
       </AnimatePresence>
@@ -2556,14 +2557,14 @@ export function OrdenProduccionScreen({
       {/* ── Modal: Dar de baja ── */}
       <AnimatePresence>
         {darBajaItem && darBajaForm && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-y-auto">
+          <VentanaAccesible onCerrar={() => { setDarBajaItem(null); setDarBajaForm(null); }} className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4">
               <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
                 className="bg-card rounded-2xl w-full max-w-lg shadow-2xl border border-border my-4">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-border">
                   <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>Dar de baja la orden OP-{darBajaItem.id.replace("OP-", "")}</h3>
-                  <button onClick={() => { setDarBajaItem(null); setDarBajaForm(null); }}
+                  <button aria-label="Cerrar" onClick={() => { setDarBajaItem(null); setDarBajaForm(null); }}
                     className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
                 </div>
 
@@ -2672,7 +2673,7 @@ export function OrdenProduccionScreen({
                 </div>
               </motion.div>
             </div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 

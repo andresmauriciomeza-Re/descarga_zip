@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 // ── Ver qué puede hacer un cargo ──────────────────────────────────────
 export function DetalleCargo({ rol, onClose, onIrAEmpleados, puedeCambiar }: {
@@ -17,6 +18,7 @@ export function DetalleCargo({ rol, onClose, onIrAEmpleados, puedeCambiar }: {
       <Dialog.Portal>
         <Dialog.Overlay className="pn-dialogo-fondo" />
         <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} onInteractOutside={e => e.preventDefault()}>
+          <DevolverFoco />
           <div className="pn-modal__cab">
             <Dialog.Title className="pn-modal__titulo">Cargo: {rol.nombre}</Dialog.Title>
             <EstadoPill tono={rol.activo ? "verde" : "gris"}>{rol.activo ? "Encendido" : "Apagado"}</EstadoPill>

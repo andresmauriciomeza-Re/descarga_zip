@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 
@@ -30,7 +31,7 @@ export function ConfirmDeleteModal({
   informativo = false,
 }: ConfirmDeleteModalProps) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <VentanaAccesible onCerrar={loading ? undefined : onCancel} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -54,6 +55,7 @@ export function ConfirmDeleteModal({
         <p className="text-muted-foreground mb-6 leading-relaxed">{message}</p>
         {informativo ? (
           <button
+            data-foco-inicial
             onClick={onCancel}
             disabled={loading}
             className="w-full py-3 bg-primary text-white rounded-xl font-semibold hover:bg-red-700 cursor-pointer transition-colors active:scale-95"
@@ -63,6 +65,7 @@ export function ConfirmDeleteModal({
         ) : (
           <div className="flex gap-3">
             <button
+            data-foco-inicial
             onClick={onCancel}
               disabled={loading}
               className="flex-1 py-3 border border-border rounded-xl font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
@@ -79,6 +82,6 @@ export function ConfirmDeleteModal({
           </div>
         )}
       </motion.div>
-    </div>
+    </VentanaAccesible>
   );
 }

@@ -31,6 +31,7 @@ import type { Cliente } from "@/features/customers/utils/customers";
 import { useEmployees } from "@/features/employees/hooks/useEmployees";
 import { type Empleado, mensajeError } from "@/features/employees/utils/employees";
 import { ordenarContrataciones } from "@/features/employees/utils/employees";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 const MONO  = "var(--font-texto)";
@@ -560,6 +561,7 @@ export function GestionEmpleadosScreen({
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+              <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Agregar un empleado</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario numero={1} titulo="Datos de la persona">
@@ -636,6 +638,7 @@ export function GestionEmpleadosScreen({
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+              <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Corregir los datos de {editItem.nombre}</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario titulo="Sus datos">
@@ -705,6 +708,7 @@ export function GestionEmpleadosScreen({
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+              <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Nuevo contrato</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario titulo="El contrato nuevo">

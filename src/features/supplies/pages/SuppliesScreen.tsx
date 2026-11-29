@@ -68,6 +68,7 @@ import {
 import { useSupplies } from "@/features/supplies/hooks/useSupplies";
 import { estadoStock, type Insumo, type ProductoInsumoInsumo } from "@/features/supplies/utils/supplies";
 import { type CategoriaInsumo, CATEGORIAS_INSUMO } from "@/features/supplies/utils/supplies";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 const formatoCantidad = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 const esOtraPresentacion = (valor: string) =>
@@ -1022,6 +1023,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className={`pn-modal pn-modal--formulario${esPI ? " pn-modal--ancho pn-modal--receta" : ""}`} aria-describedby={undefined} onInteractOutside={e => e.preventDefault()}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">
                   {editingId ? `Cambiar «${nombre}»` : "Agregar un insumo"}
@@ -1246,6 +1248,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
             <Dialog.Portal>
               <Dialog.Overlay className="pn-dialogo-fondo" />
               <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} onInteractOutside={e => e.preventDefault()}>
+                <DevolverFoco />
                 <div className="pn-modal__cab">
                   <Dialog.Title className="pn-modal__titulo">{d.nombre}</Dialog.Title>
                   {apagado
