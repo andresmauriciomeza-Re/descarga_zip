@@ -426,6 +426,7 @@ export function SuppliersScreen({
           : ["Vuelve a salir para hacerle pedidos", "Sus órdenes y facturas siguen igual"]}
         textoSeguro={supToggle?.estado === "activo" ? "No, dejarlo como está" : "No, dejarlo desactivado"}
         textoAccion={supToggle?.estado === "activo" ? "Sí, desactivar" : "Sí, activar"}
+        tono={supToggle?.estado === "activo" ? "neutro" : "verde"}
         onConfirmar={() => { if (confirmToggleId) void applyToggleEstado(confirmToggleId); }}
       />
       {bloqueoItem ? (
@@ -448,6 +449,7 @@ export function SuppliersScreen({
           titulo={`¿Borrar a ${deleteItem?.nombre ?? ""}?`}
           queVaAPasar={["Se borra para siempre", "No se puede deshacer"]}
           textoAccion="Sí, borrar"
+          tono="rojo"
           onConfirmar={() => { if (deleteItem) void borrarDesdeDetalle(deleteItem); }}
         />
       )}

@@ -11,7 +11,7 @@ import { ClipboardCheck, Download } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -460,6 +460,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
               <CampoFormulario
                 etiqueta="Producto"
+                obligatorio={!fijo}
                 ayuda={fijo ? undefined : f.tipo === "Producto"
                   ? "En pizzas, escoge el tamaño y cuenta porciones: se descuentan de lo que hay."
                   : "Lo que se pierde se descuenta del insumo."}
@@ -499,7 +500,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
               {esPizzaSeleccionada && (
                 <div>
-                  <p className="pn-etiqueta">Tamaño</p>
+                  <p className="pn-etiqueta">Tamaño{!fijo && <Asterisco />}</p>
                   {fijo ? (
                     <div className="pn-lectura">{f.tamano ?? "—"}</div>
                   ) : (
@@ -515,6 +516,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
               <CampoFormulario
                 etiqueta={esPizzaSeleccionada ? "¿Cuántas porciones?" : `¿Cuánto se perdió?${f.unidadMedida ? ` (${f.unidadMedida})` : ""}`}
+                obligatorio={!fijo}
                 ayuda={fijo ? undefined : "Se descuentan de lo que hay"}
               >
                 {(p) => fijo
@@ -532,13 +534,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
               </CampoFormulario>
             </div>
 
-            <CampoFormulario etiqueta="Motivo">
+            <CampoFormulario etiqueta="Motivo" obligatorio={!fijo}>
               {(p) => fijo
                 ? <div className="pn-lectura">{f.tipoNoConformidad}</div>
                 : <input {...p} value={f.tipoNoConformidad} onChange={e => set({ tipoNoConformidad: e.target.value })} placeholder="Ej: Masa con sabor ácido" />}
             </CampoFormulario>
 
-            <CampoFormulario etiqueta="Cuéntalo con tus palabras" opcional>
+            <CampoFormulario etiqueta="Cuéntalo con tus palabras">
               {(p) => (
                 <textarea
                   {...p}
@@ -553,7 +555,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
             {!fijo && (
               <div className="pn-grilla">
                 <div className="relative pn-campo">
-                  <label className="pn-etiqueta">Orden de cocina relacionada <span style={{ fontWeight: 400 }}>(opcional)</span></label>
+                  <label className="pn-etiqueta">Orden de cocina relacionada</label>
                   <input
                     value={f.ordenRef || ""}
                     onChange={e => { set({ ordenRef: e.target.value }); setShowOrdenSugg(true); }}
@@ -566,7 +568,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 </div>
                 {f.tipo === "Producto" && (
                   <div className="relative pn-campo">
-                    <label className="pn-etiqueta">Pedido relacionado <span style={{ fontWeight: 400 }}>(opcional)</span></label>
+                    <label className="pn-etiqueta">Pedido relacionado</label>
                     <input
                       value={f.ventaRef || ""}
                       onChange={e => { set({ ventaRef: e.target.value }); setShowVentaSugg(true); }}
@@ -598,7 +600,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                   titulo: t === "Reembolso al cliente" && !f.ventaRef ? "Solo si el reporte viene de un pedido" : undefined,
                 }))}
               />
-              <CampoFormulario etiqueta="¿Qué se hizo?" opcional>
+              <CampoFormulario etiqueta="¿Qué se hizo?">
                 {(p) => <textarea {...p} rows={2} value={f.solucion ?? ""} onChange={e => set({ solucion: e.target.value })} placeholder="Qué se hizo o se hará para resolverlo" />}
               </CampoFormulario>
             </div>
@@ -616,7 +618,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           ) : (
             <div className="grid gap-2 justify-items-start">
               <BotonAccion icono={Upload} disabled={subiendo} onClick={() => fileRef.current?.click()}>
-                {subiendo ? "Subiendo…" : "Subir una foto (opcional)"}
+                {subiendo ? "Subiendo…" : "Subir una foto"}
               </BotonAccion>
               <p className="pn-campo__ayuda">JPG, PNG o WEBP · máximo 5 MB</p>
             </div>
@@ -942,7 +944,8 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
               </div>
               <div>
                 {renderFormBody(false, editItem?.id, !!editItem)}
-                <div className="pn-dialogo__botones pn-dialogo__botones--fin">
+                <div className="pn-dialogo__botones pn-dialogo__botones--fin pn-pie-fijo">
+                  {!editItem && <LeyendaObligatorio />}
                   <BotonAccion variante="normal" onClick={() => { setShowCreate(false); setEditItem(null); }}>Cancelar</BotonAccion>
                   <BotonAccion variante="principal" disabled={guardando || subiendo} onClick={() => void (editItem ? handleEdit() : handleCreate())}>
                     {guardando ? "Guardando…" : editItem ? "Guardar cambios" : "Guardar el reporte"}
@@ -970,13 +973,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         <Dialog.Root open onOpenChange={(a) => { if (!a) setCompletarItem(null); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} style={{ width: "min(96vw, 45rem)" }}>
+            <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined} style={{ width: "min(96vw, 45rem)" }}>
               <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Completar el reporte N.° {completarItem.id} · {completarItem.nombre}</Dialog.Title>
               </div>
               <div className="grid gap-5">
-                <SeccionFormulario titulo="¿Cómo se solucionó?">
+                <SeccionFormulario titulo={<>¿Cómo se solucionó?<Asterisco /></>}>
                   <OpcionesBotones
                     etiqueta="Cómo se solucionó"
                     valor={completarForm.tipoSolucion}
@@ -988,8 +991,8 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                       titulo: t === "Reembolso al cliente" && !completarItem.ventaRef ? "Solo si el reporte viene de un pedido" : undefined,
                     }))}
                   />
-                  <div style={{ marginTop: "1.125rem" }}>
-                    <CampoFormulario etiqueta="¿Qué se hizo?" ayuda="Cuéntalo con tus palabras. Al guardar, el reporte queda cerrado y ya no se puede cambiar.">
+                  <div style={{ marginTop: "0.75rem" }}>
+                    <CampoFormulario etiqueta="¿Qué se hizo?" obligatorio ayuda="Cuéntalo con tus palabras. Al guardar, el reporte queda cerrado y ya no se puede cambiar.">
                       {(p) => (
                         <textarea
                           {...p}
@@ -1002,12 +1005,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                     </CampoFormulario>
                   </div>
                 </SeccionFormulario>
-                <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-                  <BotonAccion variante="normal" onClick={() => setCompletarItem(null)}>Todavía no</BotonAccion>
-                  <BotonAccion variante="principal" disabled={guardando} onClick={() => void handleCompletar()}>
-                    {guardando ? "Guardando…" : "Guardar y cerrar"}
-                  </BotonAccion>
-                </div>
+              </div>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "calc(var(--pn-form-separacion) + 0.5rem)", justifyContent: "flex-start" }}>
+                <BotonAccion variante="normal" onClick={() => setCompletarItem(null)}>Todavía no</BotonAccion>
+                <BotonAccion variante="principal" disabled={guardando} onClick={() => void handleCompletar()}>
+                  {guardando ? "Guardando…" : "Guardar y cerrar"}
+                </BotonAccion>
+                <LeyendaObligatorio />
               </div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -1021,6 +1025,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         titulo={`¿Borrar el reporte N.° ${deleteTarget?.id ?? ""}?`}
         queVaAPasar={["Solo se pueden borrar reportes que faltan completar", "Lo que se había descontado de la bodega vuelve a sumarse", "Se borra para siempre"]}
         textoAccion="Sí, borrar el reporte"
+        tono="rojo"
         onConfirmar={() => void handleDelete()}
       />
     </div>

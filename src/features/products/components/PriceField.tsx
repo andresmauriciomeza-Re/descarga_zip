@@ -5,11 +5,13 @@ export function CampoPrecio({
   valor,
   onCambio,
   readOnly = false,
+  obligatorio = false,
   cls,
 }: {
   valor: number;
   onCambio: (n: number) => void;
   readOnly?: boolean;
+  obligatorio?: boolean;
   cls: string;
 }) {
   return (
@@ -19,6 +21,7 @@ export function CampoPrecio({
       placeholder="$ 0"
       onChange={(e) => onCambio(Number(e.target.value))}
       readOnly={readOnly}
+      aria-required={obligatorio || undefined}
       className={cls}
     />
   );

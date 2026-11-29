@@ -367,6 +367,7 @@ export function GestionCompraScreen({
       etiquetaMotivo="¿Por qué se anula?"
       motivoObligatorio
       textoAccion="Sí, anular la factura"
+      tono="rojo"
       onConfirmar={(motivo) => { setMotivoAnulacion(motivo); void handleCambiarEstado(estadoConfirm.id, motivo); }}
     />
   );

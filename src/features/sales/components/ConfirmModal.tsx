@@ -18,7 +18,7 @@ export function ConfirmModal({
   message: string;
   onConfirm: () => void;
   onCancel: () => void;
-  /** "aviso": el botón de la acción va en rojo lleno (no es destructiva). */
+  /** "aviso": el botón de la acción va en verde (no borra, anula ni rechaza). */
   tone?: "peligro" | "aviso";
   /** Slot opcional entre el mensaje y los botones (motivo del rechazo). */
   children?: ReactNode;
@@ -38,7 +38,7 @@ export function ConfirmModal({
         {children}
         <div className="pn-dialogo__botones">
           <BotonAccion data-foco-inicial variante="oscuro" onClick={onCancel}>No, dejarlo como está</BotonAccion>
-          <BotonAccion variante={tone === "aviso" ? "principal" : "peligro"} disabled={confirmDisabled} onClick={onConfirm}>
+          <BotonAccion variante={tone === "aviso" ? "bien" : "peligro"} disabled={confirmDisabled} onClick={onConfirm}>
             {confirmLabel}
           </BotonAccion>
         </div>

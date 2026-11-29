@@ -11,6 +11,7 @@ import { X } from "lucide-react";
 import { UnidadSelect } from "@/features/purchases/components/UnitSelect";
 import { numeroDeInput, limpiarNumeroInput } from "@/shared/utils/numberInput";
 import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, LeyendaObligatorio, TextoError } from "@/shared/components/panel/FormField";
 
 // ─── NUEVO INSUMO MODAL ───────────────────────────────────────────────────────
 
@@ -119,26 +120,28 @@ export function NuevoInsumoModal({
         </div>
         <div className="min-h-0 overflow-y-auto px-6 py-5 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Nombre *</label>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Nombre<Asterisco /></label>
             <input
               value={nombre}
               onChange={e => setNombre(e.target.value)}
               onBlur={() => marcarTocado("nombre")}
               autoFocus
+              aria-required="true"
               placeholder="Nombre del insumo"
               className={`${iCls} transition-colors ${(tocado.nombre || intentoGuardar) && errorNombre ? "border-red-400 focus:ring-red-300" : ""}`}
             />
             {(tocado.nombre || intentoGuardar) && errorNombre && (
-              <p className="text-xs text-red-500 mt-1 ml-0.5">{errorNombre}</p>
+              <TextoError className="text-xs mt-1 ml-0.5">{errorNombre}</TextoError>
             )}
           </div>
           {/* Bloque 3 (A5.1): la categoría es obligatoria, igual que en
               Crear Insumo de Gestión de Insumos — sin ella el insumo queda
               sin clasificar en el catálogo. */}
           <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Categoría *</label>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Categoría<Asterisco /></label>
             <SelectorBuscable
               aria-label="Categoría"
+              aria-required="true"
               value={categoriaId}
               placeholder="Seleccionar"
               permiteVaciar
@@ -149,18 +152,19 @@ export function NuevoInsumoModal({
               className={`${iCls} transition-colors ${(tocado.categoria || intentoGuardar) && errorCategoria ? "border-red-400 focus:ring-red-300" : ""}`}
             />
             {(tocado.categoria || intentoGuardar) && errorCategoria && (
-              <p className="text-xs text-red-500 mt-1 ml-0.5">{errorCategoria}</p>
+              <TextoError className="text-xs mt-1 ml-0.5">{errorCategoria}</TextoError>
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Unidad de Medida</label>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Unidad de Medida<Asterisco /></label>
               {/* Select personalizado (Radix, igual que los estados): el
                   `<select>` nativo desplegaba la lista CUADRADA y con el azul
                   del navegador. Bloque 3 (A5.2): con la lista compartida
                   UNIDADES_INSUMO (etiqueta larga, mismo valor guardado). */}
               <UnidadSelect
                 value={unidad}
+                obligatorio
                 unidades={UNIDADES_INSUMO}
                 onChange={(v) => {
                   setUnidad(v);
@@ -182,22 +186,23 @@ export function NuevoInsumoModal({
                 className={iCls}
               />
               {(tocado.iva || intentoGuardar) && errorIva && (
-                <p className="text-xs text-red-500 mt-1 ml-0.5">{errorIva}</p>
+                <TextoError className="text-xs mt-1 ml-0.5">{errorIva}</TextoError>
               )}
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Monto unitario *</label>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Monto unitario<Asterisco /></label>
             <input
               type="number"
               min={0}
               value={precio || ""}
+              aria-required="true"
               onChange={e => setPrecio(Number(e.target.value))}
               onBlur={() => marcarTocado("precio")}
               className={iCls}
             />
             {(tocado.precio || intentoGuardar) && errorPrecio && (
-              <p className="text-xs text-red-500 mt-1 ml-0.5">{errorPrecio}</p>
+              <TextoError className="text-xs mt-1 ml-0.5">{errorPrecio}</TextoError>
             )}
           </div>
         </div>
@@ -212,6 +217,7 @@ export function NuevoInsumoModal({
           >
             {guardando ? "Guardando…" : "Crear Insumo"}
           </button>
+          <LeyendaObligatorio />
         </div>
       </motion.div>
     </VentanaAccesible>

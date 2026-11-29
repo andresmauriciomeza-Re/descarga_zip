@@ -7,6 +7,7 @@ import {
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
 import type { ParametrosCostosPayload } from "@/features/products/services/costParametersApi";
 import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 
 type ValoresFormulario = Record<keyof ParametrosCostosPayload, string>;
 
@@ -103,7 +104,7 @@ export function ParametrosCostosModal({
           <div className="pn-campo" style={{ display: "grid", gap: "1.125rem" }}>
             {CAMPOS.map(({ clave, etiqueta, ayuda, paso }) => (
               <div key={clave}>
-                <label htmlFor={`parametro-${clave}`} className="pn-etiqueta">{etiqueta}</label>
+                <label htmlFor={`parametro-${clave}`} className="pn-etiqueta">{etiqueta}<Asterisco /></label>
                 <input
                   id={`parametro-${clave}`}
                   type="number"
@@ -142,6 +143,7 @@ export function ParametrosCostosModal({
             <BotonAccion variante="principal" type="submit" disabled={cargando || !parametros || guardando || !puedeEditar}>
               {guardando ? "Guardando…" : "Guardar los costos"}
             </BotonAccion>
+            <LeyendaObligatorio />
           </div>
         </form>
       </VentanaAccesible>

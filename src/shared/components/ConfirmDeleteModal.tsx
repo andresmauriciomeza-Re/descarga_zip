@@ -12,6 +12,8 @@ interface ConfirmDeleteModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   neutro?: boolean;
+  /** Acción que no borra nada (guardar, cambiar): botón e icono verdes. */
+  verde?: boolean;
   loading?: boolean;
   /** Modo informativo (punto 3, proveedores): icono ámbar y UN solo botón
    *  "Entendido", sin Cancelar ni confirmación. Es opt-in: el resto de
@@ -27,6 +29,7 @@ export function ConfirmDeleteModal({
   confirmLabel = "Eliminar",
   cancelLabel = "Cancelar",
   neutro = false,
+  verde = false,
   loading = false,
   informativo = false,
 }: ConfirmDeleteModalProps) {
@@ -40,9 +43,9 @@ export function ConfirmDeleteModal({
         className="bg-card rounded-2xl p-6 w-full max-w-md shadow-2xl border border-border"
       >
         <div className="flex items-center gap-3 mb-3">
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${informativo ? "bg-amber-100" : neutro ? "bg-muted" : "bg-red-100"}`}>
-            {neutro && !informativo
-              ? <CheckCircle2 className="w-5 h-5 text-foreground" />
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${informativo ? "bg-amber-100" : verde ? "bg-emerald-100" : neutro ? "bg-muted" : "bg-red-100"}`}>
+            {(neutro || verde) && !informativo
+              ? <CheckCircle2 className={`w-5 h-5 ${verde ? "text-emerald-600" : "text-foreground"}`} />
               : <AlertCircle className={`w-5 h-5 ${informativo ? "text-amber-600" : "text-red-600"}`} />}
           </div>
           <h3
@@ -75,7 +78,7 @@ export function ConfirmDeleteModal({
             <button
               onClick={onConfirm}
               disabled={loading}
-              className={`flex-1 py-3 rounded-xl font-semibold cursor-pointer active:scale-95 ${neutro ? "bg-foreground text-background hover:opacity-90" : "bg-red-600 text-white hover:bg-red-700"}`}
+              className={`flex-1 py-3 rounded-xl font-semibold cursor-pointer active:scale-95 ${verde ? "bg-[#2E7D32] text-white hover:bg-[#1B5E20]" : neutro ? "bg-foreground text-background hover:opacity-90" : "bg-red-600 text-white hover:bg-red-700"}`}
             >
               {loading ? "Guardando…" : confirmLabel}
             </button>

@@ -43,6 +43,7 @@ import { exportarExcelEstilizado } from "@/shared/utils/styledExcelExport";
 import { ConfirmDeleteModal } from "@/shared/components/ConfirmDeleteModal";
 // Visor grande (lightbox) de las imágenes de la vista Crear producto.
 import { VisorImagen } from "@/shared/components/ImageViewer";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 import {
   EstadoBadge,
   ESTADOS_PRODUCTO,
@@ -104,6 +105,7 @@ import { CampoPrecio } from "@/features/products/components/PriceField";
 import { type Producto, MAX_IMAGENES, imagenesDe } from "@/features/products/utils/products";
 import { TIPOS_PRODUCTO, type TipoProducto } from "@/shared/utils/categoryConfig";
 import { tipoDe } from "@/features/products/utils/products";
+import { Asterisco, TextoError } from "@/shared/components/panel/FormField";
 
 const mensajeGrandeMayorQueMediana = (mediana: number) =>
   `Debe ser mayor que el precio de la porción Mediana ($${mediana.toLocaleString("es-CO")})`;
@@ -1460,10 +1462,11 @@ export function GestionProductosScreen({
             "¿Tiene ficha técnica?". */}
         <div className="sm:col-span-2">
           <label className="pn-etiqueta">
-            Categoría
+            Categoría{!readOnly && <Asterisco />}
           </label>
           <SelectorBuscable
             aria-label="Categoría"
+            aria-required={!readOnly || undefined}
             value={values.idCategoria}
             placeholder="Selecciona una categoría"
             opciones={opcionesCategoria(values.idCategoria).map((c) => ({ value: c.id, label: c.nombre }))}
@@ -1478,9 +1481,10 @@ export function GestionProductosScreen({
           )}
           {values.idCategoria && onElegirTipo && !readOnly && (
             <div className="mt-3">
-              <label className="pn-etiqueta" htmlFor="tipo-producto-crear">Tipo de producto</label>
+              <label className="pn-etiqueta" htmlFor="tipo-producto-crear">Tipo de producto<Asterisco /></label>
               <select
                 id="tipo-producto-crear"
+                aria-required="true"
                 value={tipoForzado ?? ""}
                 onChange={(e) => onElegirTipo(e.target.value as TipoProducto)}
                 className={inputCls + " cursor-pointer"}
@@ -1489,7 +1493,7 @@ export function GestionProductosScreen({
                 <option value={TIPOS_PRODUCTO[0]}>Producto insumo — lo hacemos aquí (lleva receta)</option>
                 <option value={TIPOS_PRODUCTO[1]}>Producto terminado — lo compramos hecho (sin receta)</option>
               </select>
-              {errorTipo && <p role="alert" style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--rojo-texto)", margin: "0.5rem 0 0" }}>{errorTipo}</p>}
+              {errorTipo && <p role="alert" className="pn-error" style={{ fontSize: "1.125rem", margin: "0.5rem 0 0" }}><AlertCircle aria-hidden="true" /><span>{errorTipo}</span></p>}
             </div>
           )}
           {values.idCategoria && mostrarTipo && !(onElegirTipo && !readOnly) && (
@@ -1520,13 +1524,14 @@ export function GestionProductosScreen({
           <div className={`pn-precios grid grid-cols-1 ${esPizza ? "sm:grid-cols-10" : "sm:grid-cols-5"} gap-2`}>
             <div className={mostrarPrecio ? (esPizza ? "sm:col-span-4" : "sm:col-span-3") : esPizza ? "sm:col-span-10" : "sm:col-span-5"}>
               <label className="pn-etiqueta">
-                Nombre
+                Nombre{!(readOnly || lockNombre) && <Asterisco />}
               </label>
               <input
                 value={values.nombre}
                 onChange={(e) => onChange("nombre", e.target.value)}
                 placeholder={esTerminado ? "Ej: Coca-Cola" : "Ej: Margarita Clásica"}
                 readOnly={readOnly || lockNombre}
+                aria-required={!(readOnly || lockNombre) || undefined}
                 className={
                   readOnly || lockNombre
                     ? roCls
@@ -1534,7 +1539,7 @@ export function GestionProductosScreen({
                 }
               />
               {errorNombre && (
-                <p className="text-base text-red-500 mt-0.5">{errorNombre}</p>
+                <TextoError className="text-base mt-0.5">{errorNombre}</TextoError>
               )}
             </div>
             {mostrarPrecio && (
@@ -1546,11 +1551,13 @@ export function GestionProductosScreen({
                       : esLasana
                         ? "Precio"
                         : "Precio de venta"}
+                    {!precioSoloLectura && <Asterisco />}
                   </label>
                   <CampoPrecio
                     valor={values.precioUnitario}
                     onCambio={(n) => onChange("precioUnitario", n)}
                     readOnly={precioSoloLectura}
+                    obligatorio={!precioSoloLectura}
                     cls={precioSoloLectura ? roCls : inputCls}
                   />
                   {esPizza && recomendados && (
@@ -1567,12 +1574,13 @@ export function GestionProductosScreen({
                 {esPizza && (
                   <div className="sm:col-span-3">
                     <label className="pn-etiqueta">
-                      Precio de la porción grande
+                      Precio de la porción grande{!precioSoloLectura && <Asterisco />}
                     </label>
                     <CampoPrecio
                       valor={precioGrandeVisible ?? 0}
                       onCambio={(n) => onChange("precioGrande", n)}
                       readOnly={precioSoloLectura}
+                      obligatorio={!precioSoloLectura}
                       cls={precioSoloLectura ? roCls : inputCls}
                     />
                     {recomendados && (
@@ -1582,9 +1590,9 @@ export function GestionProductosScreen({
                     )}
                     {!readOnly && Number(values.precioUnitario) > 0 && Number(precioGrandeVisible) > 0
                       && Number(precioGrandeVisible) <= Number(values.precioUnitario) && (
-                      <p className="text-base font-semibold text-red-600 mt-1">
+                      <TextoError className="text-base mt-1">
                         {mensajeGrandeMayorQueMediana(Number(values.precioUnitario))}
-                      </p>
+                      </TextoError>
                     )}
                   </div>
                 )}
@@ -1600,7 +1608,7 @@ export function GestionProductosScreen({
         {mostrarCantidadAPreparar && (
           <div className="sm:col-span-2">
             <label className="pn-etiqueta">
-              {esPizza ? "Cantidad de pizzas a preparar (opcional)" : "Cantidad a preparar (opcional)"}
+              {esPizza ? "Cantidad de pizzas a preparar" : "Cantidad a preparar"}
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -1631,7 +1639,7 @@ export function GestionProductosScreen({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="pn-etiqueta">
-                  ¿Cuánto trae?
+                  ¿Cuánto trae?{!readOnly && <Asterisco />}
                 </label>
                 <input
                   type="number"
@@ -1639,6 +1647,7 @@ export function GestionProductosScreen({
                   step="any"
                   value={values.contenido ?? ""}
                   placeholder="Ej: 400 o 1.5"
+                  aria-required={!readOnly || undefined}
                   onChange={(e) =>
                     onChange(
                       "contenido",
@@ -1651,10 +1660,11 @@ export function GestionProductosScreen({
               </div>
               <div>
                 <label className="pn-etiqueta">
-                  Se mide en
+                  Se mide en{!readOnly && <Asterisco />}
                 </label>
                 <select
                   value={values.contenidoUnidad ?? "ml"}
+                  aria-required={!readOnly || undefined}
                   onChange={(e) =>
                     onChange("contenidoUnidad", e.target.value as "ml" | "L")
                   }
@@ -1958,6 +1968,7 @@ export function GestionProductosScreen({
               title="Guardar ficha técnica"
               message="¿Estás seguro de guardar la ficha técnica?"
               confirmLabel="Guardar"
+              verde
               onConfirm={confirmarGuardarFicha}
               onCancel={() => setConfirmGuardarFicha(false)}
             />
@@ -1969,6 +1980,7 @@ export function GestionProductosScreen({
               title="Cambiar categoría"
               message="Los tamaños de la ficha técnica se ajustarán a la nueva categoría. ¿Cambiar de categoría?"
               confirmLabel="Cambiar"
+              verde
               onConfirm={() => aplicarCategoriaCrear(confirmCategoria)}
               onCancel={() => setConfirmCategoria(null)}
             />
@@ -1976,7 +1988,11 @@ export function GestionProductosScreen({
         </AnimatePresence>
         {/* Visor grande de las imágenes de ESTA vista (se cierra con la X,
             con Esc o haciendo clic fuera de la foto). */}
-        <VisorImagen src={visorCrear} onClose={() => setVisorCrear(null)} />
+        {visorCrear && (
+          <VentanaAccesible rol="presentation" onCerrar={() => setVisorCrear(null)}>
+            <VisorImagen src={visorCrear} onClose={() => setVisorCrear(null)} />
+          </VentanaAccesible>
+        )}
       </div>
     );
   }
@@ -2470,6 +2486,7 @@ export function GestionProductosScreen({
               title="Cambiar categoría"
               message="Los tamaños de la ficha técnica se ajustarán a la nueva categoría. ¿Cambiar de categoría?"
               confirmLabel="Cambiar"
+              verde
               onConfirm={() => aplicarCategoriaEdit(confirmCategoriaEdit)}
               onCancel={() => setConfirmCategoriaEdit(null)}
             />
@@ -2873,6 +2890,7 @@ export function GestionProductosScreen({
         }
         textoSeguro={confirmEstado?.next === "Descontinuado" ? "No, dejarlo en el menú" : "No, dejarlo fuera"}
         textoAccion={guardando ? "Guardando…" : confirmEstado?.next === "Descontinuado" ? "Sí, sacarlo del menú" : "Sí, volver a ponerlo"}
+        tono={confirmEstado?.next === "Descontinuado" ? "neutro" : "verde"}
         onConfirmar={confirmarEstado}
       />
     </div>

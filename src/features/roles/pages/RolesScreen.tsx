@@ -425,6 +425,7 @@ export function GestionConfigScreen({
           "Cuando termines, lo enciendes y todo vuelve a funcionar",
         ]}
         textoAccion="Sí, apagar el cargo"
+        tono="neutro"
         onConfirmar={() => void confirmarDesactivacion()}
       />
 
@@ -453,6 +454,7 @@ export function GestionConfigScreen({
             "Nadie tiene este cargo, así que a ninguna persona le cambia nada",
           ]}
           textoAccion="Sí, borrar el cargo"
+          tono="rojo"
           onConfirmar={() => { if (rolBorrar) void handleDelete(rolBorrar.id); }}
         />
       )}

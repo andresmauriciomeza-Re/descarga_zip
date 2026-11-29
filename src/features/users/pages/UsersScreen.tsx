@@ -106,6 +106,7 @@ export function GestionUsuariosScreen({
           "Puedes devolverle la entrada cuando quieras",
         ]}
         textoAccion="Sí, quitarle la entrada"
+        tono="neutro"
         onConfirmar={() => { if (quitarItem) void cambiarEstado(quitarItem, false); }}
       />
       <DialogoConfirmacion
@@ -117,6 +118,7 @@ export function GestionUsuariosScreen({
           "Si la cuenta ya tiene registros, no se borra: se le quita la entrada y te lo avisamos",
         ]}
         textoAccion="Sí, borrar la cuenta"
+        tono="rojo"
         onConfirmar={() => void eliminar()}
       />
     </>

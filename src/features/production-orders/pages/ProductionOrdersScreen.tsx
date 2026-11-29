@@ -72,6 +72,7 @@ import { CamposPedido } from "@/features/production-orders/components/OrderField
 import { HORNEADO_MIN, esDecimal, fmtMinutos, normalizarNombre, normalizar, esPizzaProducto, fichaVigente, snapshotDeFicha, type Faltante, type OrdenForm, requeridosDeLinea, resumenNecesita } from "@/features/production-orders/utils/production-orders";
 import { hoyLocal, siguienteOrdenId } from "@/features/production-orders/utils/production-orders";
 import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, LeyendaObligatorio, TextoError } from "@/shared/components/panel/FormField";
 
 const SERIF = "var(--font-titulo)";
 
@@ -1130,12 +1131,14 @@ export function OrdenProduccionScreen({
   };
 
   // ── Modales ────────────────────────────────────────────────────────
-  const Modal = ({ title, onClose, onConfirm, label, deshabilitado, children }: {
+  const Modal = ({ title, onClose, onConfirm, label, deshabilitado, obligatorios, children }: {
     title: string; onClose: () => void; onConfirm: () => void; label: string;
     ancho?: string;
     /** C6: bloquea el botón de confirmar (preparaciones con cantidad < 1). */
     deshabilitado?: boolean;
     crear?: boolean;
+    /** Hay campos con asterisco: se muestra la leyenda en el pie. */
+    obligatorios?: boolean;
     children: React.ReactNode;
   }) => (
     <>
@@ -1146,6 +1149,7 @@ export function OrdenProduccionScreen({
         <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
           <BotonAccion variante="normal" onClick={onClose}>Cancelar</BotonAccion>
           <BotonAccion variante="principal" onClick={onConfirm} disabled={deshabilitado}>{label}</BotonAccion>
+          {obligatorios && <LeyendaObligatorio />}
         </div>
       </VentanaAccesible>
     </>
@@ -1486,6 +1490,7 @@ export function OrdenProduccionScreen({
         titulo={`¿Borrar la orden OP-${numeroOP(deleteId ?? "")}?`}
         queVaAPasar={["No se ha empezado", "No se puede deshacer"]}
         textoAccion="Sí, borrar la orden"
+        tono="rojo"
         onConfirmar={() => { if (deleteId) void handleDelete(deleteId); }}
       />
 
@@ -1498,6 +1503,7 @@ export function OrdenProduccionScreen({
           label: "Mandar a la cocina",
           ancho: "max-w-[50rem]",
           crear: true,
+          obligatorios: true,
           // C6: Crear bloqueado mientras alguna línea no tenga producto o su
           // cantidad sea menor a 1; Bloque 4: también mientras falten insumos
           // para la preparación (igual que al crear producto insumo en Insumos).
@@ -1547,7 +1553,7 @@ export function OrdenProduccionScreen({
 
               <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>3 · Detalles</h3>
               <div>
-                <label className="pn-etiqueta">Nota para la cocina <span style={{ fontWeight: 400 }}>(opcional)</span></label>
+                <label className="pn-etiqueta">Nota para la cocina</label>
                 <textarea value={form.observacion} onChange={e => setForm(p => ({ ...p, observacion: e.target.value }))}
                   rows={2} placeholder="Notas adicionales sobre esta orden..." className={OBS_CREAR_CLS} />
               </div>
@@ -1564,6 +1570,7 @@ export function OrdenProduccionScreen({
           onConfirm: handleEdit,
           label: "Guardar cambios",
           ancho: "max-w-2xl",
+          obligatorios: editItem.tipo === "preparacion",
           // C6: ídem Crear; Bloque 4: además deshabilitado mientras falten
           // insumos para la preparación (sin "Guardar igual": eso es de pedido).
           deshabilitado: editItem.tipo === "preparacion"
@@ -1635,7 +1642,7 @@ export function OrdenProduccionScreen({
               <AvisoFaltantes faltantes={faltantesForm} onIrInsumos={() => onNavigateTo?.("supplies")} />
 
               <div>
-                <label className="pn-etiqueta">Nota para la cocina <span style={{ fontWeight: 400 }}>(opcional)</span></label>
+                <label className="pn-etiqueta">Nota para la cocina</label>
                 <textarea value={editItem.observacion} onChange={e => setEditItem(x => x && ({ ...x, observacion: e.target.value }))}
                   rows={2} className={tCls} />
               </div>
@@ -1749,10 +1756,11 @@ export function OrdenProduccionScreen({
                               </div>
                               <div>
                                 <label className="pn-etiqueta">
-                                  ¿Cuántas salieron bien? ({esPizzaOrdenLinea(l) ? "pizzas" : l.unidad})
+                                  ¿Cuántas salieron bien? ({esPizzaOrdenLinea(l) ? "pizzas" : l.unidad})<Asterisco />
                                 </label>
                                 <input
                                   type="number" min={0} max={debida ?? undefined} step={1}
+                                  aria-required="true"
                                   value={realTxt}
                                   placeholder="0"
                                   onChange={e => setReales(p => ({ ...p, [i]: limpiarNumeroInput(e.target.value) }))}
@@ -1764,14 +1772,14 @@ export function OrdenProduccionScreen({
                                   </p>
                                 )}
                                 {realExcede && (
-                                  <p className="mt-1 text-base font-semibold text-red-600">
+                                  <TextoError className="mt-1 text-base">
                                     No puede ser mayor que la cantidad que debías hacer ({debida}).
-                                  </p>
+                                  </TextoError>
                                 )}
                                 {realInvalida && (
-                                  <p className="mt-1 text-base font-semibold text-red-600">
+                                  <TextoError className="mt-1 text-base">
                                     Ingresa un entero mayor o igual a cero.
-                                  </p>
+                                  </TextoError>
                                 )}
                               </div>
                             </div>
@@ -1803,7 +1811,7 @@ export function OrdenProduccionScreen({
                   </SeccionFormulario>
                 )}
                 {pizzasConPrecioCompletar.length > 0 && (
-                  <SeccionFormulario numero={3} titulo="Precio de la pizza por porción">
+                  <SeccionFormulario numero={3} titulo={<>Precio de la pizza por porción<Asterisco /></>}>
                     <div className="grid gap-3">
                       {pizzasConPrecioCompletar.map((pz) => (
                         <div key={pz.id} className="p-4 border border-border rounded-2xl bg-card space-y-2">
@@ -1855,6 +1863,7 @@ export function OrdenProduccionScreen({
                                     <input
                                       type="number" min={0} step={100}
                                       aria-label={`Precio por porción ${t}`}
+                                      aria-required="true"
                                       value={valorPrecioCompletar(pz, t)}
                                       onChange={(e) => setPreciosCompletar((p) => ({ ...p, [`${pz.id}:${t}`]: limpiarNumeroInput(e.target.value) }))}
                                       className={iCls + (invalido ? " ring-2 ring-red-400" : "")}
@@ -1876,12 +1885,12 @@ export function OrdenProduccionScreen({
                                   {t === "Grande" && !invalido
                                     && Number(valorPrecioCompletar(pz, t)) <= precioEfectivoPizza(pz, "Mediana")
                                     && precioEfectivoPizza(pz, "Mediana") > 0 && (
-                                    <p className="text-base font-semibold text-red-600">
+                                    <TextoError className="text-base">
                                       Debe ser mayor que el precio de la porción Mediana ({formatearCOP(precioEfectivoPizza(pz, "Mediana"))})
-                                    </p>
+                                    </TextoError>
                                   )}
                                   {invalido && (
-                                    <p className="text-base font-semibold text-red-600">Ingresa un precio mayor a 0.</p>
+                                    <TextoError className="text-base">Ingresa un precio mayor a 0.</TextoError>
                                   )}
                                   {detalle?.sinTiempo && (
                                     <p className="text-base font-semibold text-amber-700">
@@ -1923,6 +1932,7 @@ export function OrdenProduccionScreen({
                   }`}>
                   Terminar y sumar a lo que hay
                 </button>
+                <LeyendaObligatorio />
               </div>
             </motion.div>
           </VentanaAccesible>
@@ -2646,8 +2656,8 @@ export function OrdenProduccionScreen({
                         </select>
                       </div>
                       <div>
-                        <label className="pn-etiqueta">Cuéntanos qué pasó</label>
-                        <textarea rows={4} value={darBajaForm.descripcion}
+                        <label className="pn-etiqueta">Cuéntanos qué pasó<Asterisco /></label>
+                        <textarea aria-required="true" rows={4} value={darBajaForm.descripcion}
                           onChange={e => setDarBajaForm(f => f && ({ ...f, descripcion: e.target.value }))}
                           placeholder="Describe detalladamente qué ocurrió, síntomas observados, impacto..."
                           className={tCls} />
@@ -2670,6 +2680,7 @@ export function OrdenProduccionScreen({
                     className="pn-boton pn-boton--peligro">
                     Sí, dar de baja la orden
                   </button>
+                  <LeyendaObligatorio />
                 </div>
               </motion.div>
             </div>

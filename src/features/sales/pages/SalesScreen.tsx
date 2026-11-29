@@ -46,6 +46,7 @@ import { ConfirmModal } from "@/features/sales/components/ConfirmModal";
 import { CampoComprobante } from "@/features/sales/components/ReceiptField";
 import { PagoPill } from "@/features/sales/components/PaymentPill";
 import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, TextoError } from "@/shared/components/panel/FormField";
 
 const SERIF = "var(--font-titulo)";
 const MONO = "var(--font-texto)";
@@ -737,11 +738,12 @@ const hoyFecha = () => {
               <div className="pn-campo space-y-4">
             <div className="min-w-0">
               <label htmlFor="buscar-cliente-venta" className="pn-etiqueta">
-                Cliente
+                Cliente<Asterisco />
               </label>
               <div className="relative">
                 <input
                   id="buscar-cliente-venta"
+                  aria-required="true"
                   ref={campoBusquedaRef}
                   value={busquedaCliente}
                   readOnly={clienteElegido || crearCliente}
@@ -773,7 +775,7 @@ const hoyFecha = () => {
                   </button>
                 )}
               </div>
-              {errorCliente && <p id="error-cliente-venta" role="alert" className="text-base mt-1 text-red-500 dark:text-red-400">Selecciona un cliente o créalo.</p>}
+              {errorCliente && <TextoError id="error-cliente-venta" role="alert" className="text-base mt-1">Selecciona un cliente o créalo.</TextoError>}
               {clienteElegido && (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <p role="status" style={{ color: "var(--verde-texto)", fontWeight: 600, fontSize: "1.125rem", margin: 0 }}>✓ Es {usuario}</p>
@@ -833,8 +835,8 @@ const hoyFecha = () => {
             {crearCliente && (
               <div className="pn-venta__nuevo">
                 <div>
-                  <label htmlFor="tipo-documento-venta" className="pn-etiqueta">Tipo de documento </label>
-                  <select id="tipo-documento-venta" value={tipoDocumento} onChange={(e) => {
+                  <label htmlFor="tipo-documento-venta" className="pn-etiqueta">Tipo de documento<Asterisco /></label>
+                  <select id="tipo-documento-venta" aria-required="true" value={tipoDocumento} onChange={(e) => {
                     busquedaId.current += 1;
                     tipoActual.current = e.target.value;
                     setTipoDocumento(e.target.value);
@@ -843,29 +845,29 @@ const hoyFecha = () => {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="documento-cliente-venta" className="pn-etiqueta">Número de documento </label>
-                  <input id="documento-cliente-venta" value={documento}
+                  <label htmlFor="documento-cliente-venta" className="pn-etiqueta">Número de documento<Asterisco /></label>
+                  <input id="documento-cliente-venta" aria-required="true" value={documento}
                     onChange={(e) => { setDocumentoTocado(true); cambiarDocumento(filtrarDocumento(e.target.value, tipoDocumento)); }}
                     onBlur={() => setDocumentoTocado(true)}
                     inputMode="numeric" autoComplete="off"
                     className={`${iCls} ${documentoTocado && validarDocumento(documento, tipoDocumento) ? "border-red-400 bg-red-50/30" : ""}`}
                     aria-invalid={documentoTocado && !!validarDocumento(documento, tipoDocumento)}
                   />
-                  {documentoTocado && validarDocumento(documento, tipoDocumento) && <p className="text-base mt-1 text-red-500 dark:text-red-400">{validarDocumento(documento, tipoDocumento)}</p>}
+                  {documentoTocado && validarDocumento(documento, tipoDocumento) && <TextoError className="text-base mt-1">{validarDocumento(documento, tipoDocumento)}</TextoError>}
                   {estadoBusqueda === "no-encontrado" && <p className="text-base mt-1 text-muted-foreground">Documento no registrado — se creará un cliente nuevo</p>}
                   {estadoBusqueda === "pendiente" && <p className="text-base mt-1 text-muted-foreground">Esperando documento completo…</p>}
                   {estadoBusqueda === "buscando" && <p className="text-base mt-1 text-muted-foreground">Buscando cliente…</p>}
-                  {estadoBusqueda === "error" && <p role="alert" className="text-base mt-1 font-medium text-red-600">No se pudo verificar el documento. Revisa la conexión e inténtalo de nuevo.</p>}
+                  {estadoBusqueda === "error" && <TextoError role="alert" className="text-base mt-1">No se pudo verificar el documento. Revisa la conexión e inténtalo de nuevo.</TextoError>}
                 </div>
                 <div>
-                  <label htmlFor="nombre-cliente-venta" className="pn-etiqueta">Nombre del cliente </label>
-                  <input id="nombre-cliente-venta" value={usuario} autoComplete="off"
+                  <label htmlFor="nombre-cliente-venta" className="pn-etiqueta">Nombre del cliente<Asterisco /></label>
+                  <input id="nombre-cliente-venta" aria-required="true" value={usuario} autoComplete="off"
                     onChange={(e) => { usuarioActual.current = e.target.value; setUsuario(e.target.value); setNombreTocado(true); }}
                     onBlur={() => { const nombre = normalizarNombre(usuario); usuarioActual.current = nombre; setUsuario(nombre); setNombreTocado(true); }}
                     className={`${iCls} ${nombreTocado && !usuario.trim() ? "border-red-400 bg-red-50/30" : ""}`}
                     aria-invalid={nombreTocado && !usuario.trim()}
                   />
-                  {nombreTocado && !usuario.trim() && <p className="text-base mt-1 text-red-500 dark:text-red-400">El nombre del cliente es obligatorio</p>}
+                  {nombreTocado && !usuario.trim() && <TextoError className="text-base mt-1">El nombre del cliente es obligatorio</TextoError>}
                 </div>
               </div>
             )}
@@ -1034,7 +1036,7 @@ const hoyFecha = () => {
             <div className="pn-venta__col">
             <section className="pn-seccion pn-venta__lleva">
               <div className="flex items-center justify-between gap-2">
-                <h2>2 · Lo que lleva</h2>
+                <h2>2 · Lo que lleva<Asterisco /></h2>
                 {selProductos.length > 0 && (
                   <span className="text-base text-primary font-semibold">
                     {selProductos.length} seleccionados
@@ -1213,7 +1215,7 @@ const hoyFecha = () => {
             {/* Método de pago — incluye Efectivo, exclusivo del administrador */}
             <div>
               <label className="pn-etiqueta">
-                 Método de pago
+                 Método de pago<Asterisco />
               </label>
               <OpcionesBotones
                 etiqueta="Método de pago"
@@ -2287,8 +2289,9 @@ export function VentasScreen({
                                 </p>
                                 {canEdit && pago.monto_confirmado == null && pago.estado !== "Rechazado" && (
                                   <div className="pn-campo">
-                                    <label className="pn-etiqueta">¿Cuánto llegó en este comprobante?</label>
+                                    <label className="pn-etiqueta">¿Cuánto llegó en este comprobante?<Asterisco /></label>
                                     <input
+                                      aria-required="true"
                                       type="text"
                                       inputMode="numeric"
                                       value={valor}
@@ -2436,7 +2439,7 @@ export function VentasScreen({
               {esRechazo && (
                 <div className="mb-5 space-y-3">
                   <p className="text-base font-bold uppercase tracking-wide text-muted-foreground">
-                    ¿Por qué se rechaza?
+                    ¿Por qué se rechaza?<Asterisco />
                   </p>
                   <div className="space-y-1.5">
                     {MOTIVOS_RECHAZO.map((m) => (
@@ -2451,6 +2454,7 @@ export function VentasScreen({
                         <input
                           type="radio"
                           name="motivo-rechazo-verificacion"
+                            required
                           value={m.value}
                           checked={motivoSel === m.value}
                           onChange={() => setMotivoSel(m.value)}
@@ -2468,10 +2472,11 @@ export function VentasScreen({
                         htmlFor="motivo-rechazo-otro"
                         className="block text-base font-semibold text-muted-foreground mb-1"
                       >
-                        Describe el motivo
+                        Describe el motivo<Asterisco />
                       </label>
                       <textarea
                         id="motivo-rechazo-otro"
+                        aria-required="true"
                         value={motivoOtroTexto}
                         onChange={(e) => setMotivoOtroTexto(e.target.value.slice(0, MOTIVO_OTRO_MAX))}
                         maxLength={MOTIVO_OTRO_MAX}
@@ -2480,9 +2485,7 @@ export function VentasScreen({
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-400"
                       />
                       <div className="flex justify-between gap-3 mt-1">
-                        <p className="text-base text-red-600">
-                          {motivoOtroTexto.trim() === "" ? "El texto es obligatorio." : ""}
-                        </p>
+                        {motivoOtroTexto.trim() === "" ? <TextoError className="text-base">El texto es obligatorio.</TextoError> : <span />}
                         <p className="text-base text-muted-foreground shrink-0" style={{ fontFamily: MONO }}>
                           {motivoOtroTexto.length}/{MOTIVO_OTRO_MAX}
                         </p>
@@ -2563,7 +2566,7 @@ export function VentasScreen({
                   {/* Motivo obligatorio: la misma lista que valida el backend. */}
                   <div>
                     <p className="text-base font-bold uppercase tracking-wide text-muted-foreground mb-1.5">
-                      ¿Por qué se anula?
+                      ¿Por qué se anula?<Asterisco />
                     </p>
                     <div className="space-y-1.5">
                       {MOTIVOS_ANULACION.map((m) => (
@@ -2578,6 +2581,7 @@ export function VentasScreen({
                           <input
                             type="radio"
                             name="motivo-anulacion"
+                            required
                             value={m.value}
                             checked={anularMotivoSel === m.value}
                             onChange={() => setAnularMotivoSel(m.value)}
@@ -2595,10 +2599,11 @@ export function VentasScreen({
                           htmlFor="motivo-anulacion-otro"
                           className="block text-base font-semibold text-muted-foreground mb-1"
                         >
-                          Describe el motivo
+                          Describe el motivo<Asterisco />
                         </label>
                         <textarea
                           id="motivo-anulacion-otro"
+                          aria-required="true"
                           value={anularOtroTexto}
                           onChange={(e) => setAnularOtroTexto(e.target.value.slice(0, MOTIVO_OTRO_MAX))}
                           maxLength={MOTIVO_OTRO_MAX}
@@ -2607,9 +2612,7 @@ export function VentasScreen({
                           className="w-full rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground focus:outline-none focus:border-red-400"
                         />
                         <div className="flex justify-between gap-3 mt-1">
-                          <p className="text-base text-red-600">
-                            {anularOtroTexto.trim() === "" ? "El texto es obligatorio." : ""}
-                          </p>
+                          {anularOtroTexto.trim() === "" ? <TextoError className="text-base">El texto es obligatorio.</TextoError> : <span />}
                           <p className="text-base text-muted-foreground shrink-0" style={{ fontFamily: MONO }}>
                             {anularOtroTexto.length}/{MOTIVO_OTRO_MAX}
                           </p>
@@ -2774,11 +2777,15 @@ export function VentasScreen({
       </AnimatePresence>
 
       {/* Visor ampliado del comprobante (clic en la miniatura del detalle). */}
-      <VisorImagen
-        src={visorSrc}
-        alt="Comprobante de pago"
-        onClose={() => setVisorSrc(null)}
-      />
+      {visorSrc && (
+        <VentanaAccesible rol="presentation" onCerrar={() => setVisorSrc(null)}>
+          <VisorImagen
+            src={visorSrc}
+            alt="Comprobante de pago"
+            onClose={() => setVisorSrc(null)}
+          />
+        </VentanaAccesible>
+      )}
     </div>
   );
 }

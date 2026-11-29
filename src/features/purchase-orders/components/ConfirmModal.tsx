@@ -70,7 +70,7 @@ export function ConfirmModal({
             className={`flex-1 py-2.5 max-md:min-h-11 rounded-xl text-sm font-semibold text-white transition-colors ${
               motivoVacio
                 ? "bg-red-300 cursor-not-allowed"
-                : "cursor-pointer active:scale-95 " + (danger ? "bg-red-600 hover:bg-red-700" : "bg-primary hover:bg-red-700")
+                : "cursor-pointer active:scale-95 " + (danger ? "bg-red-600 hover:bg-red-700" : "bg-[#2E7D32] hover:bg-[#1B5E20]")
             }`}
           >
             {loading ? "Guardando…" : confirmLabel}

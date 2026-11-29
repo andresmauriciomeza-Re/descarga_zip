@@ -194,6 +194,7 @@ export function SelectorProductoInsumo({
           ref={input}
           type="text"
           role="combobox"
+          aria-required="true"
           aria-autocomplete="list"
           aria-haspopup="listbox"
           aria-expanded={open}

@@ -32,6 +32,7 @@ import { useReturnsFilter } from "@/features/returns/hooks/useReturnsFilter";
 import { etiquetaEstadoDev } from "@/features/returns/utils/returns";
 import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco } from "@/shared/components/panel/FormField";
 
 // ─────────────────────────── DEVOLUCIONES SCREEN ───────────────────────────
 
@@ -432,7 +433,7 @@ export function DevolucionesScreen({
     faltan.push("Marca las unidades que devuelve el cliente.");
   }
   for (const nombre of lineasSinMotivo) {
-    faltan.push(`Indica el motivo de la devolución de «${nombre}» (obligatorio).`);
+    faltan.push(`Indica el motivo de la devolución de «${nombre}».`);
   }
   if (cambioSaborBloqueado) {
     faltan.push(CAMBIO_SABOR_BLOQUEADO);
@@ -1288,7 +1289,7 @@ export function DevolucionesScreen({
                             type="text"
                             value={activa.notaDinero}
                             onChange={(e) => setActiva((p) => (p ? { ...p, notaDinero: e.target.value } : p))}
-                            placeholder="Nota del reembolso (opcional)"
+                            placeholder="Nota del reembolso"
                             className="w-full mt-2.5 px-3 py-2.5 bg-card rounded-xl border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-300 dark:focus:ring-emerald-500/40"
                           />
                         )}
@@ -1305,7 +1306,7 @@ export function DevolucionesScreen({
                   <div className="shrink-0 border-t border-border bg-muted/30 p-4 space-y-2.5">
                     {dineroADar > 0 && (
                       <div>
-                        <p className="text-lg font-bold mb-2" style={{ fontFamily: SERIF_DEV }}>3 · ¿Por dónde le devolvemos la plata?</p>
+                        <p className="text-lg font-bold mb-2" style={{ fontFamily: SERIF_DEV }}>3 · ¿Por dónde le devolvemos la plata?<Asterisco /></p>
                         <OpcionesBotones
                           etiqueta="Cómo se le devuelve el dinero"
                           valor={activa.metodoReembolso}
@@ -1390,7 +1391,7 @@ export function DevolucionesScreen({
                             {/* P18: el motivo es obligatorio para poder
                                 confirmar la devolución. */}
                             <label className="block text-base font-semibold text-foreground mb-1.5">
-                              Por qué <span className="text-orange-600 dark:text-orange-400">*</span>
+                              Por qué<Asterisco />
                             </label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                               {MOTIVOS_DEVOLUCION.map((m) => (
@@ -1417,12 +1418,13 @@ export function DevolucionesScreen({
                               casos el motivo ya dice suficiente. */}
                           <div>
                             <label className="block text-base font-semibold text-foreground mb-1.5">
-                              Descripción de la situación
+                              Descripción de la situación{esOtro && <Asterisco />}
                             </label>
                             <textarea
                               value={mv.descripcion}
                               onChange={(e) => setMotivo(idx, { descripcion: e.target.value })}
                               disabled={!esOtro}
+                              aria-required={esOtro || undefined}
                               rows={3}
                               placeholder={
                                 esOtro

@@ -3,7 +3,7 @@ import { useIdioma } from "@/shared/i18n";
 import React, { useState, useMemo, useEffect } from "react";
 import { AnimatePresence } from "motion/react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Plus, X, Check, Package, AlertTriangle, Download } from "lucide-react";
+import { AlertCircle, Plus, X, Check, Package, AlertTriangle, Download } from "lucide-react";
 import { toast } from "sonner";
 import { UnidadSelect } from "@/features/purchases/components/UnitSelect";
 import {
@@ -31,7 +31,7 @@ import { ActionIcons } from "@/shared/components/buttons/ActionIcons";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, Asterisco } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -1048,7 +1048,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
 
                 <SeccionFormulario numero={2} titulo="Sus datos" ayuda={editingId ? (editandoProducto ? "Aquí solo se puede cambiar la receta." : "Aquí solo se puede cambiar el contenido por paquete y el stock mínimo.") : undefined}>
                   <div className="pn-grilla pn-grilla--dos">
-                    <CampoFormulario etiqueta="Nombre" error={errorDe("nombre", errores.nombre)}>
+                    <CampoFormulario etiqueta="Nombre" obligatorio={!editingId} error={errorDe("nombre", errores.nombre)}>
                       {(p) => (
                         <input
                           {...p}
@@ -1061,7 +1061,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                       )}
                     </CampoFormulario>
 
-                    <CampoFormulario etiqueta="Categoría" error={errorDe("categoria", errores.categoria)}>
+                    <CampoFormulario etiqueta="Categoría" obligatorio={!editingId} error={errorDe("categoria", errores.categoria)}>
                       {(p) => (
                         <SelectorBuscable
                           {...p}
@@ -1079,6 +1079,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
 
                     <CampoFormulario
                       etiqueta="Unidad de medida"
+                      obligatorio={esPI && !editingId}
                       ayuda="Cómo se cuenta este insumo: kilos, litros, unidades…"
                       error={esPI ? errorDe("unidad", errores.unidad) : undefined}
                     >
@@ -1093,6 +1094,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                           unidades={UNIDADES_Y_PRESENTACIONES_INSUMO}
                           placeholder="Escoge la unidad"
                           ariaLabel="Unidad de medida"
+                          obligatorio={esPI && !editingId}
                           dataField={esPI ? "unidad" : undefined}
                           mostrarValorSeleccionadoCorto
                           fieldClassName={`h-[2.875rem] border-2 border-[var(--pn-borde-campo)] rounded-[0.875rem] text-base ${editingId ? campoBloqueado : "bg-white text-foreground"}`}
@@ -1107,6 +1109,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                               value={contenidoPresentacion || ""}
                               placeholder="¿Cuánto trae?"
                               aria-label="Contenido"
+                              aria-required="true"
                               onChange={(e) => setContenidoPresentacion(numeroDeInput(limpiarNumeroInput(e.target.value)))}
                               style={{ paddingRight: "2.75rem" }}
                             />
@@ -1117,13 +1120,14 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                         )}
                       </div>
                       {esOtraPresentacion(unidadForm) && errorDe("contenidoPresentacion", errores.contenidoPresentacion) && (
-                        <p className="pn-campo__error" role="alert"><span>{errores.contenidoPresentacion}</span></p>
+                        <p className="pn-campo__error" role="alert"><AlertCircle size={20} aria-hidden="true" /><span>{errores.contenidoPresentacion}</span></p>
                       )}
                     </CampoFormulario>
 
                     {!esPI && (
                       <CampoFormulario
                         etiqueta="Contenido por paquete"
+                        obligatorio={!editingId || (insumos.find(i => i.id === editingId)?.pesoMedida ?? null) != null}
                         ayuda={`En ${unidadPeso === "g" ? "gramos" : unidadPeso === "ml" ? "mililitros" : unidadPeso}. Ej.: una bolsa de 500 g`}
                         error={errorDe("pesoMedida", errores.pesoMedida)}
                       >
@@ -1320,6 +1324,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           titulo={`¿Borrar «${nombreConfirm}»?`}
           queVaAPasar={["Se borra para siempre", "No se puede deshacer"]}
           textoAccion="Sí, borrar"
+          tono="rojo"
           onConfirmar={() => { if (!guardando) void ejecutarConfirmacion(); }}
         />
       ) : confirmState.tipo === "cambiar-estado" ? (
@@ -1330,6 +1335,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
             titulo={`¿Deshabilitar «${nombreConfirm}»?`}
             queVaAPasar={["Deja de salir en las listas y en las recetas nuevas", "Lo que hay en bodega no se borra", "Lo puedes volver a habilitar cuando quieras"]}
             textoAccion="Sí, deshabilitar"
+            tono="neutro"
             onConfirmar={() => { if (!guardando) void ejecutarConfirmacion(); }}
           />
         ) : (
@@ -1363,6 +1369,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           queVaAPasar={["Se pierde lo que escribiste", "El insumo no se guarda"]}
           textoSeguro="No, seguir escribiendo"
           textoAccion="Sí, salir sin guardar"
+          tono="rojo"
           onConfirmar={() => void ejecutarConfirmacion()}
         />
       ) : null}

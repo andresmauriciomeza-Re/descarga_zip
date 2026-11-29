@@ -6,7 +6,7 @@ import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -226,6 +226,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         "Lo puedes volver a activar cuando quieras",
       ]}
       textoAccion="Sí, desactivar"
+      tono="neutro"
       onConfirmar={() => { if (desactivarItem) void toggleEstado(desactivarItem.id); }}
     />
   );
@@ -357,14 +358,14 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         <Dialog.Root open onOpenChange={a => { if (!a) cerrarCrear(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+            <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined}>
               <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Agregar un cliente</Dialog.Title>
               </div>
               <SeccionFormulario titulo="Datos del cliente">
                 <div className="pn-grilla">
-                  <CampoFormulario etiqueta="Tipo de documento" error={createErrors.tipoDocumento}>
+                  <CampoFormulario etiqueta="Tipo de documento" obligatorio error={createErrors.tipoDocumento}>
                     {(p) => (
                       <select
                         {...p}
@@ -378,7 +379,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                       </select>
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Número de documento" ayuda="Solo números, sin puntos" error={createErrors.numeroDocumento}>
+                  <CampoFormulario etiqueta="Número de documento" obligatorio ayuda="Solo números, sin puntos" error={createErrors.numeroDocumento}>
                     {(p) => (
                       <input
                         {...p}
@@ -392,7 +393,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                       />
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Nombre completo" ayuda="Solo letras y espacios" error={createErrors.nombre}>
+                  <CampoFormulario etiqueta="Nombre completo" obligatorio ayuda="Solo letras y espacios" error={createErrors.nombre}>
                     {(p) => (
                       <input
                         {...p}
@@ -405,7 +406,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                       />
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Correo" error={createErrors.correo}>
+                  <CampoFormulario etiqueta="Correo" obligatorio error={createErrors.correo}>
                     {(p) => (
                       <input
                         {...p}
@@ -417,7 +418,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                       />
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Celular" ayuda="10 números" error={createErrors.telefono}>
+                  <CampoFormulario etiqueta="Celular" obligatorio ayuda="10 números" error={createErrors.telefono}>
                     {(p) => (
                       <input
                         {...p}
@@ -445,7 +446,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                   </div>
                 </div>
               </SeccionFormulario>
-              <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "0.75rem", justifyContent: "flex-start" }}>
                 <BotonAccion variante="normal" onClick={cerrarCrear}>Cancelar</BotonAccion>
                 <BotonAccion
                   variante="principal"
@@ -457,6 +458,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                 >
                   Agregar el cliente
                 </BotonAccion>
+                <LeyendaObligatorio />
               </div>
             </Dialog.Content>
           </Dialog.Portal>

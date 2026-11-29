@@ -139,7 +139,13 @@ body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"]):is(
 .pn-campo--error input, .pn-campo--error select, .pn-campo--error textarea { border-color: var(--rojo); }
 .pn-campo__ayuda { font-size: var(--pn-texto-secundario); color: var(--gris-texto); margin: 0.375rem 0 0; }
 .pn-campo__error { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 1rem; font-weight: 600; color: var(--rojo-texto); margin: 0.375rem 0 0; }
-.pn-campo__error svg { flex: none; margin-top: 0.125rem; }
+.pn-campo__error svg { flex: none; margin-top: 0.125rem; width: 1.25rem; height: 1.25rem; }
+/* Mismo color, peso e icono para los errores con clases propias: el tamaño y
+   los márgenes los pone cada formulario. */
+.pn-error { display: flex; align-items: flex-start; gap: 0.5rem; font-weight: 600; color: var(--rojo-texto); }
+.pn-error svg { flex: none; margin-top: 0.125rem; width: 1.25rem; height: 1.25rem; }
+.pn-leyenda-obligatorio { flex: none; align-self: center; margin-left: auto; font-size: 1rem; color: var(--gris-texto); white-space: nowrap; }
+.pn-dialogo__botones--fin .pn-leyenda-obligatorio { margin: 0 auto 0 0; }
 
 /* ── Filtros y opciones tipo botón ── */
 .pn-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
@@ -440,10 +446,11 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
   :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov .pn-grilla { row-gap: 1.75rem; }
   :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov__seccion h2 { margin-bottom: 1.25rem; }
 }
-/* Columna angosta: «Nombre comercial (opcional)» ocupa dos líneas; la etiqueta
-   vecina toma el mismo alto para que los dos campos queden alineados. */
+/* Columna angosta: «Nombre o razón social *» ocupa dos líneas; la etiqueta
+   vecina toma el mismo alto para que los dos campos queden alineados. Hasta
+   22rem hay una sola columna y desde 28rem cabe en una línea. */
 @media (min-width: 821px) and (min-height: 768px) {
-  @container (max-width: 31rem) {
+  @container (min-width: 22.0625rem) and (max-width: 28rem) {
     :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov__columnas--empresa > section:first-child .pn-grilla > :nth-child(-n+2) > label { display: block; min-height: 2lh; align-content: end; }
   }
 }
@@ -649,7 +656,8 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-cargo-form__izq { display: grid; gap: 1.375rem; min-width: 0; }
 .pn-cargo-form__der { position: sticky; top: 0; }
 .pn-cargo-detalle { display: grid; grid-template-columns: minmax(0, 1fr) 17.5rem; gap: 1.125rem; margin-top: 1.125rem; }
-.pn-matriz-caja { overflow-x: auto; border: 2px solid var(--borde-suave); border-radius: 1rem; }
+/* `isolation`: las celdas fijas de la matriz no pasan por encima del pie de la ventana. */
+.pn-matriz-caja { isolation: isolate; overflow-x: auto; border: 2px solid var(--borde-suave); border-radius: 1rem; }
 .pn-matriz { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 40rem; font-size: 1.125rem; }
 .pn-matriz thead th { position: sticky; top: 0; background: var(--gris-suave); padding: 0.75rem 0.5rem; font-size: 1rem; font-weight: 700; text-align: center; border-bottom: 2px solid var(--borde-suave); }
 .pn-matriz thead th:first-child, .pn-matriz tbody th[scope="row"] { text-align: left; padding-left: 0.875rem; position: sticky; left: 0; z-index: 2; }
@@ -1141,5 +1149,15 @@ body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"], but
 }
 
 /* ═══════════ Botones siempre visibles en ventanas con scroll ═══════════ */
-.pn-modal:has(.pn-pie-fijo) { padding-bottom: 0; }
+.pn-modal:has(.pn-pie-fijo) { padding-bottom: 0; scroll-padding-bottom: 5rem; }
 .pn-dialogo__botones.pn-pie-fijo { position: sticky; bottom: 0; margin-bottom: 0; padding: 0.75rem 0 1rem; background: var(--crema); box-shadow: 0 -6px 12px -8px rgba(60, 40, 25, .25); }
+/* Ventanas anchas: el pie ocupa lo mismo que el relleno que reemplaza. */
+.pn-modal--ancho .pn-dialogo__botones.pn-pie-fijo { padding-block: 0.5rem; }
+
+/* ═══════════ Formularios cortos: menos aire vertical (solo escritorio) ═══════════ */
+:root { --pn-form-relleno: 1rem; --pn-form-hueco: 0.75rem; --pn-form-separacion: 0.875rem; }
+@media (min-width: 821px) {
+  .pn-modal--compacto .pn-seccion { padding-block: var(--pn-form-relleno); }
+  .pn-modal--compacto .pn-grilla { row-gap: var(--pn-form-hueco); }
+  .pn-modal--compacto > .grid { gap: var(--pn-form-separacion); }
+}

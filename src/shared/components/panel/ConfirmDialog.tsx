@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { Asterisco } from "@/shared/components/panel/FormField";
 import { useIdioma } from "@/shared/i18n";
 
 /* ─────────── Accesibilidad de ventanas hechas a mano ─────────── */
@@ -52,7 +53,8 @@ export function VentanaAccesible({
   /** Lo mismo que hace su botón de cancelar. Sin él, Escape no cierra. */
   onCerrar?: () => void;
   cerrarConEscape?: boolean;
-  rol?: "dialog" | "alertdialog";
+  /** "presentation": el hijo ya es un diálogo con nombre; aquí solo el teclado. */
+  rol?: "dialog" | "alertdialog" | "presentation";
   /** Id del título; si falta se usa [data-titulo] o el primer encabezado. */
   etiquetadoPor?: string;
   como?: "div" | "section";
@@ -71,7 +73,7 @@ export function VentanaAccesible({
     if (!caja) return;
     pila.push(caja);
 
-    if (!etiquetadoPor) {
+    if (!etiquetadoPor && rol !== "presentation") {
       const titulo = caja.querySelector<HTMLElement>("[data-titulo]") ?? caja.querySelector<HTMLElement>("h1, h2, h3");
       if (titulo) {
         if (!titulo.id) titulo.id = idTitulo;
@@ -131,14 +133,17 @@ export function VentanaAccesible({
       if (i >= 0) pila.splice(i, 1);
       regresarFoco(abridor);
     };
-  }, [abridor, etiquetadoPor, idTitulo]);
+  }, [abridor, etiquetadoPor, idTitulo, rol]);
 
   return (
-    <Caja ref={ref} role={rol} aria-modal="true" aria-labelledby={etiquetadoPor} tabIndex={-1} className={className} style={style}>
+    <Caja ref={ref} role={rol} aria-modal={rol === "presentation" ? undefined : true} aria-labelledby={etiquetadoPor} tabIndex={-1} className={className} style={style}>
       {children}
     </Caja>
   );
 }
+
+export type TonoAccion = "rojo" | "neutro" | "verde";
+const VARIANTE_TONO = { rojo: "peligro", neutro: "normal", verde: "bien" } as const;
 
 interface Base {
   abierto: boolean;
@@ -161,6 +166,9 @@ interface Confirmar extends Base {
   /** Botón de la acción, p. ej. «Sí, desactivar». */
   textoAccion: string;
   onConfirmar: (motivo: string) => void;
+  /** Color de la acción: "rojo" para borrar, anular, rechazar o dar de baja;
+   *  "neutro" para desactivar o apagar; "verde" (por defecto) para el resto. */
+  tono?: TonoAccion;
 }
 interface Bloqueo extends Base {
   variante: "bloqueo";
@@ -208,8 +216,8 @@ export function DialogoConfirmacion(props: Confirmar | Bloqueo) {
 
           {props.variante !== "bloqueo" && props.pedirMotivo && (
             <div className="pn-campo" style={{ marginBottom: "1rem" }}>
-              <label htmlFor={idMotivo} className="pn-etiqueta">{props.etiquetaMotivo ?? t("comun.motivoOpcional")}</label>
-              <input id={idMotivo} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+              <label htmlFor={idMotivo} className="pn-etiqueta">{props.etiquetaMotivo ?? t("comun.motivoOpcional")}{props.motivoObligatorio && <Asterisco />}</label>
+              <input id={idMotivo} aria-required={props.motivoObligatorio || undefined} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
             </div>
           )}
 
@@ -237,7 +245,7 @@ export function DialogoConfirmacion(props: Confirmar | Bloqueo) {
                   <BotonAccion variante="oscuro">{props.textoSeguro ?? t("comun.dejarComoEsta")}</BotonAccion>
                 </AlertDialog.Cancel>
                 <BotonAccion
-                  variante="peligro"
+                  variante={VARIANTE_TONO[props.tono ?? "verde"]}
                   disabled={!!props.motivoObligatorio && !motivo.trim()}
                   onClick={() => {
                     props.onConfirmar(motivo.trim());

@@ -9,7 +9,7 @@ export function SeccionFormulario({
   children,
 }: {
   numero?: number;
-  titulo: string;
+  titulo: ReactNode;
   ayuda?: string;
   /** Sin tarjeta propia: subtítulo + línea divisoria, para ir dentro de un recuadro. */
   plano?: boolean;
@@ -17,7 +17,7 @@ export function SeccionFormulario({
 }) {
   return (
     <section className={plano ? "pn-seccion pn-seccion--plana" : "pn-seccion"}>
-      <h2>{numero !== undefined ? `${numero} · ${titulo}` : titulo}</h2>
+      <h2>{numero !== undefined && `${numero} · `}{titulo}</h2>
       {ayuda && <p className="pn-seccion__ayuda">{ayuda}</p>}
       {children}
     </section>

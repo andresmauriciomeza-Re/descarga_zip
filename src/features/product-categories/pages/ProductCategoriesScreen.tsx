@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft as IconoVolver, Tag as IconoTag } from "lucide-react";
@@ -9,7 +9,7 @@ import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButto
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { BarraFiltros } from "@/shared/components/panel/FilterChips";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
@@ -357,7 +357,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
               <div className="pn-dos-columnas">
               <SeccionFormulario titulo="Datos de la categoría">
                 <div className="grid gap-4">
-                  <CampoFormulario etiqueta="Nombre" ayuda={fija ? "Las categorías originales no cambian de nombre" : "Así sale en el menú"} error={errs.nombre}>
+                  <CampoFormulario etiqueta="Nombre" obligatorio={!fija} ayuda={fija ? "Las categorías originales no cambian de nombre" : "Así sale en el menú"} error={errs.nombre}>
                     {(p) => (
                       <input
                         {...p}
@@ -378,7 +378,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                       opciones={[{ valor: "Activo", etiqueta: "Sí, mostrarla" }, { valor: "Inactivo", etiqueta: "Todavía no" }]}
                     />
                   </div>
-                  <CampoFormulario etiqueta="Descripción" opcional error={errs.descripcion}>
+                  <CampoFormulario etiqueta="Descripción" error={errs.descripcion}>
                     {(p) => (
                       <textarea
                         {...p}
@@ -393,7 +393,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
               </SeccionFormulario>
 
               <SeccionFormulario
-                titulo="Dibujo que la acompaña"
+                titulo={<>Dibujo que la acompaña{!fija && <Asterisco />}</>}
                 ayuda={fija ? "Las categorías originales no cambian de dibujo." : "Escoge un grupo y después el dibujo."}
               >
                 <div className="flex items-center gap-4 mb-4">
@@ -426,18 +426,19 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                         </button>
                       ))}
                     </div>
-                    {errs.icono && <p className="pn-campo__error" role="alert"><span>Escoge un dibujo para la categoría</span></p>}
+                    {errs.icono && <p className="pn-campo__error" role="alert"><AlertCircle size={20} aria-hidden="true" /><span>Escoge un dibujo para la categoría</span></p>}
                   </>
                 )}
               </SeccionFormulario>
               </div>
 
-              <div className="pn-dialogo__botones pn-dialogo__botones--fin">
-                <BotonAccion variante="normal" onClick={cerrar}>Cancelar</BotonAccion>
-                <BotonAccion variante="principal" disabled={guardando} onClick={() => void (e ? handleEdit() : handleCreate())}>
-                  {guardando ? "Guardando…" : e ? "Guardar cambios" : "Agregar la categoría"}
-                </BotonAccion>
-              </div>
+            </div>
+            <div className="pn-dialogo__botones pn-dialogo__botones--fin pn-pie-fijo" style={{ marginTop: "1.75rem" }}>
+              {!fija && <LeyendaObligatorio />}
+              <BotonAccion variante="normal" onClick={cerrar}>Cancelar</BotonAccion>
+              <BotonAccion variante="principal" disabled={guardando} onClick={() => void (e ? handleEdit() : handleCreate())}>
+                {guardando ? "Guardando…" : e ? "Guardar cambios" : "Agregar la categoría"}
+              </BotonAccion>
             </div>
           </Dialog.Content>
         </Dialog.Portal>
@@ -462,6 +463,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
           : ["Sus productos vuelven a salir en el menú de la página", "Los que estén agotados siguen sin poder pedirse"]}
         textoSeguro={confirmEstado?.next === "Inactivo" ? "No, dejarla como está" : "No, dejarla apagada"}
         textoAccion={confirmEstado?.next === "Inactivo" ? "Sí, apagarla" : "Sí, mostrarla"}
+        tono={confirmEstado?.next === "Inactivo" ? "neutro" : "verde"}
         onConfirmar={() => { void handleCambiarEstado(); }}
       />
       {bloqueoBorrar ? (
@@ -481,6 +483,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
           titulo={`¿Borrar la categoría ${deleteItem?.nombre ?? ""}?`}
           queVaAPasar={["No tiene productos, así que no se pierde nada más", "No se puede deshacer"]}
           textoAccion="Sí, borrarla"
+          tono="rojo"
           onConfirmar={() => { if (deleteItem) void handleDelete(deleteItem.id); }}
         />
       )}

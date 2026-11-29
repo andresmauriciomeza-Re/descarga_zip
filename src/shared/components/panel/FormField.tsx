@@ -1,10 +1,37 @@
-import { useId, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
+import { useIdioma } from "@/shared/i18n";
 
 export interface PropsControl {
   id: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
+  "aria-required"?: boolean;
+}
+
+/** Asterisco de campo obligatorio. Es solo visual: el control lleva `aria-required`. */
+export function Asterisco() {
+  return <span className="text-red-500" aria-hidden="true"> *</span>;
+}
+
+/** Línea «* Obligatorio»; va en la fila de botones, así no agrega alto. */
+export function LeyendaObligatorio() {
+  const { t } = useIdioma();
+  return (
+    <span className="pn-leyenda-obligatorio">
+      <span className="text-red-500" aria-hidden="true">*</span> {t("comun.leyendaObligatorio")}
+    </span>
+  );
+}
+
+/** Error con icono. No fija tamaño ni márgenes: los pone cada formulario con `className`. */
+export function TextoError({ children, className = "", ...resto }: HTMLAttributes<HTMLParagraphElement>) {
+  return (
+    <p {...resto} className={`pn-error ${className}`.trim()}>
+      <AlertCircle aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
 }
 
 /**
@@ -14,14 +41,14 @@ export interface PropsControl {
  */
 export function CampoFormulario({
   etiqueta,
-  opcional,
+  obligatorio,
   ayuda,
   error,
   children,
 }: {
   etiqueta: string;
-  /** Si no es obligatorio, la etiqueta dice «(opcional)». Sin asteriscos. */
-  opcional?: boolean;
+  /** Pinta el asterisco y pasa `aria-required` al control. No valida nada. */
+  obligatorio?: boolean;
   ayuda?: string;
   /** Una frase que diga cómo arreglarlo. */
   error?: string;
@@ -35,10 +62,10 @@ export function CampoFormulario({
     <div className={`pn-campo${error ? " pn-campo--error" : ""}`}>
       <label htmlFor={id} className="pn-etiqueta">
         {etiqueta}
-        {opcional && <span style={{ fontWeight: 400 }}> (opcional)</span>}
+        {obligatorio && <Asterisco />}
       </label>
       {typeof children === "function"
-        ? children({ id, "aria-describedby": describe, "aria-invalid": error ? true : undefined })
+        ? children({ id, "aria-describedby": describe, "aria-invalid": error ? true : undefined, "aria-required": obligatorio || undefined })
         : children}
       {ayuda && <p id={idAyuda} className="pn-campo__ayuda">{ayuda}</p>}
       {error && (

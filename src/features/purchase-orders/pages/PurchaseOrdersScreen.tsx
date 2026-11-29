@@ -782,6 +782,7 @@ export function OrdenCompraScreen({
           etiquetaMotivo="¿Por qué se anula?"
           motivoObligatorio
           textoAccion={anulandoOrden ? "Anulando…" : "Sí, anular la orden"}
+          tono="rojo"
           onConfirmar={(motivo) => { setMotivoAnulacion(motivo); void handleAnularOrden(ordenAnular, motivo); }}
         />
       )}

@@ -11,7 +11,7 @@ import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -542,6 +542,7 @@ export function GestionEmpleadosScreen({
           "Puede seguir comprando como cliente",
         ]}
         textoAccion="Sí, desactivar"
+        tono="neutro"
         onConfirmar={() => { if (desactivarItem) void toggleEstado(desactivarItem.id); }}
       />
     </>
@@ -560,13 +561,13 @@ export function GestionEmpleadosScreen({
         <Dialog.Root open onOpenChange={a => { if (!a) cerrarCrear(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+            <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined}>
               <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Agregar un empleado</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario numero={1} titulo="Datos de la persona">
                   <div className="pn-grilla">
-                    <CampoFormulario etiqueta="Tipo de documento" error={createErrors.tipoDocumento}>
+                    <CampoFormulario etiqueta="Tipo de documento" obligatorio error={createErrors.tipoDocumento}>
                       {(p) => (
                         <select {...p} value={newTipoDoc}
                           onChange={e => { setNewTipoDoc(e.target.value); setCreateErrors(prev => ({ ...prev, tipoDocumento: undefined, documento: newDocumento ? validarDocumento(newDocumento, e.target.value) ?? undefined : undefined })); }}>
@@ -574,26 +575,26 @@ export function GestionEmpleadosScreen({
                         </select>
                       )}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Número de documento" ayuda="Solo números, sin puntos" error={createErrors.documento}>
+                    <CampoFormulario etiqueta="Número de documento" obligatorio ayuda="Solo números, sin puntos" error={createErrors.documento}>
                       {(p) => (
                         <input {...p} type="text" inputMode="numeric" value={newDocumento} autoComplete="off" placeholder="12345678"
                           onChange={e => { const v = filtrarDocumento(e.target.value, newTipoDoc); setNewDocumento(v); setCreateErrors(prev => ({ ...prev, documento: v ? validarDocumento(v, newTipoDoc) ?? undefined : undefined })); }} />
                       )}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Nombre completo" error={createErrors.nombre}>
+                    <CampoFormulario etiqueta="Nombre completo" obligatorio error={createErrors.nombre}>
                       {(p) => (
                         <input {...p} type="text" value={newNombre} autoFocus placeholder="Ej: Laura Martínez"
                           onChange={e => { const v = filtrarNombre(e.target.value); setNewNombre(v); setCreateErrors(prev => ({ ...prev, nombre: undefined })); }}
                           onBlur={() => setNewNombre(normalizarNombre(newNombre))} />
                       )}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Correo" ayuda="Aquí le llega la invitación" error={createErrors.correo}>
+                    <CampoFormulario etiqueta="Correo" obligatorio ayuda="Aquí le llega la invitación" error={createErrors.correo}>
                       {(p) => (
                         <input {...p} type="email" value={newCorreo} autoComplete="off" placeholder="correo@gmail.com"
                           onChange={e => { const v = filtrarCorreo(e.target.value); setNewCorreo(v); setCreateErrors(prev => ({ ...prev, correo: validarCorreo(v) ?? undefined })); }} />
                       )}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Celular" opcional error={createErrors.telefono}>
+                    <CampoFormulario etiqueta="Celular" error={createErrors.telefono}>
                       {(p) => (
                         <input {...p} type="tel" inputMode="numeric" value={newTelefono} autoComplete="off" placeholder="3001234567"
                           onChange={e => { setNewTelefono(soloDigitos(e.target.value)); if (createErrors.telefono) setCreateErrors(prev => ({ ...prev, telefono: undefined })); }} />
@@ -609,10 +610,10 @@ export function GestionEmpleadosScreen({
                         onChange={ids => { setNewRolIds(ids); if (createErrors.cargo) setCreateErrors(prev => ({ ...prev, cargo: undefined })); }}
                         error={createErrors.cargo} />
                     </div>
-                    <CampoFormulario etiqueta="Empieza a trabajar" error={createErrors.fechaInicio}>
+                    <CampoFormulario etiqueta="Empieza a trabajar" obligatorio error={createErrors.fechaInicio}>
                       {(p) => <input {...p} type="date" value={newFechaInicio} onChange={e => { setNewFechaInicio(e.target.value); if (createErrors.fechaInicio) setCreateErrors(prev => ({ ...prev, fechaInicio: undefined })); }} />}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Termina el contrato" opcional error={createErrors.fechaFinal}>
+                    <CampoFormulario etiqueta="Termina el contrato" error={createErrors.fechaFinal}>
                       {(p) => <input {...p} type="date" value={newFechaFinal} onChange={e => { setNewFechaFinal(e.target.value); if (createErrors.fechaFinal) setCreateErrors(prev => ({ ...prev, fechaFinal: undefined })); }} />}
                     </CampoFormulario>
                     <div>
@@ -621,12 +622,13 @@ export function GestionEmpleadosScreen({
                     </div>
                   </div>
                 </SeccionFormulario>
-                <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-                  <BotonAccion variante="normal" onClick={cerrarCrear}>Cancelar</BotonAccion>
-                  <BotonAccion variante="principal" disabled={creando} onClick={() => void handleCreate()}>
-                    {creando ? "Agregando…" : "Agregar y mandar la invitación"}
-                  </BotonAccion>
-                </div>
+              </div>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "calc(var(--pn-form-separacion) + 0.5rem)", justifyContent: "flex-start" }}>
+                <BotonAccion variante="normal" onClick={cerrarCrear}>Cancelar</BotonAccion>
+                <BotonAccion variante="principal" disabled={creando} onClick={() => void handleCreate()}>
+                  {creando ? "Agregando…" : "Agregar y mandar la invitación"}
+                </BotonAccion>
+                <LeyendaObligatorio />
               </div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -666,8 +668,8 @@ export function GestionEmpleadosScreen({
                 <SeccionFormulario titulo="Su trabajo">
                   <div className="pn-grilla">
                     <div style={{ gridColumn: "1 / -1" }}>
-                      <p className="pn-etiqueta">Cargo</p>
-                      <SelectorRoles roles={roles} value={editItem.rolIds ?? []} disabled={!editaContrato}
+                      <p className="pn-etiqueta">Cargo{editItem.activo && <Asterisco />}</p>
+                      <SelectorRoles roles={roles} value={editItem.rolIds ?? []} disabled={!editaContrato} obligatorio={editItem.activo}
                         onChange={ids => { setEditItem(x => x && ({ ...x, rolIds: ids })); if (editErrors.cargo) setEditErrors(p => ({ ...p, cargo: undefined })); }}
                         error={editErrs.cargo} />
                       {!editaContrato && <p className="pn-campo__ayuda">Sin contrato abierto: los cargos y la fecha final se guardan cuando vuelva a trabajar.</p>}
@@ -691,12 +693,13 @@ export function GestionEmpleadosScreen({
                     </CampoFormulario>
                   </div>
                 </SeccionFormulario>
-                <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-                  <BotonAccion variante="normal" onClick={() => setEditItem(null)}>Cancelar</BotonAccion>
-                  <BotonAccion variante="principal" disabled={guardando || editBloqueado} onClick={() => void handleEdit()}>
-                    {guardando ? "Guardando…" : "Guardar cambios"}
-                  </BotonAccion>
-                </div>
+              </div>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "1.75rem", justifyContent: "flex-start" }}>
+                <BotonAccion variante="normal" onClick={() => setEditItem(null)}>Cancelar</BotonAccion>
+                <BotonAccion variante="principal" disabled={guardando || editBloqueado} onClick={() => void handleEdit()}>
+                  {guardando ? "Guardando…" : "Guardar cambios"}
+                </BotonAccion>
+                {editItem.activo && <LeyendaObligatorio />}
               </div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -707,13 +710,13 @@ export function GestionEmpleadosScreen({
         <Dialog.Root open onOpenChange={a => { if (!a) cerrarContrat(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+            <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined}>
               <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Nuevo contrato</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario titulo="El contrato nuevo">
                   <div className="pn-grilla">
-                    <CampoFormulario etiqueta="¿A quién?" error={ctrErrors.empleado}>
+                    <CampoFormulario etiqueta="¿A quién?" obligatorio error={ctrErrors.empleado}>
                       {(p) => (
                         <SelectorBuscable
                           {...p}
@@ -741,10 +744,10 @@ export function GestionEmpleadosScreen({
                         onChange={ids => { setCtrRolIds(ids); if (ctrErrors.cargo) setCtrErrors(prev => ({ ...prev, cargo: undefined })); }}
                         error={ctrErrors.cargo} />
                     </div>
-                    <CampoFormulario etiqueta="Empieza a trabajar" error={ctrErrors.fechaInicio}>
+                    <CampoFormulario etiqueta="Empieza a trabajar" obligatorio error={ctrErrors.fechaInicio}>
                       {(p) => <input {...p} type="date" value={ctrFechaInicio} onChange={e => { setCtrFechaInicio(e.target.value); if (ctrErrors.fechaInicio) setCtrErrors(prev => ({ ...prev, fechaInicio: undefined })); }} />}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Termina el contrato" opcional error={ctrErrors.fechaFinal}>
+                    <CampoFormulario etiqueta="Termina el contrato" error={ctrErrors.fechaFinal}>
                       {(p) => <input {...p} type="date" value={ctrFechaFinal} onChange={e => { setCtrFechaFinal(e.target.value); if (ctrErrors.fechaFinal) setCtrErrors(prev => ({ ...prev, fechaFinal: undefined })); }} />}
                     </CampoFormulario>
                   </div>
@@ -765,12 +768,13 @@ export function GestionEmpleadosScreen({
                     )}
                   </SeccionFormulario>
                 )}
-                <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-                  <BotonAccion variante="normal" onClick={cerrarContrat}>Cancelar</BotonAccion>
-                  <BotonAccion variante="principal" disabled={guardandoCtr} onClick={() => void handleNuevaContratacion()}>
-                    {guardandoCtr ? "Guardando…" : "Guardar y activarla"}
-                  </BotonAccion>
-                </div>
+              </div>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "calc(var(--pn-form-separacion) + 0.5rem)", justifyContent: "flex-start" }}>
+                <BotonAccion variante="normal" onClick={cerrarContrat}>Cancelar</BotonAccion>
+                <BotonAccion variante="principal" disabled={guardandoCtr} onClick={() => void handleNuevaContratacion()}>
+                  {guardandoCtr ? "Guardando…" : "Guardar y activarla"}
+                </BotonAccion>
+                <LeyendaObligatorio />
               </div>
             </Dialog.Content>
           </Dialog.Portal>

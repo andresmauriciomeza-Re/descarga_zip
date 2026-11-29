@@ -17,6 +17,7 @@ import {
 import { limpiarNumeroInput, numeroDeInput } from "@/shared/utils/numberInput";
 import { mismoNombre, nombreLimpio, nombreParaGuardar } from "@/shared/utils/names";
 import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, LeyendaObligatorio, TextoError } from "@/shared/components/panel/FormField";
 
 const ICLS_MODAL =
   "w-full px-3 py-2.5 min-h-[2.875rem] bg-muted rounded-xl border border-border text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30";
@@ -150,7 +151,7 @@ export function CrearInsumoCompraModal({
           <div className="px-6 py-5 space-y-4 max-h-[min(70dvh,34rem)] overflow-y-auto">
             <div>
               <label className="block text-base font-semibold text-muted-foreground mb-1.5">
-                Nombre *
+                Nombre<Asterisco />
               </label>
               <input
                 value={nombre}
@@ -160,24 +161,26 @@ export function CrearInsumoCompraModal({
                 }}
                 onBlur={() => tocar("nombre")}
                 autoFocus
+                aria-required="true"
                 placeholder="Ej: Harina de trigo"
                 disabled={guardando}
                 className={campoConError(errorDe("nombre", errores.nombre))}
               />
               {errorDe("nombre", errores.nombre) && (
-                <p className="text-base text-red-500 dark:text-red-400 mt-1 leading-tight">
+                <TextoError className="text-base mt-1 leading-tight">
                   {errores.nombre}
-                </p>
+                </TextoError>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-base font-semibold text-muted-foreground mb-1.5">
-                  Categoría *
+                  Categoría<Asterisco />
                 </label>
                 <SelectorBuscable
                   aria-label="Categoría"
+                  aria-required="true"
                   value={categoriaId}
                   placeholder="Selecciona una categoría"
                   permiteVaciar
@@ -191,15 +194,15 @@ export function CrearInsumoCompraModal({
                   className={campoConError(errorDe("categoria", errores.categoria))}
                 />
                 {errorDe("categoria", errores.categoria) && (
-                  <p className="text-base text-red-500 dark:text-red-400 mt-1 leading-tight">
+                  <TextoError className="text-base mt-1 leading-tight">
                     {errores.categoria}
-                  </p>
+                  </TextoError>
                 )}
               </div>
 
               <div>
                 <label className="block text-base font-semibold text-muted-foreground mb-1.5">
-                  Unidad de medida *
+                  Unidad de medida<Asterisco />
                 </label>
                 <div className="flex items-start gap-2">
                   <UnidadSelect
@@ -214,6 +217,7 @@ export function CrearInsumoCompraModal({
                     unidades={UNIDADES_Y_PRESENTACIONES_INSUMO}
                     mostrarValorSeleccionadoCorto
                     ariaLabel="Unidad de medida"
+                    obligatorio
                     fieldClassName={ICLS_MODAL}
                   />
                   {esOtraPresentacion(unidad) && (
@@ -224,6 +228,7 @@ export function CrearInsumoCompraModal({
                         step={0.01}
                         value={contenidoPresentacion || ""}
                         placeholder="Contenido *"
+                        aria-required="true"
                         disabled={guardando}
                         onChange={(event) => {
                           setContenidoPresentacion(
@@ -244,14 +249,14 @@ export function CrearInsumoCompraModal({
                   Cómo se cuenta este insumo: kilos, litros, unidades…
                 </p>
                 {errorDe("unidad", errores.unidad) && (
-                  <p className="text-base text-red-500 dark:text-red-400 mt-1 leading-tight">
+                  <TextoError className="text-base mt-1 leading-tight">
                     {errores.unidad}
-                  </p>
+                  </TextoError>
                 )}
                 {esOtraPresentacion(unidad) && errorDe("contenidoPresentacion", errores.contenidoPresentacion) && (
-                  <p className="text-base text-red-500 dark:text-red-400 mt-1 leading-tight">
+                  <TextoError className="text-base mt-1 leading-tight">
                     {errores.contenidoPresentacion}
-                  </p>
+                  </TextoError>
                 )}
               </div>
             </div>
@@ -260,7 +265,7 @@ export function CrearInsumoCompraModal({
                 (ej. 1200 g). Obligatorio al crear. */}
             <div>
               <label className="block text-base font-semibold text-muted-foreground mb-1.5">
-                Contenido por paquete *
+                Contenido por paquete<Asterisco />
               </label>
               <div className="relative">
                 <input
@@ -269,6 +274,7 @@ export function CrearInsumoCompraModal({
                   step={0.01}
                   value={pesoMedida === 0 ? "" : pesoMedida}
                   placeholder="Ej: 500"
+                  aria-required="true"
                   disabled={guardando}
                   onChange={(event) => {
                     setPesoMedida(numeroDeInput(limpiarNumeroInput(event.target.value)));
@@ -294,9 +300,9 @@ export function CrearInsumoCompraModal({
                 })()}. Ej.: una bolsa de 500 g
               </p>
               {errorDe("pesoMedida", errores.pesoMedida) && (
-                <p className="text-base text-red-500 dark:text-red-400 mt-1 leading-tight">
+                <TextoError className="text-base mt-1 leading-tight">
                   {errores.pesoMedida}
-                </p>
+                </TextoError>
               )}
             </div>
 
@@ -306,7 +312,7 @@ export function CrearInsumoCompraModal({
                   ? ` (× ${etiquetaContenido(unidad, presentacion.contenido, presentacion.unidadBase)})`
                   : esOtraPresentacion(unidad)
                     ? ` (× ${etiquetaContenido(unidad, contenidoPresentacion, unidadBaseDeSeleccion(unidad)!)})`
-                    : ""} *
+                    : ""}<Asterisco />
               </label>
               <div className="relative">
                 <input
@@ -314,6 +320,7 @@ export function CrearInsumoCompraModal({
                   min={0}
                   step={presentacion || esOtraPresentacion(unidad) ? 0.01 : undefined}
                   value={stockMinimo === 0 ? "" : stockMinimo}
+                  aria-required="true"
                   placeholder="0"
                   disabled={guardando}
                   onChange={(event) => {
@@ -342,9 +349,9 @@ export function CrearInsumoCompraModal({
                 )}
               </p>
               {errorDe("stockMinimo", errores.stockMinimo) && (
-                <p className="text-base text-red-500 dark:text-red-400 mt-1 leading-tight">
+                <TextoError className="text-base mt-1 leading-tight">
                   {errores.stockMinimo}
-                </p>
+                </TextoError>
               )}
             </div>
           </div>
@@ -370,6 +377,7 @@ export function CrearInsumoCompraModal({
               <Check className="w-4 h-4" />
               {guardando ? "Guardando…" : "Crear Insumo"}
             </button>
+            <LeyendaObligatorio />
           </div>
         </form>
       </motion.div>
