@@ -16,7 +16,7 @@ import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
@@ -864,7 +864,7 @@ export function GestionEmpleadosScreen({
         }
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", filterEstado !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un empleado"
           value={search}
@@ -890,7 +890,7 @@ export function GestionEmpleadosScreen({
             { valor: "cargo", etiqueta: "Cargo" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
         <EsqueletoTarjetas texto="Cargando los empleados…" />

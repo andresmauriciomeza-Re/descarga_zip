@@ -8,7 +8,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
@@ -173,7 +173,7 @@ export function GestionUsuariosScreen({
         descripcion="Todas las cuentas: clientes, empleados y administrador"
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chip !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFilterRol("todos"); setFilterEstado("todos"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar a una persona"
           value={search}
@@ -190,7 +190,7 @@ export function GestionUsuariosScreen({
             { valor: "inactivos", etiqueta: "Inactivos" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
         <EsqueletoTarjetas texto="Cargando las personas…" />

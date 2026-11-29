@@ -35,6 +35,7 @@ export function SinResultados({
   busqueda = "",
   sinTexto,
   onLimpiar,
+  textoBoton = "Limpiar búsqueda y filtros",
   compacto,
 }: {
   icono: LucideIcon;
@@ -42,6 +43,7 @@ export function SinResultados({
   /** Título cuando no hay texto escrito y solo es el filtro. */
   sinTexto: string;
   onLimpiar: () => void;
+  textoBoton?: string;
   compacto?: boolean;
 }) {
   const texto = busqueda.trim();
@@ -50,7 +52,7 @@ export function SinResultados({
       icono={icono}
       compacto={compacto}
       titulo={texto ? `No encontramos resultados para “${texto}”` : sinTexto}
-      accion={<BotonAccion onClick={onLimpiar}>Limpiar búsqueda y filtros</BotonAccion>}
+      accion={<BotonAccion onClick={onLimpiar}>{textoBoton}</BotonAccion>}
     >
       {texto ? "Revisa cómo lo escribiste o quita la búsqueda y los filtros." : "Prueba con otro filtro."}
     </VacioEstado>

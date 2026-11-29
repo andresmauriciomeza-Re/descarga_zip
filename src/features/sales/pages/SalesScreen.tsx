@@ -9,7 +9,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -1939,7 +1939,7 @@ export function VentasScreen({
         </div>
       )}
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", estadoFiltro !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setEstadoFiltro(""); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un pedido"
           value={search}
@@ -1959,7 +1959,7 @@ export function VentasScreen({
             { valor: "Anulado", etiqueta: "Anulados" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando && pedidos.length === 0 ? (
         <EsqueletoTarjetas texto="Cargando los pedidos…" />

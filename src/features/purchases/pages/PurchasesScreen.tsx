@@ -18,7 +18,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
@@ -434,7 +434,7 @@ export function GestionCompraScreen({
         }
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chipEstado !== "todas"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar una factura"
           value={search}
@@ -450,7 +450,7 @@ export function GestionCompraScreen({
             { valor: "Anulado", etiqueta: "Anuladas" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
         <EsqueletoTarjetas texto="Cargando las facturas…" />

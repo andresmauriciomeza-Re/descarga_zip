@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
+import { BarraFiltros } from "@/shared/components/panel/FilterChips";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
@@ -331,14 +332,16 @@ export function GestionConfigScreen({
         )}
       />
 
-      <BuscadorGrande
-        etiqueta="Buscar un cargo"
-        value={search}
-        onChange={e => { setSearch(e.target.value); setPage(1); }}
-        placeholder="Escribe el nombre del cargo"
-      />
+      <BarraFiltros activos={[search.trim() !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setPage(1); }}>
+        <BuscadorGrande
+          etiqueta="Buscar un cargo"
+          value={search}
+          onChange={e => { setSearch(e.target.value); setPage(1); }}
+          placeholder="Escribe el nombre del cargo"
+        />
+      </BarraFiltros>
 
-      <div style={{ marginTop: "1.5rem" }}>
+      <div>
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los cargos…" />
         ) : errorCarga ? (

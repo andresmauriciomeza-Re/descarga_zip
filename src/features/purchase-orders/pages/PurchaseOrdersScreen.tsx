@@ -37,7 +37,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -596,7 +596,7 @@ export function OrdenCompraScreen({
         <li><strong>3 · Completado:</strong> llegó todo con su factura</li>
       </ol>
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chipEstado !== "todas"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar una orden"
           value={search}
@@ -614,7 +614,7 @@ export function OrdenCompraScreen({
             { valor: "anulado", etiqueta: "Anuladas" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
         <EsqueletoTarjetas texto="Cargando las órdenes…" />

@@ -11,7 +11,7 @@ import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
@@ -278,7 +278,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         )}
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", filterEstado !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un cliente"
           value={search}
@@ -303,7 +303,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
             { valor: "pedidos", etiqueta: "Los que más compran" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
         <EsqueletoTarjetas texto="Cargando los clientes…" />

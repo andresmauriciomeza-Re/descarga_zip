@@ -8,6 +8,7 @@ import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
+import { BarraFiltros } from "@/shared/components/panel/FilterChips";
 import { CampoFormulario } from "@/shared/components/panel/FormField";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
@@ -527,14 +528,14 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
         </AvisoBanner>
       ) : (
         <>
-          <div style={{ marginBottom: "1.5rem" }}>
+          <BarraFiltros activos={[search.trim() !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setPage(1); }}>
             <BuscadorGrande
               etiqueta="Buscar una categoría"
               value={search}
               onChange={ev => { setSearch(ev.target.value); setPage(1); }}
               placeholder="Escribe el nombre de la categoría"
             />
-          </div>
+          </BarraFiltros>
 
           {filtered.length === 0 ? (
             categorias.length === 0 ? (

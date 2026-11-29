@@ -1105,3 +1105,37 @@ body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"], but
 .pn-paginador__tamano:focus-visible { outline: 3px solid var(--azul-texto); outline-offset: 2px; }
 /* Al cambiar de página la lista queda a la vista, sin pegarse al borde. */
 .pn-lista { scroll-margin-top: 6rem; }
+
+/* ═══════════ Barra de búsqueda y filtros ═══════════ */
+.pn-barra-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 1.25rem; min-width: 0; margin-bottom: 1rem; padding: 0.625rem 0.75rem; background: var(--gris-suave); border-radius: 1rem; }
+.pn-barra-filtros > .pn-buscador { flex: 1 1 18rem; max-width: 32rem; min-width: 0; }
+/* La etiqueta no se ve, pero sigue dando el nombre al campo. */
+.pn-barra-filtros .pn-buscador .pn-etiqueta { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pn-barra-filtros .pn-buscador input { height: 3.125rem; }
+.pn-barra-filtros .pn-buscador svg { bottom: 0.8125rem; }
+
+.pn-barra-filtros .pn-filtros { flex: 0 1 auto; flex-wrap: nowrap; align-items: flex-start; min-width: 0; max-width: 100%; }
+.pn-barra-filtros .pn-filtros--desplazable { flex: 1 1 100%; }
+.pn-filtros__titulo { display: inline-flex; flex: none; align-items: center; gap: 0.375rem; min-height: 3.125rem; }
+.pn-filtros__marco { display: flex; flex: 1 1 auto; align-items: center; gap: 0.375rem; min-width: 0; }
+.pn-filtros__pista { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 0.625rem; min-width: 0; }
+.pn-filtros__pista .pn-chip { flex: none; white-space: nowrap; }
+/* Una sola fila con desplazamiento; el relleno evita recortar sombra y foco. */
+.pn-filtros--desplazable .pn-filtros__pista { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding: 0.3125rem 0.25rem; margin-block: -0.3125rem; }
+.pn-filtros__pista[data-izquierda] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem); mask-image: linear-gradient(to right, transparent, #000 2.5rem); }
+.pn-filtros__pista[data-derecha] { -webkit-mask-image: linear-gradient(to left, transparent, #000 2.5rem); mask-image: linear-gradient(to left, transparent, #000 2.5rem); }
+.pn-filtros__pista[data-izquierda][data-derecha] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+.pn-filtros__flecha { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; background: #fff; color: var(--texto); border: 2px solid var(--borde-campo); border-radius: 50%; cursor: pointer; }
+.pn-filtros__flecha[aria-disabled="true"] { opacity: .4; cursor: default; }
+
+.pn-barra-filtros__activos { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 1rem; font-weight: 600; color: var(--gris-texto); white-space: nowrap; }
+.pn-barra-filtros__activos:empty { position: absolute; }
+.pn-barra-filtros__activos .pn-boton { min-height: 2.75rem; }
+
+@media (max-width: 1199px) {
+  .pn-barra-filtros > .pn-buscador { flex-basis: 100%; max-width: none; }
+}
+@media (max-width: 820px) {
+  .pn-barra-filtros .pn-filtros { flex: 1 1 100%; }
+  .pn-filtros__pista { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding: 0.3125rem 0.25rem; margin-block: -0.3125rem; }
+}

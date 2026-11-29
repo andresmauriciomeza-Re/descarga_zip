@@ -8,7 +8,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -2784,14 +2784,14 @@ export function GestionProductosScreen({
         </div>
       )}
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chip !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFiltroTipo("Todos"); setFiltroEstado("Todos"); setFiltroStockBajo(false); setSoloFueraMenu(false); setFiltroCategoria(""); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un producto"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Escribe el nombre o la categoría"
         />
-        <FiltrosChips
+        <FiltrosChips desplazable
           valor={chip}
           onChange={cambiarChip}
           opciones={[
@@ -2801,7 +2801,7 @@ export function GestionProductosScreen({
             { valor: "fuera", etiqueta: "Fuera del menú" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargandoProductos ? (
         <EsqueletoTarjetas texto="Cargando los productos…" />

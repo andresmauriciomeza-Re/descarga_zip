@@ -13,7 +13,7 @@ import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -719,7 +719,7 @@ export function DevolucionesScreen({
 
       {devoluciones.length > 0 && (
         <>
-          <div className="grid gap-4 mb-6">
+          <BarraFiltros activos={[search.trim() !== "", chipDev !== "pendientes"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setChipDev("pendientes"); }}>
             <BuscadorGrande
               etiqueta="Buscar una devolución"
               value={search}
@@ -735,7 +735,7 @@ export function DevolucionesScreen({
                 { valor: "todas", etiqueta: "Todas" },
               ]}
             />
-          </div>
+          </BarraFiltros>
 
           {visibles.length === 0 ? (
             <SinResultados
@@ -743,6 +743,7 @@ export function DevolucionesScreen({
               busqueda={search}
               sinTexto={chipDev === "resueltas" ? "No hay devoluciones resueltas" : "No hay devoluciones sin resolver"}
               onLimpiar={() => { setSearch(""); setChipDev("todas"); }}
+              textoBoton="Ver todas"
             />
           ) : (
             <>

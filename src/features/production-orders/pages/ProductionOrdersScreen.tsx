@@ -6,7 +6,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
@@ -1362,7 +1362,7 @@ export function OrdenProduccionScreen({
         />
       )}
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", filtroTipo !== "todos", filtroEstado !== "todos"].filter(Boolean).length} onLimpiar={() => { limpiarFiltros(); }}>
         <BuscadorGrande
           etiqueta="Buscar una orden"
           value={search}
@@ -1388,7 +1388,7 @@ export function OrdenProduccionScreen({
             />
           </>
         )}
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
         <EsqueletoTarjetas texto="Cargando las órdenes…" />

@@ -27,6 +27,7 @@ import {
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
+import { BarraFiltros } from "@/shared/components/panel/FilterChips";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
@@ -570,14 +571,14 @@ export function SuppliersScreen({
         )}
       />
 
-      <div style={{ marginBottom: "1.5rem" }}>
+      <BarraFiltros activos={[search.trim() !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un proveedor"
           value={search}
           onChange={e => { setSearch(e.target.value); setPage(1); }}
           placeholder="Escribe el nombre, el NIT o el nombre del asesor"
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
         <EsqueletoTarjetas texto="Cargando los proveedores…" />
