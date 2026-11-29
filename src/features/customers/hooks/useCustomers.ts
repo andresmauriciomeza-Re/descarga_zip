@@ -1,7 +1,9 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo, useEffect } from "react";
 import { listarClientes, type ClienteListadoApi } from "@/shared/services/authService";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { type Cliente, AVATAR_COLORS } from "@/features/customers/utils/customers";
+import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
 
 function adaptarClienteApi(c: ClienteListadoApi, index: number): Cliente {
   const nombre = c.nombre ?? "";
@@ -39,12 +41,12 @@ export function useCustomers() {
   const inact   = clientes.filter(c => !c.activo).length;
   const filtered = useMemo(() => {
     let r = clientes.filter(c => {
-      const q = search.toLowerCase();
+      const q = normalizarTexto(search);
       const matchQ = !q ||
-        c.nombre.toLowerCase().includes(q) ||
-        c.correo.toLowerCase().includes(q) ||
-        c.numeroDocumento.toLowerCase().includes(q) ||
-        `${c.tipoDocumento} ${c.numeroDocumento}`.toLowerCase().includes(q);
+        normalizarTexto(c.nombre).includes(q) ||
+        normalizarTexto(c.correo).includes(q) ||
+        normalizarTexto(c.numeroDocumento).includes(q) ||
+        normalizarTexto(`${c.tipoDocumento} ${c.numeroDocumento}`).includes(q);
       const matchE = filterEstado === "todos" || (filterEstado === "activo" ? c.activo : !c.activo);
       return matchQ && matchE;
     });
@@ -54,17 +56,17 @@ export function useCustomers() {
     // tienen los mismos pedidos.
     if (sortBy === "pedidos") r = [...r].sort((a,b) => b.pedidos - a.pedidos || a.nombre.localeCompare(b.nombre));
     else if (sortBy === "nombre") r = [...r].sort((a,b) => a.nombre.localeCompare(b.nombre));
-    return sortBy === "id" ? ordenarPorIdDescendente(r, (cliente) => cliente.id) : r;
+    return ordenarPorRelevancia(sortBy === "id" ? ordenarPorIdDescendente(r, (cliente) => cliente.id) : r, search, (c) => c.nombre);
   }, [clientes, search, filterEstado, sortBy]);
   // 5 clientes por página (unificado con el resto de listados): la tabla
   // nunca lleva scroll interno, la navegación es solo por el paginador.
-  const PER_PAGE = 10;
+  const PER_PAGE = usePorPagina("clientes");
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   // La página efectiva nunca puede pasar de totalPages: si el conjunto filtrado
   // se reduce (p. ej. al apagar un switch con un filtro de estado activo) `page`
   // quedaría fuera de rango, la tabla saldría vacía y la paginación se ocultaría,
   // dejando al usuario sin forma de volver.
-  const pageActual = Math.min(page, totalPages);
+  const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
   const paged      = filtered.slice((pageActual-1)*PER_PAGE, pageActual*PER_PAGE);
 
   return { clientes, cargando, errorCarga, cargarClientes, search, setSearch, filterEstado, setFiltro, sortBy, setSortBy, setPage, total, inact, filtered, PER_PAGE, pageActual, paged };

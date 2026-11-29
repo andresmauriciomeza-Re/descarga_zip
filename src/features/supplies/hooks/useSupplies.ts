@@ -1,7 +1,9 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
-import { estadoStock, PER_PAGE } from "@/features/supplies/utils/supplies";
+import { estadoStock } from "@/features/supplies/utils/supplies";
 import type { Insumo } from "@/features/supplies/utils/supplies";
+import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
 
 const formatearId = (id: string): string => {
   const match = id.match(/(\d+)$/);
@@ -21,7 +23,7 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
   /** Filtro por categoría (botones de la lista). "" = todas. */
   const [filtroCategoria, setFiltroCategoria] = useState("");
   const filtered = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = normalizarTexto(search);
     let result = insumos;
     if (filtroEstado === "activos") result = result.filter(i => i.estado === "activo");
     if (filtroEstado === "inactivos") result = result.filter(i => i.estado === "inactivo");
@@ -33,16 +35,17 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
     if (filtroCategoria) result = result.filter(i => i.categoriaId === filtroCategoria);
     if (q) {
       result = result.filter(i =>
-        i.nombre.toLowerCase().includes(q) ||
-        i.id.toLowerCase().includes(q) ||
-        formatearId(i.id).includes(q) ||
-        categoriaNombre(i.categoriaId).toLowerCase().includes(q)
+        normalizarTexto(i.nombre).includes(q) ||
+        normalizarTexto(i.id).includes(q) ||
+        normalizarTexto(formatearId(i.id)).includes(q) ||
+        normalizarTexto(categoriaNombre(i.categoriaId)).includes(q)
       );
     }
-    return ordenarPorIdDescendente(result, (insumo) => insumo.id);
+    return ordenarPorRelevancia(ordenarPorIdDescendente(result, (insumo) => insumo.id), search, (i) => i.nombre);
   }, [insumos, search, filtroEstado, filtroTipo, filtroStockBajo, filtroCategoria]);
-  const totalPages = Math.ceil(filtered.length / PER_PAGE);
-  const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const PER_PAGE = usePorPagina("insumos");
+  const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
+  const paged = filtered.slice((pageActual - 1) * PER_PAGE, pageActual * PER_PAGE);
   /** A5.5 — Insumos activos que hoy están en "Sin stock" o "Stock bajo":
       los que cuentan el aviso del listado y los que muestra su filtro. */
   const insumosStockBajo = useMemo(
@@ -50,5 +53,5 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
     [insumos],
   );
 
-  return { search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo };
+  return { PER_PAGE, search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo };
 }

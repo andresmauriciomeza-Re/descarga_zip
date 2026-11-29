@@ -79,7 +79,7 @@ export function OrdenDetallePageContenido({
       </BotonRuta>
 
       <div className="flex flex-wrap items-center gap-3 mb-1">
-        <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0 }}>Orden de compra #{numero}</h1>
+        <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0 }}>Orden de compra #{numero}</h1>
         <EstadoPill tono={tonoEstado[orden.estado]}>{orden.estado}</EstadoPill>
       </div>
       <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>

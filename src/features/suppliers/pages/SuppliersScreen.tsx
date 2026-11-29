@@ -25,15 +25,16 @@ import {
   mensajeErrorProveedores,
 } from "@/features/suppliers/services/suppliersApi";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
+import { BarraFiltros } from "@/shared/components/panel/FilterChips";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 
 // ─────────────────────────── SUPPLIERS ───────────────────────────
 
@@ -425,6 +426,7 @@ export function SuppliersScreen({
           : ["Vuelve a salir para hacerle pedidos", "Sus órdenes y facturas siguen igual"]}
         textoSeguro={supToggle?.estado === "activo" ? "No, dejarlo como está" : "No, dejarlo desactivado"}
         textoAccion={supToggle?.estado === "activo" ? "Sí, desactivar" : "Sí, activar"}
+        tono={supToggle?.estado === "activo" ? "neutro" : "verde"}
         onConfirmar={() => { if (confirmToggleId) void applyToggleEstado(confirmToggleId); }}
       />
       {bloqueoItem ? (
@@ -447,6 +449,7 @@ export function SuppliersScreen({
           titulo={`¿Borrar a ${deleteItem?.nombre ?? ""}?`}
           queVaAPasar={["Se borra para siempre", "No se puede deshacer"]}
           textoAccion="Sí, borrar"
+          tono="rojo"
           onConfirmar={() => { if (deleteItem) void borrarDesdeDetalle(deleteItem); }}
         />
       )}
@@ -529,23 +532,9 @@ export function SuppliersScreen({
           <div className="pn-recuadro">
 
             <div className="flex flex-wrap items-center gap-3 mb-6">
-              <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{s.nombre}</h1>
+              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{s.nombre}</h1>
               <EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Apagado" : "Activo"}</EstadoPill>
               <TipoPersonaSelector comoEtiqueta valor={s.tipoPersona ?? ""} />
-            </div>
-
-            <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start", marginBottom: "1.25rem" }}>
-              {canEdit && (
-                <BotonAccion variante="principal" onClick={() => setEditItem({ ...s })}>Cambiar datos</BotonAccion>
-              )}
-              {canEdit && (
-                <BotonAccion variante={apagado ? "bien" : "normal"} onClick={() => setConfirmToggleId(s.id)}>
-                  {apagado ? "Activar" : "Desactivar"}
-                </BotonAccion>
-              )}
-              {canDelete && (
-                <BotonAccion variante="peligro" onClick={() => alPedirEliminar(s)}>Borrar</BotonAccion>
-              )}
             </div>
 
             <DetalleContenido s={s} />
@@ -584,17 +573,17 @@ export function SuppliersScreen({
         )}
       />
 
-      <div style={{ marginBottom: "1.5rem" }}>
+      <BarraFiltros activos={[search.trim() !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un proveedor"
           value={search}
           onChange={e => { setSearch(e.target.value); setPage(1); }}
           placeholder="Escribe el nombre, el NIT o el nombre del asesor"
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los proveedores…</p>
+        <EsqueletoTarjetas texto="Cargando los proveedores…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar los proveedores"
@@ -603,11 +592,15 @@ export function SuppliersScreen({
           {errorCarga}
         </AvisoBanner>
       ) : filtered.length === 0 ? (
-        <VacioEstado icono={Truck} titulo="No encontramos ningún proveedor">
-          Revisa cómo lo escribiste o agrega uno nuevo con «Agregar un proveedor».
-        </VacioEstado>
+        suppliers.length === 0 ? (
+          <VacioEstado icono={Truck} titulo="Todavía no hay proveedores" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptySupplier()); setShowCreate(true); }}>Agregar un proveedor</BotonAccion>}>
+            Agrega a quien le vende a la pizzería.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Truck} busqueda={search} sinTexto="No hay proveedores con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--proveedores">
           {paged.map(s => {
             const apagado = s.estado === "inactivo";
             return (
@@ -621,14 +614,27 @@ export function SuppliersScreen({
                   { etiqueta: "Teléfono", valor: s.telefono || (s as Supplier).contactoTelefono || "—" },
                 ]}
                 estado={<EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Apagado" : "Activo"}</EstadoPill>}
-                acciones={<BotonAccion variante="normal" onClick={() => setDetailItem(s)}>Ver todos los datos</BotonAccion>}
+                acciones={
+                  <div className="pn-acciones-icono">
+                    <BotonIcono accion="ver" texto="verTodos" onClick={() => setDetailItem(s)} />
+                    {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => setEditItem({ ...s })} />}
+                    {canEdit && (
+                      <BotonIcono
+                        accion={apagado ? "activar" : "desactivar"}
+                        texto={apagado ? "activarProveedor" : "desactivar"}
+                        onClick={() => setConfirmToggleId(s.id)}
+                      />
+                    )}
+                    {canDelete && <BotonIcono accion="borrar" onClick={() => alPedirEliminar(s)} />}
+                  </div>
+                }
               />
             );
           })}
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="proveedores" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       {dialogos}
     </div>
   );

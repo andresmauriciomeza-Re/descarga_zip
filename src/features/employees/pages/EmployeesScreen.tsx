@@ -1,3 +1,5 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useState, useMemo, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, Briefcase, Lock, UserPlus, Users } from "lucide-react";
@@ -6,20 +8,20 @@ import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { cambiarEstadoEmpleado, crearContratacion, crearEmpleado, editarEmpleado, reenviarInvitacion } from "@/shared/services/employeesService";
 import type { ApiErrorConEstado, CrearEmpleadoResponse } from "@/types/api";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { filtrarCorreo, filtrarDocumento, filtrarNombre, normalizarNombre, soloDigitos, validarCorreo, validarDocumento, validarTelefonoOpcional } from "@/shared/components/FormInputs";
 import { hoyISO } from "@/shared/utils/dates";
 import { SelectorRoles } from "@/features/employees/components/RoleSelector";
@@ -29,6 +31,7 @@ import type { Cliente } from "@/features/customers/utils/customers";
 import { useEmployees } from "@/features/employees/hooks/useEmployees";
 import { type Empleado, mensajeError } from "@/features/employees/utils/employees";
 import { ordenarContrataciones } from "@/features/employees/utils/employees";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 const MONO  = "var(--font-texto)";
@@ -166,15 +169,15 @@ export function GestionEmpleadosScreen({
 
   const filtered = useMemo(() => {
     let r = empleados.filter(e => {
-      const q = search.toLowerCase();
+      const q = normalizarTexto(search);
       const est = e.activo ? "activo" : "inactivo";
-      const cargos = cargosMostrados(e.rolIds).join(" ").toLowerCase();
+      const cargos = normalizarTexto(cargosMostrados(e.rolIds).join(" "));
       const matchQ =
         !q ||
-        e.nombre.toLowerCase().includes(q) ||
-        e.correo.toLowerCase().includes(q) ||
-        e.numeroDocumento.toLowerCase().includes(q) ||
-        `${e.tipoDocumento} ${e.numeroDocumento}`.toLowerCase().includes(q) ||
+        normalizarTexto(e.nombre).includes(q) ||
+        normalizarTexto(e.correo).includes(q) ||
+        normalizarTexto(e.numeroDocumento).includes(q) ||
+        normalizarTexto(`${e.tipoDocumento} ${e.numeroDocumento}`).includes(q) ||
         cargos.includes(q) ||
         est.includes(q);
       const matchE = filterEstado === "todos" || (filterEstado === "activo" ? e.activo : !e.activo);
@@ -190,19 +193,19 @@ export function GestionEmpleadosScreen({
     // anterior.
     if (sortBy === "cargo") r = [...r].sort((a,b) => primerCargo(a.rolIds).localeCompare(primerCargo(b.rolIds)));
     else if (sortBy === "nombre") r = [...r].sort((a,b) => a.nombre.localeCompare(b.nombre));
-    return sortBy === "id" ? ordenarPorIdDescendente(r, (empleado) => empleado.id) : r;
+    return ordenarPorRelevancia(sortBy === "id" ? ordenarPorIdDescendente(r, (empleado) => empleado.id) : r, search, (e) => e.nombre);
   }, [empleados, roles, search, filterEstado, sortBy]);
 
-  // 5 empleados por página (unificado con el resto de listados): la tabla
+  // Mismo tamaño de página que el resto de listados: la tabla
   // nunca lleva scroll interno, la navegación es solo por el paginador.
-  const PER_PAGE = 10;
+  const PER_PAGE = usePorPagina("empleados");
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   // La página efectiva nunca puede pasar de totalPages: si el conjunto filtrado
   // se reduce (p. ej. al apagar un switch con un filtro de estado activo) `page`
   // quedaría fuera de rango, la tabla saldría vacía y la paginación se ocultaría,
   // dejando al usuario sin forma de volver.
-  const pageActual = Math.min(page, totalPages);
+  const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
   const paged      = filtered.slice((pageActual-1)*PER_PAGE, pageActual*PER_PAGE);
 
   const toggleEstado = async (id: string) => {
@@ -497,43 +500,21 @@ export function GestionEmpleadosScreen({
   };
 
   /** Botones de una persona según la regla de siempre. */
+  // Acciones de la fila (el detalle es solo de consulta).
   const botonesEmpleado = (e: Empleado) => {
-    const verDatos = <BotonAccion key="ver" variante="normal" onClick={() => { setVerTodoHistorial(false); setDetailItem(e); }}>Ver datos</BotonAccion>;
-    if (invitacionesPendientes.has(e.numeroDocumento)) {
-      return (
-        <>
-          <BotonAccion
-            variante="principal"
-            disabled={reenviando === e.numeroDocumento}
-            onClick={() => setReenviarItem(e)}
-          >
-            Mandar la invitación otra vez
-          </BotonAccion>
-          {verDatos}
-        </>
-      );
-    }
-    if (e.activo) {
-      return (
-        <>
-          {verDatos}
-          <BotonAccion
-            variante="peligro"
-            disabled={esSuperAdmin(e)}
-            title={esSuperAdmin(e) ? TITULO_SUPER_ADMIN : undefined}
-            onClick={() => setDesactivarItem(e)}
-          >
-            Desactivar
-          </BotonAccion>
-        </>
-      );
-    }
+    const pendiente = invitacionesPendientes.has(e.numeroDocumento);
     return (
-      <>
-        <BotonAccion variante="principal" onClick={() => abrirContratoNuevo(e)}>Darle un contrato nuevo</BotonAccion>
-        <BotonAccion variante="normal" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }}>Corregir sus datos</BotonAccion>
-        {verDatos}
-      </>
+      <div className="pn-acciones-icono">
+        {pendiente && (
+          <BotonIcono accion="invitar" deshabilitado={reenviando === e.numeroDocumento} onClick={() => setReenviarItem(e)} />
+        )}
+        {!pendiente && !e.activo && <BotonIcono accion="contrato" onClick={() => abrirContratoNuevo(e)} />}
+        <BotonIcono accion="ver" texto="verDatos" onClick={() => { setVerTodoHistorial(false); setDetailItem(e); }} />
+        {!pendiente && !e.activo && <BotonIcono accion="editar" texto="corregirDatos" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }} />}
+        {!pendiente && e.activo && (
+          <BotonIcono accion="desactivar" deshabilitado={esSuperAdmin(e)} motivo={TITULO_SUPER_ADMIN} onClick={() => setDesactivarItem(e)} />
+        )}
+      </div>
     );
   };
 
@@ -561,6 +542,7 @@ export function GestionEmpleadosScreen({
           "Puede seguir comprando como cliente",
         ]}
         textoAccion="Sí, desactivar"
+        tono="neutro"
         onConfirmar={() => { if (desactivarItem) void toggleEstado(desactivarItem.id); }}
       />
     </>
@@ -579,12 +561,13 @@ export function GestionEmpleadosScreen({
         <Dialog.Root open onOpenChange={a => { if (!a) cerrarCrear(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+            <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined}>
+              <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Agregar un empleado</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario numero={1} titulo="Datos de la persona">
                   <div className="pn-grilla">
-                    <CampoFormulario etiqueta="Tipo de documento" error={createErrors.tipoDocumento}>
+                    <CampoFormulario etiqueta="Tipo de documento" obligatorio error={createErrors.tipoDocumento}>
                       {(p) => (
                         <select {...p} value={newTipoDoc}
                           onChange={e => { setNewTipoDoc(e.target.value); setCreateErrors(prev => ({ ...prev, tipoDocumento: undefined, documento: newDocumento ? validarDocumento(newDocumento, e.target.value) ?? undefined : undefined })); }}>
@@ -592,26 +575,26 @@ export function GestionEmpleadosScreen({
                         </select>
                       )}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Número de documento" ayuda="Solo números, sin puntos" error={createErrors.documento}>
+                    <CampoFormulario etiqueta="Número de documento" obligatorio ayuda="Solo números, sin puntos" error={createErrors.documento}>
                       {(p) => (
                         <input {...p} type="text" inputMode="numeric" value={newDocumento} autoComplete="off" placeholder="12345678"
                           onChange={e => { const v = filtrarDocumento(e.target.value, newTipoDoc); setNewDocumento(v); setCreateErrors(prev => ({ ...prev, documento: v ? validarDocumento(v, newTipoDoc) ?? undefined : undefined })); }} />
                       )}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Nombre completo" error={createErrors.nombre}>
+                    <CampoFormulario etiqueta="Nombre completo" obligatorio error={createErrors.nombre}>
                       {(p) => (
                         <input {...p} type="text" value={newNombre} autoFocus placeholder="Ej: Laura Martínez"
                           onChange={e => { const v = filtrarNombre(e.target.value); setNewNombre(v); setCreateErrors(prev => ({ ...prev, nombre: undefined })); }}
                           onBlur={() => setNewNombre(normalizarNombre(newNombre))} />
                       )}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Correo" ayuda="Aquí le llega la invitación" error={createErrors.correo}>
+                    <CampoFormulario etiqueta="Correo" obligatorio ayuda="Aquí le llega la invitación" error={createErrors.correo}>
                       {(p) => (
                         <input {...p} type="email" value={newCorreo} autoComplete="off" placeholder="correo@gmail.com"
                           onChange={e => { const v = filtrarCorreo(e.target.value); setNewCorreo(v); setCreateErrors(prev => ({ ...prev, correo: validarCorreo(v) ?? undefined })); }} />
                       )}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Celular" opcional error={createErrors.telefono}>
+                    <CampoFormulario etiqueta="Celular" error={createErrors.telefono}>
                       {(p) => (
                         <input {...p} type="tel" inputMode="numeric" value={newTelefono} autoComplete="off" placeholder="3001234567"
                           onChange={e => { setNewTelefono(soloDigitos(e.target.value)); if (createErrors.telefono) setCreateErrors(prev => ({ ...prev, telefono: undefined })); }} />
@@ -627,10 +610,10 @@ export function GestionEmpleadosScreen({
                         onChange={ids => { setNewRolIds(ids); if (createErrors.cargo) setCreateErrors(prev => ({ ...prev, cargo: undefined })); }}
                         error={createErrors.cargo} />
                     </div>
-                    <CampoFormulario etiqueta="Empieza a trabajar" error={createErrors.fechaInicio}>
+                    <CampoFormulario etiqueta="Empieza a trabajar" obligatorio error={createErrors.fechaInicio}>
                       {(p) => <input {...p} type="date" value={newFechaInicio} onChange={e => { setNewFechaInicio(e.target.value); if (createErrors.fechaInicio) setCreateErrors(prev => ({ ...prev, fechaInicio: undefined })); }} />}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Termina el contrato" opcional error={createErrors.fechaFinal}>
+                    <CampoFormulario etiqueta="Termina el contrato" error={createErrors.fechaFinal}>
                       {(p) => <input {...p} type="date" value={newFechaFinal} onChange={e => { setNewFechaFinal(e.target.value); if (createErrors.fechaFinal) setCreateErrors(prev => ({ ...prev, fechaFinal: undefined })); }} />}
                     </CampoFormulario>
                     <div>
@@ -639,12 +622,13 @@ export function GestionEmpleadosScreen({
                     </div>
                   </div>
                 </SeccionFormulario>
-                <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-                  <BotonAccion variante="normal" onClick={cerrarCrear}>Cancelar</BotonAccion>
-                  <BotonAccion variante="principal" disabled={creando} onClick={() => void handleCreate()}>
-                    {creando ? "Agregando…" : "Agregar y mandar la invitación"}
-                  </BotonAccion>
-                </div>
+              </div>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "calc(var(--pn-form-separacion) + 0.5rem)", justifyContent: "flex-start" }}>
+                <BotonAccion variante="normal" onClick={cerrarCrear}>Cancelar</BotonAccion>
+                <BotonAccion variante="principal" disabled={creando} onClick={() => void handleCreate()}>
+                  {creando ? "Agregando…" : "Agregar y mandar la invitación"}
+                </BotonAccion>
+                <LeyendaObligatorio />
               </div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -656,6 +640,7 @@ export function GestionEmpleadosScreen({
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+              <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Corregir los datos de {editItem.nombre}</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario titulo="Sus datos">
@@ -683,8 +668,8 @@ export function GestionEmpleadosScreen({
                 <SeccionFormulario titulo="Su trabajo">
                   <div className="pn-grilla">
                     <div style={{ gridColumn: "1 / -1" }}>
-                      <p className="pn-etiqueta">Cargo</p>
-                      <SelectorRoles roles={roles} value={editItem.rolIds ?? []} disabled={!editaContrato}
+                      <p className="pn-etiqueta">Cargo{editItem.activo && <Asterisco />}</p>
+                      <SelectorRoles roles={roles} value={editItem.rolIds ?? []} disabled={!editaContrato} obligatorio={editItem.activo}
                         onChange={ids => { setEditItem(x => x && ({ ...x, rolIds: ids })); if (editErrors.cargo) setEditErrors(p => ({ ...p, cargo: undefined })); }}
                         error={editErrs.cargo} />
                       {!editaContrato && <p className="pn-campo__ayuda">Sin contrato abierto: los cargos y la fecha final se guardan cuando vuelva a trabajar.</p>}
@@ -708,12 +693,13 @@ export function GestionEmpleadosScreen({
                     </CampoFormulario>
                   </div>
                 </SeccionFormulario>
-                <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-                  <BotonAccion variante="normal" onClick={() => setEditItem(null)}>Cancelar</BotonAccion>
-                  <BotonAccion variante="principal" disabled={guardando || editBloqueado} onClick={() => void handleEdit()}>
-                    {guardando ? "Guardando…" : "Guardar cambios"}
-                  </BotonAccion>
-                </div>
+              </div>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "1.75rem", justifyContent: "flex-start" }}>
+                <BotonAccion variante="normal" onClick={() => setEditItem(null)}>Cancelar</BotonAccion>
+                <BotonAccion variante="principal" disabled={guardando || editBloqueado} onClick={() => void handleEdit()}>
+                  {guardando ? "Guardando…" : "Guardar cambios"}
+                </BotonAccion>
+                {editItem.activo && <LeyendaObligatorio />}
               </div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -724,23 +710,27 @@ export function GestionEmpleadosScreen({
         <Dialog.Root open onOpenChange={a => { if (!a) cerrarContrat(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+            <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined}>
+              <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Nuevo contrato</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario titulo="El contrato nuevo">
                   <div className="pn-grilla">
-                    <CampoFormulario etiqueta="¿A quién?" error={ctrErrors.empleado}>
+                    <CampoFormulario etiqueta="¿A quién?" obligatorio error={ctrErrors.empleado}>
                       {(p) => (
-                        <select {...p} value={ctrEmpleadoId}
-                          onChange={e => {
-                            setCtrEmpleadoId(e.target.value);
-                            const empSel = empleados.find(x => x.id === e.target.value);
+                        <SelectorBuscable
+                          {...p}
+                          value={ctrEmpleadoId}
+                          placeholder="Escoge a la persona…"
+                          permiteVaciar
+                          opciones={empleados.map(e => ({ value: e.id, label: e.nombre, buscar: String(e.numeroDocumento ?? "") }))}
+                          onChange={id => {
+                            setCtrEmpleadoId(id);
+                            const empSel = empleados.find(x => x.id === id);
                             if (empSel && esSuperAdmin(empSel)) setCtrActivo(true);
                             if (ctrErrors.empleado) setCtrErrors(prev => ({ ...prev, empleado: undefined }));
-                          }}>
-                          <option value="">Escoge a la persona…</option>
-                          {empleados.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-                        </select>
+                          }}
+                        />
                       )}
                     </CampoFormulario>
                     <div>
@@ -754,10 +744,10 @@ export function GestionEmpleadosScreen({
                         onChange={ids => { setCtrRolIds(ids); if (ctrErrors.cargo) setCtrErrors(prev => ({ ...prev, cargo: undefined })); }}
                         error={ctrErrors.cargo} />
                     </div>
-                    <CampoFormulario etiqueta="Empieza a trabajar" error={ctrErrors.fechaInicio}>
+                    <CampoFormulario etiqueta="Empieza a trabajar" obligatorio error={ctrErrors.fechaInicio}>
                       {(p) => <input {...p} type="date" value={ctrFechaInicio} onChange={e => { setCtrFechaInicio(e.target.value); if (ctrErrors.fechaInicio) setCtrErrors(prev => ({ ...prev, fechaInicio: undefined })); }} />}
                     </CampoFormulario>
-                    <CampoFormulario etiqueta="Termina el contrato" opcional error={ctrErrors.fechaFinal}>
+                    <CampoFormulario etiqueta="Termina el contrato" error={ctrErrors.fechaFinal}>
                       {(p) => <input {...p} type="date" value={ctrFechaFinal} onChange={e => { setCtrFechaFinal(e.target.value); if (ctrErrors.fechaFinal) setCtrErrors(prev => ({ ...prev, fechaFinal: undefined })); }} />}
                     </CampoFormulario>
                   </div>
@@ -778,12 +768,13 @@ export function GestionEmpleadosScreen({
                     )}
                   </SeccionFormulario>
                 )}
-                <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-                  <BotonAccion variante="normal" onClick={cerrarContrat}>Cancelar</BotonAccion>
-                  <BotonAccion variante="principal" disabled={guardandoCtr} onClick={() => void handleNuevaContratacion()}>
-                    {guardandoCtr ? "Guardando…" : "Guardar y activarla"}
-                  </BotonAccion>
-                </div>
+              </div>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "calc(var(--pn-form-separacion) + 0.5rem)", justifyContent: "flex-start" }}>
+                <BotonAccion variante="normal" onClick={cerrarContrat}>Cancelar</BotonAccion>
+                <BotonAccion variante="principal" disabled={guardandoCtr} onClick={() => void handleNuevaContratacion()}>
+                  {guardandoCtr ? "Guardando…" : "Guardar y activarla"}
+                </BotonAccion>
+                <LeyendaObligatorio />
               </div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -805,7 +796,7 @@ export function GestionEmpleadosScreen({
           <Avatar e={d} tam={80} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
+              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
               <EstadoTrabajo activo={d.activo} />
             </div>
             <p className="pn-seccion__ayuda" style={{ margin: "0.375rem 0 0" }}>{cargoTexto(d.rolIds)} · {contratoTexto(d).toLowerCase()}</p>
@@ -856,7 +847,6 @@ export function GestionEmpleadosScreen({
             )}
           </SeccionFormulario>
           </div>
-          <div className="pn-dialogo__botones lg:col-span-2" style={{ justifyContent: "flex-start" }}>{botonesEmpleado(d)}</div>
         </div>
         {dialogos}
         {formularios}
@@ -869,7 +859,7 @@ export function GestionEmpleadosScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Empleados"
-        descripcion="Las personas que trabajan en La Sirena, su cargo y hasta cuándo va su contrato"
+        descripcion="Quién trabaja, su cargo y hasta cuándo va su contrato"
         acciones={
           <>
             <BotonAccion icono={Briefcase} onClick={() => { resetContratacion(); setShowContrat(true); }}>
@@ -882,7 +872,7 @@ export function GestionEmpleadosScreen({
         }
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", filterEstado !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un empleado"
           value={search}
@@ -908,10 +898,10 @@ export function GestionEmpleadosScreen({
             { valor: "cargo", etiqueta: "Cargo" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los empleados…</p>
+        <EsqueletoTarjetas texto="Cargando los empleados…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar a los empleados"
@@ -920,11 +910,15 @@ export function GestionEmpleadosScreen({
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={Users} titulo="No encontramos a ningún empleado">
-          Revisa cómo lo escribiste, cambia el filtro o agrega uno nuevo.
-        </VacioEstado>
+        empleados.length === 0 ? (
+          <VacioEstado icono={Users} titulo="Todavía no hay empleados" accion={<BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>Agregar un empleado</BotonAccion>}>
+            Agrega el primero para verlo aquí.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Users} busqueda={search} sinTexto="No hay empleados con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--empleados">
           {paged.map(e => (
             <TarjetaFila
               key={e.id}
@@ -940,7 +934,7 @@ export function GestionEmpleadosScreen({
                 <div className="grid gap-2 justify-items-start">
                   <EstadoTrabajo activo={e.activo} />
                   {e.invitacionPendiente
-                    ? <EstadoPill tono="ambar">No ha abierto el correo de invitación</EstadoPill>
+                    ? <EstadoPill tono="ambar">Invitación sin abrir</EstadoPill>
                     : <span style={{ fontSize: "1.0625rem", color: "var(--verde-texto)", fontWeight: 600 }}>✓ Ya entró al sistema</span>}
                 </div>
               }
@@ -950,7 +944,7 @@ export function GestionEmpleadosScreen({
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="empleados" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       {dialogos}
       {formularios}
     </div>

@@ -10,6 +10,8 @@ import type { Rol } from "@/features/roles/utils/roles";
 import { ETIQUETA_INICIO_EMPLEADO } from "@/shared/utils/screen";
 import { filtrarCorreo, validarCorreo, validarTelefono } from "@/shared/components/FormInputs";
 import { CambiarContrasenaModal } from "@/shared/components/ChangePasswordModal";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, TextoError } from "@/shared/components/panel/FormField";
 
 const SERIF = "var(--font-titulo)";
 
@@ -276,11 +278,12 @@ export function MiPerfilScreen({ navigate, userRole, onLogout, isStaff, loggedIn
           <div>
             <label className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground mb-1.5">
               <Mail className="w-3.5 h-3.5" />
-              Correo electrónico
+              Correo electrónico{editando && !inStore && <Asterisco />}
             </label>
             {editando ? (
               <>
                 <input
+                  aria-required={!inStore || undefined}
                   type="email"
                   value={correo}
                    onChange={e => { const value = filtrarCorreo(e.target.value); setCorreo(value); setErrores(p => ({ ...p, correo: undefined })); }}
@@ -288,7 +291,12 @@ export function MiPerfilScreen({ navigate, userRole, onLogout, isStaff, loggedIn
                   className={iCls(errores.correo)}
                   autoFocus
                 />
-                {errores.correo && <p className="text-xs text-red-500 mt-1 ml-0.5 leading-tight">{errores.correo.toLowerCase().includes("correo ya está registrado") ? "Este correo ya está registrado" : errores.correo}</p>}
+                {errores.correo && (() => {
+                  const texto = errores.correo.toLowerCase().includes("correo ya está registrado") ? "Este correo ya está registrado" : errores.correo;
+                  return inStore
+                    ? <p className="text-xs text-red-500 mt-1 ml-0.5 leading-tight">{texto}</p>
+                    : <TextoError className="text-base mt-1 ml-0.5 leading-tight">{texto}</TextoError>;
+                })()}
               </>
             ) : (
               <div className="px-3 py-2.5 rounded-xl border border-border bg-muted text-sm text-foreground font-medium">
@@ -301,18 +309,21 @@ export function MiPerfilScreen({ navigate, userRole, onLogout, isStaff, loggedIn
           <div>
             <label className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground mb-1.5">
               <Phone className="w-3.5 h-3.5" />
-              Número de teléfono
+              Número de teléfono{editando && !inStore && <Asterisco />}
             </label>
             {editando ? (
               <>
                 <input
+                  aria-required={!inStore || undefined}
                   type="tel"
                   value={telefono}
                   onChange={e => { setTelefono(e.target.value); if (errores.telefono) setErrores(p => ({ ...p, telefono: undefined })); }}
                   placeholder="3001234567"
                   className={iCls(errores.telefono)}
                 />
-                {errores.telefono && <p className="text-xs text-red-500 mt-1 ml-0.5 leading-tight">{errores.telefono}</p>}
+                {errores.telefono && (inStore
+                  ? <p className="text-xs text-red-500 mt-1 ml-0.5 leading-tight">{errores.telefono}</p>
+                  : <TextoError className="text-base mt-1 ml-0.5 leading-tight">{errores.telefono}</TextoError>)}
               </>
             ) : (
               <div className="px-3 py-2.5 rounded-xl border border-border bg-muted text-sm text-foreground font-medium">
@@ -421,18 +432,28 @@ export function MiPerfilScreen({ navigate, userRole, onLogout, isStaff, loggedIn
         </div>
       </motion.div>
 
-      {showCambiarContrasena && loggedInUser && (
-        <CambiarContrasenaModal
-          correo={loggedInUser.correo}
-          onClose={() => setShowCambiarContrasena(false)}
-          onCambioExitoso={() => {
-            // Éxito: se cierra el modal y se cierra la sesión (con el correo
-            // ya escrito en la pantalla de Iniciar sesión).
-            setShowCambiarContrasena(false);
-            onPasswordSaved?.(loggedInUser.correo);
-          }}
-        />
-      )}
+      {showCambiarContrasena && loggedInUser && (() => {
+        const modal = (
+          <CambiarContrasenaModal
+            correo={loggedInUser.correo}
+            onClose={() => setShowCambiarContrasena(false)}
+            onCambioExitoso={() => {
+              // Éxito: se cierra el modal y se cierra la sesión (con el correo
+              // ya escrito en la pantalla de Iniciar sesión).
+              setShowCambiarContrasena(false);
+              onPasswordSaved?.(loggedInUser.correo);
+            }}
+          />
+        );
+        // En el panel se envuelve para atrapar el Tab y devolver el foco; el
+        // Escape lo sigue manejando el propio modal.
+        return inStore ? modal : (
+          <VentanaAccesible cerrarConEscape={false} etiquetadoPor="titulo-cambio-contrasena">
+            <span id="titulo-cambio-contrasena" className="sr-only">Cambiar contraseña</span>
+            {modal}
+          </VentanaAccesible>
+        );
+      })()}
     </div>
   );
 }

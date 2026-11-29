@@ -2,14 +2,15 @@ import { useState } from "react";
 import { Plus, Lock, Home, Settings, Users, ShoppingBag, Layers, DollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
+import { BarraFiltros } from "@/shared/components/panel/FilterChips";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoRol as cambiarEstadoRolApi, crearRol as crearRolApi, editarRol as editarRolApi, eliminarRol as eliminarRolApi, type RolPayloadApi } from "@/shared/services/authService";
 import { useRoles } from "@/features/roles/hooks/useRoles";
 import { type Rol, MENU_TREE, KEY, adaptarRolApi, mensajeError, type AccesosMap } from "@/features/roles/utils/roles";
@@ -258,37 +259,44 @@ export function GestionConfigScreen({
         }
         acciones={
           fijo ? (
-            <BotonAccion variante="normal" onClick={() => setDetailItem(r)}>Ver qué puede hacer</BotonAccion>
+            <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
           ) : r.activo ? (
-            <>
+            <div className="pn-acciones-icono">
+              <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
               {canEdit && (
-                <BotonAccion
-                  variante="principal"
-                  disabled={propio || ocupado}
+                <BotonIcono
+                  accion="apagar"
+                  deshabilitado={propio || ocupado}
+                  motivo={propio ? "Es tu propio cargo: no puedes apagarlo ni borrarlo." : undefined}
                   onClick={() => setDesactivarId(r.id)}
-                >
-                  Apagar para cambiarlo
-                </BotonAccion>
+                />
               )}
-              <BotonAccion variante="normal" onClick={() => setDetailItem(r)}>Ver qué puede hacer</BotonAccion>
-            </>
-          ) : (
-            <>
-              {canEdit && (
-                <BotonAccion variante="principal" onClick={() => setEditItem(r)}>Cambiar permisos</BotonAccion>
-              )}
-              {canEdit && (
-                <BotonAccion variante="bien" disabled={propio || ocupado} onClick={() => void aplicarEstado(r, true)}>
-                  Encender
-                </BotonAccion>
-              )}
-              <BotonAccion variante="normal" onClick={() => setDetailItem(r)}>Ver qué puede hacer</BotonAccion>
-              {canDelete && (
-                <BotonAccion variante="peligro" disabled={propio} onClick={() => setDeleteId(r.id)}>
-                  Borrar cargo
-                </BotonAccion>
-              )}
-            </>
+              </div>
+              ) : (
+              <div className="pn-acciones-icono">
+                <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
+                {canEdit && (
+                  <BotonIcono accion="editar" texto="cambiarPermisos" onClick={() => setEditItem(r)} />
+                )}
+                {canEdit && (
+                  <BotonIcono
+                    accion="activar"
+                    texto="encender"
+                    deshabilitado={propio || ocupado}
+                    motivo={propio ? "Es tu propio cargo: no puedes apagarlo ni borrarlo." : undefined}
+                    onClick={() => void aplicarEstado(r, true)}
+                  />
+                )}
+                {canDelete && (
+                  <BotonIcono
+                    accion="borrar"
+                    texto="borrarCargo"
+                    deshabilitado={propio}
+                    motivo="Es tu propio cargo: no puedes apagarlo ni borrarlo."
+                    onClick={() => setDeleteId(r.id)}
+                  />
+                )}
+              </div>
           )
         }
       />
@@ -324,16 +332,18 @@ export function GestionConfigScreen({
         )}
       />
 
-      <BuscadorGrande
-        etiqueta="Buscar un cargo"
-        value={search}
-        onChange={e => { setSearch(e.target.value); setPage(1); }}
-        placeholder="Escribe el nombre del cargo"
-      />
+      <BarraFiltros activos={[search.trim() !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setPage(1); }}>
+        <BuscadorGrande
+          etiqueta="Buscar un cargo"
+          value={search}
+          onChange={e => { setSearch(e.target.value); setPage(1); }}
+          placeholder="Escribe el nombre del cargo"
+        />
+      </BarraFiltros>
 
-      <div style={{ marginTop: "1.5rem" }}>
+      <div>
         {cargando ? (
-          <p role="status" className="pn-nota">Cargando los cargos…</p>
+          <EsqueletoTarjetas texto="Cargando los cargos…" />
         ) : errorCarga ? (
           <AvisoBanner
             titulo="No pudimos cargar los cargos"
@@ -342,9 +352,13 @@ export function GestionConfigScreen({
             {errorCarga}
           </AvisoBanner>
         ) : paged.length === 0 ? (
-          <VacioEstado icono={Lock} titulo={search.trim() ? "No encontramos ningún cargo con ese nombre" : "Todavía no hay cargos"}>
-            {search.trim() ? "Revisa cómo lo escribiste o prueba con otra palabra." : "Crea el primero con el botón «Crear un cargo nuevo»."}
-          </VacioEstado>
+          roles.length === 0 ? (
+            <VacioEstado icono={Lock} titulo="Todavía no hay cargos" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => setShowCreate(true)}>Crear un cargo nuevo</BotonAccion>}>
+              Crea el primero con el botón «Crear un cargo nuevo».
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Lock} busqueda={search} sinTexto="No hay cargos con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+          )
         ) : (
           <>
             {cargosSistema.length > 0 && (
@@ -394,7 +408,6 @@ export function GestionConfigScreen({
           rol={detailItem}
           puedeCambiar={canEdit && rolEditable(detailItem)}
           onClose={() => setDetailItem(null)}
-          onCambiar={() => { setEditItem(detailItem); setDetailItem(null); }}
           onIrAEmpleados={onIrAEmpleados}
         />
       )}
@@ -412,6 +425,7 @@ export function GestionConfigScreen({
           "Cuando termines, lo enciendes y todo vuelve a funcionar",
         ]}
         textoAccion="Sí, apagar el cargo"
+        tono="neutro"
         onConfirmar={() => void confirmarDesactivacion()}
       />
 
@@ -440,6 +454,7 @@ export function GestionConfigScreen({
             "Nadie tiene este cargo, así que a ninguna persona le cambia nada",
           ]}
           textoAccion="Sí, borrar el cargo"
+          tono="rojo"
           onConfirmar={() => { if (rolBorrar) void handleDelete(rolBorrar.id); }}
         />
       )}

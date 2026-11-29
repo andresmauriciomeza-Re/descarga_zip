@@ -1,3 +1,4 @@
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
 import React from "react";
 import { Package } from "lucide-react";
 import { calcularLineaIva, chipIvaSinPrefijo, etiquetaModoIvaSimple, formatearModoIvaEnTabla } from "@/features/purchases/services/vat";
@@ -264,23 +265,9 @@ export function InsumosSolicitadosTable({
                     aria-hidden={enEdicion || undefined}
                   >
                     {onEdit && (
-                      <button
-                        type="button"
-                        onClick={() => onEdit(item)}
-                        title="Editar ítem"
-                        className="pn-boton pn-boton--normal !px-2"
-                      >
-                        Cambiar
-                      </button>
+                      <BotonIcono accion="editar" texto="cambiarItem" onClick={() => onEdit(item)} />
                     )}
-                    <button
-                      type="button"
-                      onClick={() => onRemove?.(item.rowId)}
-                      title="Eliminar insumo"
-                      className="pn-boton pn-boton--peligro !px-2"
-                    >
-                      Quitar
-                    </button>
+                    <BotonIcono accion="quitar" texto="quitarInsumo" onClick={() => onRemove?.(item.rowId)} />
                   </div>
                 </td>
               )}

@@ -1,4 +1,4 @@
-﻿import { Check, Lock } from "lucide-react";
+﻿import { AlertCircle, Check, Lock } from "lucide-react";
 import type { Rol } from "@/features/roles/utils/roles";
 
 function esRolBase(nombre: string) {
@@ -14,6 +14,7 @@ export function SelectorRoles({
   disabled,
   autoFocus,
   id,
+  obligatorio,
 }: {
   roles: Rol[];
   value: string[];
@@ -22,6 +23,7 @@ export function SelectorRoles({
   disabled?: boolean;
   autoFocus?: boolean;
   id?: string;
+  obligatorio?: boolean;
 }) {
   const seleccion = value.filter(Boolean);
   const rolesPorId = new Map(roles.map(rol => [rol.id, rol]));
@@ -39,6 +41,7 @@ export function SelectorRoles({
       {usarSelect && (
         <select
           aria-label="Agregar un cargo"
+          aria-required={obligatorio || undefined}
           autoFocus={autoFocus}
           disabled={disabled || disponibles.every(rol => seleccion.includes(rol.id))}
           value=""
@@ -76,7 +79,7 @@ export function SelectorRoles({
           );
         })}
       </div>
-      {error && <p role="alert" className="pn-campo__error">{error}</p>}
+      {error && <p role="alert" className="pn-campo__error"><AlertCircle size={20} aria-hidden="true" /><span>{error}</span></p>}
     </div>
   );
 }

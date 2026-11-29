@@ -1,3 +1,4 @@
+import { normalizarTexto } from "@/shared/utils/names";
 import type { ProveedorRef, GestionCompra, OrdenCompra } from "@/features/purchase-orders/utils/purchase-orders";
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import type { Insumo } from "@/features/supplies/utils/supplies";
@@ -24,7 +25,7 @@ import { esIdInsumo } from "@/shared/utils/technicalSheets";
 import { TablaItemsFactura } from "@/features/purchases/components/InvoiceItemsTable";
 import { CrearInsumoCompraModal } from "@/features/purchases/components/CreatePurchaseSupplyModal";
 import { CrearProductoModal } from "@/features/products/components/CreateProductModal";
-import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
+import { DialogoConfirmacion, VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 export function CompraForm({
   proveedores,
@@ -232,13 +233,13 @@ export function CompraForm({
     }`;
 
   const provSugs = useMemo(() => {
-    const q = provQuery.trim().toLowerCase();
+    const q = normalizarTexto(provQuery);
     const base = q
       ? proveedores.filter((p) =>
-          p.nombre.toLowerCase().includes(q) ||
-          p.nit.toLowerCase().includes(q) ||
-          p.asesorComercial.toLowerCase().includes(q) ||
-          p.email.toLowerCase().includes(q)
+          normalizarTexto(p.nombre).includes(q) ||
+          normalizarTexto(p.nit).includes(q) ||
+          normalizarTexto(p.asesorComercial).includes(q) ||
+          normalizarTexto(p.email).includes(q)
         )
       : proveedores;
     return base.slice(0, 3);
@@ -702,6 +703,7 @@ export function CompraForm({
 
   /** Pantalla de anotar: dos paneles, igual que «Hacer un pedido». */
   const dosPaneles = isPage && !isView;
+  const Contenedor = isPage ? "div" : VentanaAccesible;
   const botonesPagina = (
     <>
       <button onClick={salir} className="pn-boton pn-boton--normal flex-1">
@@ -734,7 +736,8 @@ export function CompraForm({
             : "fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-hidden"
         }
       >
-        <div
+        <Contenedor
+          {...(!isPage && { onCerrar: salir, cerrarConEscape: isView })}
           className={
             isPage
               ? CLASES_DOS_PANELES.interior
@@ -972,7 +975,7 @@ export function CompraForm({
                         />
                         {/* Punto 6: el desplegable va por encima de todo el formulario. */}
                         {provSugAbierto && (
-                          <div className="absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden">
+                          <div className="pn-desplegable pn-desplegable--doble absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50">
                             {/* Opción "+ Crear proveedor" PRIMERA */}
                             <button
                               type="button"
@@ -993,6 +996,7 @@ export function CompraForm({
                                 key={p.nit}
                                 type="button"
                                 onMouseDown={() => seleccionarProveedor(p)}
+                                title={`${p.nombre} · NIT ${p.nit}`}
                                 className="w-full text-left px-3 py-2.5 text-base hover:bg-muted cursor-pointer border-b border-border last:border-0"
                               >
                                 <p className="font-semibold text-foreground">{p.nombre}</p>
@@ -1487,7 +1491,7 @@ export function CompraForm({
               </div>
             )}
           </motion.div>
-        </div>
+        </Contenedor>
       </div>
 
       <AnimatePresence>

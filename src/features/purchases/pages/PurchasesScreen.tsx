@@ -12,17 +12,17 @@ import { limpiarNumeroInput, numeroDeInput } from "@/shared/utils/numberInput";
 import { Paginador } from "@/shared/components/Paginator";
 import { BotonDescargarExcel } from "@/shared/components/buttons/DownloadExcelButton";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { ConfirmModal } from "@/features/purchase-orders/components/ConfirmModal";
 import type { GestionCompra, OrdenItem, OrdenCompra, EstadoGestion, EstadoOrden, ProveedorRef } from "@/features/purchase-orders/utils/purchase-orders";
 import { esLineaProducto, textoStockActualizado, type SetCatalogo } from "@/features/purchases/services/inventory";
@@ -367,6 +367,7 @@ export function GestionCompraScreen({
       etiquetaMotivo="¿Por qué se anula?"
       motivoObligatorio
       textoAccion="Sí, anular la factura"
+      tono="rojo"
       onConfirmar={(motivo) => { setMotivoAnulacion(motivo); void handleCambiarEstado(estadoConfirm.id, motivo); }}
     />
   );
@@ -397,7 +398,7 @@ export function GestionCompraScreen({
           <BotonAccion icono={ArrowLeft} onClick={() => setDetail(null)}>Volver a la lista</BotonAccion>
         </BotonRuta>
         <div className="flex flex-wrap items-center gap-3 mb-1">
-          <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0 }}>Factura {det.numeroFactura || "sin número"}</h1>
+          <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0 }}>Factura {det.numeroFactura || "sin número"}</h1>
           <EstadoPill tono={det.estado === "Recibido" ? "verde" : "rojo"}>{det.estado === "Recibido" ? "Recibida" : "Anulada"}</EstadoPill>
         </div>
         <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>
@@ -412,12 +413,6 @@ export function GestionCompraScreen({
         <SeccionFormulario titulo="Qué llegó">
           <TablaItemsFactura items={itemsDetalle} soloLectura onEdit={() => {}} onRemove={() => {}} />
         </SeccionFormulario>
-        <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-          {det.estado === "Recibido" && canEdit && (
-            <BotonAccion variante="peligro" onClick={() => pedirCambiarEstado(det.id)}>Anular la factura</BotonAccion>
-          )}
-          <BotonAccion variante="oscuro" onClick={() => setDetail(null)}>Volver a la lista</BotonAccion>
-        </div>
         {dialogoAnular}
       </div>
     );
@@ -428,7 +423,7 @@ export function GestionCompraScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Compra"
-        descripcion="Las facturas de lo que llegó. Al guardarlas, lo comprado se suma solo a la bodega"
+        descripcion="Facturas de lo que llegó. Al guardarlas se suman a la bodega"
         acciones={
           <>
             {canExportExcel && <BotonAccion icono={Download} onClick={handleDownload}>Descargar en Excel</BotonAccion>}
@@ -437,7 +432,7 @@ export function GestionCompraScreen({
         }
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chipEstado !== "todas"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar una factura"
           value={search}
@@ -453,10 +448,10 @@ export function GestionCompraScreen({
             { valor: "Anulado", etiqueta: "Anuladas" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las facturas…</p>
+        <EsqueletoTarjetas texto="Cargando las facturas…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar las facturas"
@@ -465,11 +460,15 @@ export function GestionCompraScreen({
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={Package} titulo="Todavía no hay facturas">
-          Se anotan cuando llega mercancía: desde una orden de compra o con «Anotar una factura».
-        </VacioEstado>
+        gestiones.length === 0 ? (
+          <VacioEstado icono={Package} titulo="Todavía no hay facturas" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={onNuevaCompra}>Anotar una factura</BotonAccion>}>
+            Se anotan cuando llega mercancía: desde una orden de compra o con «Anotar una factura».
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Package} busqueda={search} sinTexto="No hay facturas con ese filtro" onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--facturas">
           {paged.map(g => (
             <TarjetaFila
               key={g.id}
@@ -485,7 +484,7 @@ export function GestionCompraScreen({
                 etiqueta: "Total pagado",
                 valor: g.valorTotal > 0 ? (
                   <>
-                    <span style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(g.valorTotal)}</span>
+                    <span className="pn-cifra" style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(g.valorTotal)}</span>
                     <br /><span style={{ fontSize: "1.0625rem", fontWeight: 400 }}>Incluye IVA de {fmtCOP(g.totalIva ?? 0)}</span>
                   </>
                 ) : "—",
@@ -498,13 +497,20 @@ export function GestionCompraScreen({
                   )}
                 </div>
               }
-              acciones={<BotonAccion variante="normal" onClick={() => setDetail(g)}>Ver qué llegó</BotonAccion>}
+              acciones={
+                <div className="pn-acciones-icono">
+                  <BotonIcono accion="ver" texto="verLlego" onClick={() => setDetail(g)} />
+                  {g.estado === "Recibido" && canEdit && (
+                    <BotonIcono accion="anular" texto="anularFactura" onClick={() => pedirCambiarEstado(g.id)} />
+                  )}
+                </div>
+              }
             />
           ))}
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="compras" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       {dialogoAnular}
     </div>
   );

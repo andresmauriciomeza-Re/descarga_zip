@@ -1,27 +1,21 @@
-import type { ReactNode } from "react";
 import { useIdioma } from "@/shared/i18n";
 
-/** Franja «Estás en: Módulo › Pantalla» con un botón opcional a la derecha. */
+/** Ruta «Estás en: Módulo › Pantalla», a la izquierda del encabezado del panel.
+ *  El ancho decide cuánto se ve (panel.css, `.pn-header__ruta`). */
 export function RutaPagina({
   modulo,
   pantalla,
-  boton,
 }: {
   modulo?: string;
   pantalla: string;
-  /** Normalmente un <BotonAccion> «Volver a …» o «Salir sin guardar». */
-  boton?: ReactNode;
 }) {
   // `modulo` y `pantalla` llegan en español y así se comparan; solo se traducen al pintarlos.
   const { t, tf } = useIdioma();
+  const antes = modulo && modulo !== pantalla ? `${tf(modulo)} › ` : "";
   return (
-    <nav className="pn-ruta" aria-label={t("menu.dondeEstas")}>
-      <p style={{ margin: 0 }}>
-        {t("menu.estasEn")} {modulo && modulo !== pantalla ? <>{tf(modulo)} › </> : null}
-        <strong>{tf(pantalla)}</strong>
-      </p>
-      {boton}
-      <span id="pn-ruta-boton" style={{ display: "contents" }} />
+    <nav className="pn-header__ruta" aria-label={t("menu.dondeEstas")} title={`${t("menu.estasEn")} ${antes}${tf(pantalla)}`}>
+      <span className="pn-header__ruta-previo">{t("menu.estasEn")} {antes}</span>
+      <strong aria-current="page">{tf(pantalla)}</strong>
     </nav>
   );
 }

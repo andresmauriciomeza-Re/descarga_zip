@@ -4,10 +4,11 @@ import { claveGeneroRol, sugerenciaGenerica, formaDobleGenerica, formatearNombre
 import { validarNombre } from "@/shared/components/FormInputs";
 import * as Dialog from "@radix-ui/react-dialog";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { Check, X } from "lucide-react";
+import { AlertCircle, Check, X } from "lucide-react";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 // ── Formulario crear / cambiar cargo ─────────────────────────────────
 export function RolModal({ title, initialNombre, initialDesc, initialActivo, initialAccesos, onClose, onSave, roles, rolId, accesosPropios }: {
@@ -134,6 +135,7 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
       <Dialog.Portal>
         <Dialog.Overlay className="pn-dialogo-fondo" />
         <Dialog.Content className="pn-modal" aria-describedby={undefined}>
+          <DevolverFoco />
           <div className="pn-modal__cab">
             <Dialog.Title className="pn-modal__titulo">{title}</Dialog.Title>
           </div>
@@ -145,6 +147,7 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
                 <div className="grid gap-4">
                   <CampoFormulario
                     etiqueta="Nombre del cargo"
+                    obligatorio
                     ayuda="Usa un nombre para todos, por ejemplo Mesero"
                     error={nombreError}
                   >
@@ -165,7 +168,7 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
                       <BotonAccion variante="normal" onClick={aplicarSugerencia}>Usar «{sugerida}»</BotonAccion>
                     </div>
                   )}
-                  <CampoFormulario etiqueta="Descripción" opcional ayuda="Una frase que explique para qué sirve este cargo">
+                  <CampoFormulario etiqueta="Descripción" ayuda="Una frase que explique para qué sirve este cargo">
                     {(p) => (
                       <textarea
                         {...p}
@@ -200,11 +203,12 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
               {/* 2 · Matriz de permisos */}
               <SeccionFormulario
                 numero={2}
-                titulo="¿Qué puede hacer esta persona?"
+                titulo={<>¿Qué puede hacer esta persona?<Asterisco /></>}
                 ayuda="Marca una casilla por cada cosa que podrá hacer. Lo que no marques, no podrá hacerlo."
               >
                 {errors.modulos && (
                   <p className="pn-campo__error" role="alert" style={{ marginBottom: "0.75rem" }}>
+                    <AlertCircle size={20} aria-hidden="true" />
                     <span>{errors.modulos}</span>
                   </p>
                 )}
@@ -307,19 +311,21 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
                     </div>
                   ))}
                 </div>
-                <div className="pn-resumen__botones">
-                  <BotonAccion
-                    variante="principal"
-                    onClick={handleSave}
-                    disabled={guardarNombreBloqueado}
-                    title={guardarNombreBloqueado ? "Corrige lo que está en rojo para guardar" : undefined}
-                  >
-                    Guardar cargo
-                  </BotonAccion>
-                  <BotonAccion variante="normal" onClick={onClose}>Cancelar</BotonAccion>
-                </div>
               </section>
             </aside>
+          </div>
+
+          <div className="pn-dialogo__botones pn-dialogo__botones--fin pn-pie-fijo" style={{ marginTop: "1.125rem" }}>
+            <LeyendaObligatorio />
+            <BotonAccion variante="normal" onClick={onClose}>Cancelar</BotonAccion>
+            <BotonAccion
+              variante="principal"
+              onClick={handleSave}
+              disabled={guardarNombreBloqueado}
+              title={guardarNombreBloqueado ? "Corrige lo que está en rojo para guardar" : undefined}
+            >
+              Guardar cargo
+            </BotonAccion>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

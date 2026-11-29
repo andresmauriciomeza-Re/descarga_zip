@@ -156,7 +156,7 @@ export function Sidebar({
           <div className="pn-tira__logo">
             <Logo variante="claro" alt="S.I.V.PRO" />
           </div>
-          <span style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "1.3125rem" }}>La Sirena</span>
+          <span style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "var(--pn-texto-seccion)" }}>La Sirena</span>
           <button
             ref={menuButtonRef as React.Ref<HTMLButtonElement>}
             type="button"
@@ -225,7 +225,7 @@ export function Sidebar({
               <Logo variante="claro" alt="S.I.V.PRO Logo" />
             </div>
             <div className="min-w-0 flex-1">
-              <p style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "1.3125rem", lineHeight: 1.2 }}>La Sirena</p>
+              <p style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "var(--pn-texto-seccion)", lineHeight: 1.2 }}>La Sirena</p>
               {nombrePila && (
                 <p style={{ fontSize: "1.125rem", lineHeight: 1.3 }} className="truncate">
                   {t("menu.hola", { nombre: nombrePila })}

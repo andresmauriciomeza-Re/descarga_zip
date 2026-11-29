@@ -1,7 +1,9 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
+import { useIdioma } from "@/shared/i18n";
 import React, { useState, useMemo, useEffect } from "react";
 import { AnimatePresence } from "motion/react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Plus, X, Check, Package, AlertTriangle, ChefHat, Download } from "lucide-react";
+import { AlertCircle, Plus, X, Check, Package, AlertTriangle, Download } from "lucide-react";
 import { toast } from "sonner";
 import { UnidadSelect } from "@/features/purchases/components/UnitSelect";
 import {
@@ -27,19 +29,19 @@ import { SearchInput } from "@/shared/components/SearchInput";
 import { Paginador } from "@/shared/components/Paginator";
 import { ActionIcons } from "@/shared/components/buttons/ActionIcons";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, Asterisco } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { FichaTecnicaDetalle, FichaTecnicaEditor } from "@/shared/components/TechnicalSheetEditor";
 import {
   copiarFicha,
@@ -64,8 +66,9 @@ import {
   fmtCant,
 } from "@/shared/utils/availability";
 import { useSupplies } from "@/features/supplies/hooks/useSupplies";
-import { estadoStock, PER_PAGE, type Insumo, type ProductoInsumoInsumo } from "@/features/supplies/utils/supplies";
+import { estadoStock, type Insumo, type ProductoInsumoInsumo } from "@/features/supplies/utils/supplies";
 import { type CategoriaInsumo, CATEGORIAS_INSUMO } from "@/features/supplies/utils/supplies";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 const formatoCantidad = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 const esOtraPresentacion = (valor: string) =>
@@ -141,11 +144,12 @@ interface Props {
   /** "Ver orden" del toast: navega a Orden de Producción con el detalle de
       esa orden ya abierto. */
   verOrdenProduccion?: (idOrden: string) => void;
-  /** Lleva a Orden de Compra (botón «Hacer el pedido al proveedor»). */
+  /** Lleva a Orden de Compra (botón «Pedir al proveedor»). */
   abrirOrdenCompra?: () => void;
 }
 
 export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando, errorCarga, onReintentar, fichas, setFichas, idsConFicha, productosMenu = [], abrirOrdenProduccion, recargarProduccion, verOrdenProduccion, abrirOrdenCompra }: Props) {
+  const { t: textoUi } = useIdioma();
   // Categorías con las que trabajan el buscador y los selectores: las de la
   // API (por props) o, si la pantalla se abre sin API, el catálogo local.
   const cats = categorias.length > 0 ? categorias : CATEGORIAS_INSUMO;
@@ -160,7 +164,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     const ins = insumos.find((i) => normalizarTexto(i.nombre) === clave);
     return ins ? idInsumoApiDesdeFront(ins.id) : null;
   };
-  const { search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo } = useSupplies(insumos, categoriaNombre);
+  const { PER_PAGE, search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo } = useSupplies(insumos, categoriaNombre);
   const [showModal, setShowModal] = useState(false);
   const [showDetalleModal, setShowDetalleModal] = useState(false);
   const [detalleItem, setDetalleItem] = useState<Insumo | ProductoInsumo | null>(null);
@@ -920,21 +924,21 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         <div style={{ marginBottom: "1.25rem" }}>
           <AvisoBanner
             titulo={`Hay que comprar ${insumosStockBajo.length} ${insumosStockBajo.length === 1 ? "insumo" : "insumos"}`}
-            boton={abrirOrdenCompra ? <BotonAccion onClick={abrirOrdenCompra}>Hacer el pedido al proveedor</BotonAccion> : undefined}
+            boton={abrirOrdenCompra ? <BotonAccion onClick={abrirOrdenCompra}>Pedir al proveedor</BotonAccion> : undefined}
           >
             {nombresAComprar}
           </AvisoBanner>
         </div>
       )}
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chip !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFiltroEstado("todos"); setFiltroTipo("todos"); setFiltroStockBajo(false); setFiltroCategoria(""); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un insumo"
           value={search}
           onChange={e => { setSearch(e.target.value); setPage(1); }}
           placeholder="Escribe el nombre o la categoría"
         />
-        <FiltrosChips
+        <FiltrosChips desplazable
           valor={chip}
           onChange={cambiarChip}
           opciones={[
@@ -947,10 +951,10 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
             { valor: "deshabilitados", etiqueta: "Deshabilitados" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los insumos…</p>
+        <EsqueletoTarjetas texto="Cargando los insumos…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar los insumos"
@@ -959,11 +963,15 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={Package} titulo="No encontramos ningún insumo">
-          Revisa cómo lo escribiste, cambia el filtro o agrega uno nuevo con «Agregar un insumo».
-        </VacioEstado>
+        insumos.length === 0 ? (
+          <VacioEstado icono={Package} titulo="Todavía no hay insumos" accion={<BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar un insumo</BotonAccion>}>
+            Agrega el primero para llevar la cuenta de la bodega.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Package} busqueda={search} sinTexto="No hay insumos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroEstado("todos"); setFiltroTipo("todos"); setFiltroStockBajo(false); setFiltroCategoria(""); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--insumos">
           {paged.map(insumo => {
             const apagado = insumo.estado === "inactivo";
             return (
@@ -975,9 +983,31 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                 centro={barraStock(insumo)}
                 estado={<EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Deshabilitado" : "Habilitado"}</EstadoPill>}
                 acciones={
-                  <BotonAccion variante="normal" onClick={() => { setDetalleItem(insumo); setShowDetalleModal(true); }}>
-                    Ver y cambiar
-                  </BotonAccion>
+                  <div className="pn-acciones-icono">
+                    {insumo.tipo === "ProductoInsumo" && (
+                      <BotonIcono
+                        accion="tanda"
+                        texto="programarTanda"
+                        deshabilitado={!fichaVigente(fichas, insumo) || apagado}
+                        motivo={apagado ? "Está deshabilitado" : !fichaVigente(fichas, insumo) ? "Registra su receta primero" : undefined}
+                        onClick={() => { cerrarDetalle(); abrirOrdenProduccion?.(insumo.id); }}
+                      />
+                    )}
+                    <BotonIcono accion="ver" onClick={() => { setDetalleItem(insumo); setShowDetalleModal(true); }} />
+                    <BotonIcono
+                      accion="editar"
+                      texto="cambiarDatos"
+                      deshabilitado={apagado}
+                      motivo="Habilítalo para poder cambiarlo"
+                      onClick={() => openEdit(insumo)}
+                    />
+                    <BotonIcono
+                      accion={apagado ? "activar" : "desactivar"}
+                      texto={apagado ? "habilitar" : "deshabilitar"}
+                      onClick={() => toggleEstado(insumo.id)}
+                    />
+                    <BotonIcono accion="borrar" onClick={() => intentarEliminar(insumo.id)} />
+                  </div>
                 }
               />
             );
@@ -985,7 +1015,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="insumos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
 
       {/* ───────────── Formulario crear / cambiar (el mismo para los dos) ───────────── */}
       {showModal && (
@@ -993,6 +1023,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className={`pn-modal pn-modal--formulario${esPI ? " pn-modal--ancho pn-modal--receta" : ""}`} aria-describedby={undefined} onInteractOutside={e => e.preventDefault()}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">
                   {editingId ? `Cambiar «${nombre}»` : "Agregar un insumo"}
@@ -1017,7 +1048,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
 
                 <SeccionFormulario numero={2} titulo="Sus datos" ayuda={editingId ? (editandoProducto ? "Aquí solo se puede cambiar la receta." : "Aquí solo se puede cambiar el contenido por paquete y el stock mínimo.") : undefined}>
                   <div className="pn-grilla pn-grilla--dos">
-                    <CampoFormulario etiqueta="Nombre" error={errorDe("nombre", errores.nombre)}>
+                    <CampoFormulario etiqueta="Nombre" obligatorio={!editingId} error={errorDe("nombre", errores.nombre)}>
                       {(p) => (
                         <input
                           {...p}
@@ -1030,26 +1061,25 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                       )}
                     </CampoFormulario>
 
-                    <CampoFormulario etiqueta="Categoría" error={errorDe("categoria", errores.categoria)}>
+                    <CampoFormulario etiqueta="Categoría" obligatorio={!editingId} error={errorDe("categoria", errores.categoria)}>
                       {(p) => (
-                        <select
+                        <SelectorBuscable
                           {...p}
                           data-producto-insumo-campo="categoria"
                           value={categoriaId}
-                          onChange={e => { setCategoriaId(e.target.value); tocar("categoria"); }}
+                          placeholder="Escoge una categoría"
+                          permiteVaciar
+                          opciones={categoriasActivas.map(c => ({ value: c.id, label: c.nombre }))}
+                          onChange={id => { setCategoriaId(id); tocar("categoria"); }}
                           onBlur={() => tocar("categoria")}
                           disabled={!!editingId}
-                        >
-                          <option value="">Escoge una categoría</option>
-                          {categoriasActivas.map(c => (
-                            <option key={c.id} value={c.id}>{c.nombre}</option>
-                          ))}
-                        </select>
+                        />
                       )}
                     </CampoFormulario>
 
                     <CampoFormulario
                       etiqueta="Unidad de medida"
+                      obligatorio={esPI && !editingId}
                       ayuda="Cómo se cuenta este insumo: kilos, litros, unidades…"
                       error={esPI ? errorDe("unidad", errores.unidad) : undefined}
                     >
@@ -1064,9 +1094,10 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                           unidades={UNIDADES_Y_PRESENTACIONES_INSUMO}
                           placeholder="Escoge la unidad"
                           ariaLabel="Unidad de medida"
+                          obligatorio={esPI && !editingId}
                           dataField={esPI ? "unidad" : undefined}
                           mostrarValorSeleccionadoCorto
-                          fieldClassName={`h-[2.875rem] border-2 border-[var(--borde-campo)] rounded-[0.875rem] text-base ${editingId ? campoBloqueado : "bg-white text-foreground"}`}
+                          fieldClassName={`h-[2.875rem] border-2 border-[var(--pn-borde-campo)] rounded-[0.875rem] text-base ${editingId ? campoBloqueado : "bg-white text-foreground"}`}
                         />
                         {esOtraPresentacion(unidadForm) && (
                           <div className="relative w-40 shrink-0">
@@ -1078,6 +1109,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                               value={contenidoPresentacion || ""}
                               placeholder="¿Cuánto trae?"
                               aria-label="Contenido"
+                              aria-required="true"
                               onChange={(e) => setContenidoPresentacion(numeroDeInput(limpiarNumeroInput(e.target.value)))}
                               style={{ paddingRight: "2.75rem" }}
                             />
@@ -1088,13 +1120,14 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                         )}
                       </div>
                       {esOtraPresentacion(unidadForm) && errorDe("contenidoPresentacion", errores.contenidoPresentacion) && (
-                        <p className="pn-campo__error" role="alert"><span>{errores.contenidoPresentacion}</span></p>
+                        <p className="pn-campo__error" role="alert"><AlertCircle size={20} aria-hidden="true" /><span>{errores.contenidoPresentacion}</span></p>
                       )}
                     </CampoFormulario>
 
                     {!esPI && (
                       <CampoFormulario
                         etiqueta="Contenido por paquete"
+                        obligatorio={!editingId || (insumos.find(i => i.id === editingId)?.pesoMedida ?? null) != null}
                         ayuda={`En ${unidadPeso === "g" ? "gramos" : unidadPeso === "ml" ? "mililitros" : unidadPeso}. Ej.: una bolsa de 500 g`}
                         error={errorDe("pesoMedida", errores.pesoMedida)}
                       >
@@ -1219,6 +1252,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
             <Dialog.Portal>
               <Dialog.Overlay className="pn-dialogo-fondo" />
               <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} onInteractOutside={e => e.preventDefault()}>
+                <DevolverFoco />
                 <div className="pn-modal__cab">
                   <Dialog.Title className="pn-modal__titulo">{d.nombre}</Dialog.Title>
                   {apagado
@@ -1256,39 +1290,16 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                           ))}
                         </div>
                       ) : (
-                        <p className="pn-seccion__ayuda">Todavía no tiene receta. Regístrala con «Cambiar datos».</p>
+                        <p className="pn-seccion__ayuda">{textoUi("comun.ayuda.sinReceta")}</p>
                       )}
                     </SeccionFormulario>
                   )}
                 </div>
 
                 <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-                  {esProd && (
-                    <BotonAccion
-                      variante="principal"
-                      icono={ChefHat}
-                      disabled={!fichaVigente(fichas, d) || apagado}
-                      title={apagado ? "Está deshabilitado" : !fichaVigente(fichas, d) ? "Registra su receta primero" : undefined}
-                      onClick={() => { cerrarDetalle(); abrirOrdenProduccion?.(d.id); }}
-                    >
-                      Programar una tanda
-                    </BotonAccion>
-                  )}
-                  <BotonAccion
-                    variante="normal"
-                    disabled={apagado}
-                    title={apagado ? "Habilítalo para poder cambiarlo" : undefined}
-                    onClick={() => { cerrarDetalle(); openEdit(d); }}
-                  >
-                    Cambiar datos
-                  </BotonAccion>
-                  <BotonAccion variante="normal" onClick={() => { cerrarDetalle(); toggleEstado(d.id); }}>
-                    {apagado ? "Habilitar" : "Deshabilitar"}
-                  </BotonAccion>
-                  <BotonAccion variante="peligro" onClick={() => { cerrarDetalle(); intentarEliminar(d.id); }}>Borrar</BotonAccion>
                   <BotonAccion variante="oscuro" onClick={cerrarDetalle}>Cerrar</BotonAccion>
                 </div>
-                {apagado && <p className="pn-campo__ayuda" style={{ marginTop: "0.625rem" }}>Para cambiar sus datos, primero habilítalo.</p>}
+                {apagado && <p className="pn-campo__ayuda" style={{ marginTop: "0.625rem" }}>{textoUi("comun.ayuda.habilitaPrimero")}</p>}
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
@@ -1313,6 +1324,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           titulo={`¿Borrar «${nombreConfirm}»?`}
           queVaAPasar={["Se borra para siempre", "No se puede deshacer"]}
           textoAccion="Sí, borrar"
+          tono="rojo"
           onConfirmar={() => { if (!guardando) void ejecutarConfirmacion(); }}
         />
       ) : confirmState.tipo === "cambiar-estado" ? (
@@ -1323,6 +1335,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
             titulo={`¿Deshabilitar «${nombreConfirm}»?`}
             queVaAPasar={["Deja de salir en las listas y en las recetas nuevas", "Lo que hay en bodega no se borra", "Lo puedes volver a habilitar cuando quieras"]}
             textoAccion="Sí, deshabilitar"
+            tono="neutro"
             onConfirmar={() => { if (!guardando) void ejecutarConfirmacion(); }}
           />
         ) : (
@@ -1356,6 +1369,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           queVaAPasar={["Se pierde lo que escribiste", "El insumo no se guarda"]}
           textoSeguro="No, seguir escribiendo"
           textoAccion="Sí, salir sin guardar"
+          tono="rojo"
           onConfirmar={() => void ejecutarConfirmacion()}
         />
       ) : null}

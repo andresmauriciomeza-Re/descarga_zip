@@ -3,20 +3,20 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { DOC_TIPOS, fmtDoc } from "@/features/users/utils/users";
 import type { Usuario } from "@/features/users/utils/users";
 import type { Rol } from "@/features/roles/utils/roles";
@@ -24,6 +24,7 @@ import { filtrarCorreo, filtrarDocumento, filtrarNombre, normalizarNombre, soloD
 import { cambiarEstadoCliente, crearCliente } from "@/shared/services/authService";
 import { useCustomers } from "@/features/customers/hooks/useCustomers";
 import type { Cliente } from "@/features/customers/utils/customers";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 const MONO  = "var(--font-texto)";
@@ -201,19 +202,16 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
   const cerrarCrear = () => { setShowCreate(false); resetCreate(); };
   const chipEstado = filterEstado === "inactivo" ? "inactivo" : "todos";
 
-  /** Botón de estado de un cliente: «Desactivar» pide confirmación; «Volver a activar» se hace directo. */
+  /** Icono de estado de la fila: «Desactivar» pide confirmación; «Volver a activar» se hace directo. */
   const botonEstado = (c: Cliente) => {
     if (!canEdit) return null;
-    const bloqueo = bloqueoEstado(c);
     return (
-      <BotonAccion
-        variante={c.activo ? "peligro" : "bien"}
-        disabled={!!bloqueo}
-        title={tooltipEstado(c) ?? undefined}
+      <BotonIcono
+        accion={c.activo ? "desactivar" : "activar"}
+        deshabilitado={!!bloqueoEstado(c)}
+        motivo={tooltipEstado(c) ?? undefined}
         onClick={() => (c.activo ? setDesactivarItem(c) : void toggleEstado(c.id))}
-      >
-        {c.activo ? "Desactivar" : "Volver a activar"}
-      </BotonAccion>
+      />
     );
   };
 
@@ -228,6 +226,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         "Lo puedes volver a activar cuando quieras",
       ]}
       textoAccion="Sí, desactivar"
+      tono="neutro"
       onConfirmar={() => { if (desactivarItem) void toggleEstado(desactivarItem.id); }}
     />
   );
@@ -244,7 +243,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         <div className="flex flex-wrap items-center gap-5 mb-6">
           <Avatar c={c} tam={80} />
           <div className="min-w-0">
-            <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
+            <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
             <div className="mt-2"><EstadoCompra activo={c.activo} /></div>
           </div>
         </div>
@@ -261,10 +260,9 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           </SeccionFormulario>
           <SeccionFormulario titulo="Resumen">
             <DatosDetalle datos={[
-              { etiqueta: "Pedidos hechos", valor: <span style={{ font: "700 1.625rem var(--font-titulo)" }}>{c.pedidos}</span> },
+              { etiqueta: "Pedidos hechos", valor: <span style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
             ]} />
           </SeccionFormulario>
-          <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>{botonEstado(c)}</div>
         </div>
         {dialogoDesactivar}
       </div>
@@ -276,13 +274,13 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Clientes"
-        descripcion="Las personas que compran en La Sirena. Sus datos los cambia cada cliente desde su perfil"
+        descripcion="Quienes compran aquí. Cada cliente cambia sus datos en su perfil"
         acciones={canCreate && (
           <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>
         )}
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", filterEstado !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un cliente"
           value={search}
@@ -307,10 +305,10 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
             { valor: "pedidos", etiqueta: "Los que más compran" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los clientes…</p>
+        <EsqueletoTarjetas texto="Cargando los clientes…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar los clientes"
@@ -319,11 +317,15 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={Users} titulo="No encontramos ningún cliente">
-          Revisa cómo lo escribiste o cambia el filtro.
-        </VacioEstado>
+        total === 0 ? (
+          <VacioEstado icono={Users} titulo="Todavía no hay clientes" accion={canCreate && <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>}>
+            Cuando se registre el primero aparecerá aquí.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Users} busqueda={search} sinTexto="No hay clientes con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--clientes">
           {paged.map(c => (
             <TarjetaFila
               key={c.id}
@@ -335,20 +337,20 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                   <br />{c.correo || "Sin correo"}
                 </>
               }
-              datos={[{ etiqueta: "Pedidos", valor: <span style={{ font: "700 1.625rem var(--font-titulo)" }}>{c.pedidos}</span> }]}
+              datos={[{ etiqueta: "Pedidos", valor: <span style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> }]}
               estado={<EstadoCompra activo={c.activo} />}
               acciones={
-                <>
-                  <BotonAccion variante="normal" onClick={() => setDetailItem(c)}>Ver datos y pedidos</BotonAccion>
+                <div className="pn-acciones-icono">
+                  <BotonIcono accion="ver" texto="verDatosPedidos" onClick={() => setDetailItem(c)} />
                   {botonEstado(c)}
-                </>
+                </div>
               }
             />
           ))}
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="clientes" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       {dialogoDesactivar}
 
       {/* Formulario: Agregar un cliente */}
@@ -356,13 +358,14 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         <Dialog.Root open onOpenChange={a => { if (!a) cerrarCrear(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined}>
+            <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Agregar un cliente</Dialog.Title>
               </div>
               <SeccionFormulario titulo="Datos del cliente">
                 <div className="pn-grilla">
-                  <CampoFormulario etiqueta="Tipo de documento" error={createErrors.tipoDocumento}>
+                  <CampoFormulario etiqueta="Tipo de documento" obligatorio error={createErrors.tipoDocumento}>
                     {(p) => (
                       <select
                         {...p}
@@ -376,7 +379,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                       </select>
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Número de documento" ayuda="Solo números, sin puntos" error={createErrors.numeroDocumento}>
+                  <CampoFormulario etiqueta="Número de documento" obligatorio ayuda="Solo números, sin puntos" error={createErrors.numeroDocumento}>
                     {(p) => (
                       <input
                         {...p}
@@ -390,7 +393,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                       />
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Nombre completo" ayuda="Solo letras y espacios" error={createErrors.nombre}>
+                  <CampoFormulario etiqueta="Nombre completo" obligatorio ayuda="Solo letras y espacios" error={createErrors.nombre}>
                     {(p) => (
                       <input
                         {...p}
@@ -403,7 +406,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                       />
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Correo" error={createErrors.correo}>
+                  <CampoFormulario etiqueta="Correo" obligatorio error={createErrors.correo}>
                     {(p) => (
                       <input
                         {...p}
@@ -415,7 +418,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                       />
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Celular" ayuda="10 números" error={createErrors.telefono}>
+                  <CampoFormulario etiqueta="Celular" obligatorio ayuda="10 números" error={createErrors.telefono}>
                     {(p) => (
                       <input
                         {...p}
@@ -443,7 +446,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                   </div>
                 </div>
               </SeccionFormulario>
-              <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "0.75rem", justifyContent: "flex-start" }}>
                 <BotonAccion variante="normal" onClick={cerrarCrear}>Cancelar</BotonAccion>
                 <BotonAccion
                   variante="principal"
@@ -455,6 +458,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                 >
                   Agregar el cliente
                 </BotonAccion>
+                <LeyendaObligatorio />
               </div>
             </Dialog.Content>
           </Dialog.Portal>

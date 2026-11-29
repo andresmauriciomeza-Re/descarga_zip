@@ -1,6 +1,7 @@
+import { TextoRecortado } from "@/shared/components/panel/RowCard";
 import { ArrowLeft as IconoVolver, Download as IconoBajar, Plus as IconoMas, ShoppingCart as IconoCarro } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { DatosDetalle, Historial } from "@/shared/components/panel/DetailData";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
@@ -8,10 +9,10 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import React, { useEffect, useLayoutEffect, useState, useMemo, useRef } from "react";
 import { formatearFechaHora, formatearHora } from "@/shared/utils/time";
 import { tiempoRestante, useRefrescarAlVencer } from "@/shared/hooks/useRefreshOnExpire";
@@ -44,6 +45,8 @@ import { etiquetaEstadoVenta, VENTA_STATUS_LABEL } from "@/features/sales/utils/
 import { ConfirmModal } from "@/features/sales/components/ConfirmModal";
 import { CampoComprobante } from "@/features/sales/components/ReceiptField";
 import { PagoPill } from "@/features/sales/components/PaymentPill";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, TextoError } from "@/shared/components/panel/FormField";
 
 const SERIF = "var(--font-titulo)";
 const MONO = "var(--font-texto)";
@@ -253,11 +256,6 @@ const hoyFecha = () => {
         del botón no alcanza si llegan dos clics en el mismo tick). */
     const [guardando, setGuardando] = useState(false);
     const guardandoRef = useRef(false);
-    useEffect(() => {
-      const alTeclear = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-      window.addEventListener("keydown", alTeclear);
-      return () => window.removeEventListener("keydown", alTeclear);
-    }, [onClose]);
 
     type EstadoBusquedaDocumento = "inactivo" | "pendiente" | "buscando" | "registrado" | "no-encontrado" | "error";
     const [estadoBusqueda, setEstadoBusqueda] = useState<EstadoBusquedaDocumento>("inactivo");
@@ -429,6 +427,7 @@ const hoyFecha = () => {
 
     const manejarTeclasNombre = (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "Escape") {
+        if (listaNombreAbierta) event.preventDefault();
         setListaNombreAbierta(false);
         return;
       }
@@ -727,8 +726,8 @@ const hoyFecha = () => {
 
     return (
       <>
-        <div className="pn-dialogo-fondo" onClick={onClose} />
-        <div className="pn-modal pn-modal--formulario pn-modal--alto-fijo pn-modal--ancho pn-venta" role="dialog" aria-modal="true" aria-labelledby="titulo-venta-local">
+        <div className="pn-dialogo-fondo" />
+        <VentanaAccesible onCerrar={onClose} cerrarConEscape={false} etiquetadoPor="titulo-venta-local" className="pn-modal pn-modal--formulario pn-modal--alto-fijo pn-modal--ancho pn-venta">
           <div className="pn-modal__cab">
             <h2 id="titulo-venta-local" className="pn-modal__titulo">Registrar venta del local</h2>
             <p className="sr-only" role="status" aria-live="polite">{anuncio}</p>
@@ -739,11 +738,12 @@ const hoyFecha = () => {
               <div className="pn-campo space-y-4">
             <div className="min-w-0">
               <label htmlFor="buscar-cliente-venta" className="pn-etiqueta">
-                Cliente
+                Cliente<Asterisco />
               </label>
               <div className="relative">
                 <input
                   id="buscar-cliente-venta"
+                  aria-required="true"
                   ref={campoBusquedaRef}
                   value={busquedaCliente}
                   readOnly={clienteElegido || crearCliente}
@@ -775,7 +775,7 @@ const hoyFecha = () => {
                   </button>
                 )}
               </div>
-              {errorCliente && <p id="error-cliente-venta" role="alert" className="text-base mt-1 text-red-500 dark:text-red-400">Selecciona un cliente o créalo.</p>}
+              {errorCliente && <TextoError id="error-cliente-venta" role="alert" className="text-base mt-1">Selecciona un cliente o créalo.</TextoError>}
               {clienteElegido && (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <p role="status" style={{ color: "var(--verde-texto)", fontWeight: 600, fontSize: "1.125rem", margin: 0 }}>✓ Es {usuario}</p>
@@ -798,12 +798,13 @@ const hoyFecha = () => {
                   ) : estadoCargaClientes === "sin-permiso" && estadoAlternativo === "esperando" ? (
                     <p className="px-3 py-2 text-sm text-muted-foreground">Escribe más caracteres para buscar.</p>
                   ) : resultados.length > 0 ? (
-                    <div id="resultados-clientes-venta" role="listbox">
+                    <div id="resultados-clientes-venta" role="listbox" className="pn-desplegable pn-desplegable--doble">
                       {resultados.map((cliente, indice) => (
                         <button key={String(cliente.documento)} type="button" role="option"
                           aria-selected={indice === indiceNombreActivo}
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => elegirClientePorNombre(cliente)}
+                          title={`${cliente.nombre} · ${cliente.tipoDocumento} ${cliente.documento}`}
                           className={`w-full min-w-0 px-3 py-2 text-left text-sm hover:bg-muted ${indice === indiceNombreActivo ? "bg-muted" : ""}`}>
                           <span className="block break-words text-foreground">{cliente.nombre}</span>
                           <span className="block break-words text-base text-muted-foreground">{cliente.tipoDocumento} {cliente.documento}{!cliente.estado && " · Inactivo"}</span>
@@ -834,8 +835,8 @@ const hoyFecha = () => {
             {crearCliente && (
               <div className="pn-venta__nuevo">
                 <div>
-                  <label htmlFor="tipo-documento-venta" className="pn-etiqueta">Tipo de documento </label>
-                  <select id="tipo-documento-venta" value={tipoDocumento} onChange={(e) => {
+                  <label htmlFor="tipo-documento-venta" className="pn-etiqueta">Tipo de documento<Asterisco /></label>
+                  <select id="tipo-documento-venta" aria-required="true" value={tipoDocumento} onChange={(e) => {
                     busquedaId.current += 1;
                     tipoActual.current = e.target.value;
                     setTipoDocumento(e.target.value);
@@ -844,29 +845,29 @@ const hoyFecha = () => {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="documento-cliente-venta" className="pn-etiqueta">Número de documento </label>
-                  <input id="documento-cliente-venta" value={documento}
+                  <label htmlFor="documento-cliente-venta" className="pn-etiqueta">Número de documento<Asterisco /></label>
+                  <input id="documento-cliente-venta" aria-required="true" value={documento}
                     onChange={(e) => { setDocumentoTocado(true); cambiarDocumento(filtrarDocumento(e.target.value, tipoDocumento)); }}
                     onBlur={() => setDocumentoTocado(true)}
                     inputMode="numeric" autoComplete="off"
                     className={`${iCls} ${documentoTocado && validarDocumento(documento, tipoDocumento) ? "border-red-400 bg-red-50/30" : ""}`}
                     aria-invalid={documentoTocado && !!validarDocumento(documento, tipoDocumento)}
                   />
-                  {documentoTocado && validarDocumento(documento, tipoDocumento) && <p className="text-base mt-1 text-red-500 dark:text-red-400">{validarDocumento(documento, tipoDocumento)}</p>}
+                  {documentoTocado && validarDocumento(documento, tipoDocumento) && <TextoError className="text-base mt-1">{validarDocumento(documento, tipoDocumento)}</TextoError>}
                   {estadoBusqueda === "no-encontrado" && <p className="text-base mt-1 text-muted-foreground">Documento no registrado — se creará un cliente nuevo</p>}
                   {estadoBusqueda === "pendiente" && <p className="text-base mt-1 text-muted-foreground">Esperando documento completo…</p>}
                   {estadoBusqueda === "buscando" && <p className="text-base mt-1 text-muted-foreground">Buscando cliente…</p>}
-                  {estadoBusqueda === "error" && <p role="alert" className="text-base mt-1 font-medium text-red-600">No se pudo verificar el documento. Revisa la conexión e inténtalo de nuevo.</p>}
+                  {estadoBusqueda === "error" && <TextoError role="alert" className="text-base mt-1">No se pudo verificar el documento. Revisa la conexión e inténtalo de nuevo.</TextoError>}
                 </div>
                 <div>
-                  <label htmlFor="nombre-cliente-venta" className="pn-etiqueta">Nombre del cliente </label>
-                  <input id="nombre-cliente-venta" value={usuario} autoComplete="off"
+                  <label htmlFor="nombre-cliente-venta" className="pn-etiqueta">Nombre del cliente<Asterisco /></label>
+                  <input id="nombre-cliente-venta" aria-required="true" value={usuario} autoComplete="off"
                     onChange={(e) => { usuarioActual.current = e.target.value; setUsuario(e.target.value); setNombreTocado(true); }}
                     onBlur={() => { const nombre = normalizarNombre(usuario); usuarioActual.current = nombre; setUsuario(nombre); setNombreTocado(true); }}
                     className={`${iCls} ${nombreTocado && !usuario.trim() ? "border-red-400 bg-red-50/30" : ""}`}
                     aria-invalid={nombreTocado && !usuario.trim()}
                   />
-                  {nombreTocado && !usuario.trim() && <p className="text-base mt-1 text-red-500 dark:text-red-400">El nombre del cliente es obligatorio</p>}
+                  {nombreTocado && !usuario.trim() && <TextoError className="text-base mt-1">El nombre del cliente es obligatorio</TextoError>}
                 </div>
               </div>
             )}
@@ -1035,7 +1036,7 @@ const hoyFecha = () => {
             <div className="pn-venta__col">
             <section className="pn-seccion pn-venta__lleva">
               <div className="flex items-center justify-between gap-2">
-                <h2>2 · Lo que lleva</h2>
+                <h2>2 · Lo que lleva<Asterisco /></h2>
                 {selProductos.length > 0 && (
                   <span className="text-base text-primary font-semibold">
                     {selProductos.length} seleccionados
@@ -1214,7 +1215,7 @@ const hoyFecha = () => {
             {/* Método de pago — incluye Efectivo, exclusivo del administrador */}
             <div>
               <label className="pn-etiqueta">
-                 Método de pago
+                 Método de pago<Asterisco />
               </label>
               <OpcionesBotones
                 etiqueta="Método de pago"
@@ -1252,13 +1253,16 @@ const hoyFecha = () => {
             </div>
             </div>
           </div>
-        </div>
+        </VentanaAccesible>
       </>
     );
   }
 // ─────────────────────────── VENTAS SCREEN ───────────────────────────
 
 export function VentasScreen({
+  cargando = false,
+  errorCarga,
+  onReintentar,
   pedidos,
   setPedidos,
   productos,
@@ -1270,6 +1274,9 @@ export function VentasScreen({
   canEdit = true,
   canExportExcel = true,
 }: {
+  cargando?: boolean;
+  errorCarga?: string | null;
+  onReintentar?: () => void;
   pedidos: Venta[];
   setPedidos: React.Dispatch<React.SetStateAction<Venta[]>>;
   productos: ProductoMenu[];
@@ -1826,7 +1833,7 @@ export function VentasScreen({
     "Por entregar": "azul",
     Completado: "verde",
     Devolucion: "morado",
-    Anulado: "gris",
+    Anulado: "rojo",
   };
   const fraseEstado = (p: Venta): string => {
     switch (p.estado) {
@@ -1847,14 +1854,16 @@ export function VentasScreen({
     }
   };
   const esperandoGloria = (p: Venta) => p.estado === "Por verificar" || p.estado === "En espera";
+  /** Paso principal del flujo de la fila. «Imprimir factura» va aparte, tras «Ver». */
   const botonPrincipalVenta = (p: Venta) => {
-    if (esperandoGloria(p)) return <BotonAccion variante="principal" onClick={() => abrirDetalle(p)}>Revisar el pago</BotonAccion>;
+    if (esperandoGloria(p)) return <BotonIcono accion="revisar" texto="revisarPago" onClick={() => abrirDetalle(p)} />;
     if (canEdit && p.estado === "Por entregar") {
       return p.ventaLocal && p.finVentaLocalMs != null && (p.estadoOrden === "En proceso" || !p.estadoOrden) ? (
-        <BotonAccion variante="bien" disabled={marcandoLista} onClick={() => setVentaLista(p)}>Marcar como listo</BotonAccion>
+        <BotonIcono accion="listo" texto="marcarListo" deshabilitado={marcandoLista} onClick={() => setVentaLista(p)} />
       ) : (
-        <BotonAccion
-          variante="principal"
+        <BotonIcono
+          accion="entregar"
+          texto={p.estadoOrden === "Completada" ? "entregarYa" : "yaRecogio"}
           onClick={() => {
             if (p.estadoOrden && p.estadoOrden !== "Completada") {
               toast.error("La cocina aún no termina este pedido");
@@ -1862,14 +1871,11 @@ export function VentasScreen({
             }
             setVentaAdelantar(p);
           }}
-        >
-          {p.estadoOrden === "Completada" ? "Entregar ya" : "Ya lo recogió"}
-        </BotonAccion>
+        />
       );
     }
-    if (p.estado === "Completado") return <BotonAccion variante="principal" onClick={() => setFacturaVenta(p)}>Imprimir factura</BotonAccion>;
-    if (p.estado === "Devolucion") return <BotonAccion variante="principal" onClick={() => onGestionarDevolucion(p.id)}>Ir a la devolución</BotonAccion>;
-    if (p.estado === "Anulado") return <BotonAccion variante="principal" onClick={() => abrirDetalle(p)}>Ver por qué</BotonAccion>;
+    if (p.estado === "Devolucion") return <BotonIcono accion="resolver" texto="irDevolucion" onClick={() => onGestionarDevolucion(p.id)} />;
+    if (p.estado === "Anulado") return <BotonIcono accion="motivo" onClick={() => abrirDetalle(p)} />;
     return null;
   };
   const conteoEstado = (e: string) => pedidos.filter((p) => p.estado === e).length;
@@ -1932,7 +1938,7 @@ export function VentasScreen({
         </div>
       )}
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", estadoFiltro !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setEstadoFiltro(""); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un pedido"
           value={search}
@@ -1952,14 +1958,27 @@ export function VentasScreen({
             { valor: "Anulado", etiqueta: "Anulados" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
-      {filtered.length === 0 ? (
-        <VacioEstado icono={IconoCarro} titulo="No encontramos ningún pedido">
-          Revisa cómo lo escribiste o cambia el filtro.
-        </VacioEstado>
+      {cargando && pedidos.length === 0 ? (
+        <EsqueletoTarjetas texto="Cargando los pedidos…" />
+      ) : errorCarga && pedidos.length === 0 ? (
+        <AvisoBanner
+          titulo="No pudimos cargar los pedidos"
+          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+        >
+          {errorCarga}
+        </AvisoBanner>
+      ) : filtered.length === 0 ? (
+        pedidos.length === 0 ? (
+          <VacioEstado icono={IconoCarro} titulo="Todavía no hay pedidos" accion={_canCreate && <BotonAccion variante="principal" icono={IconoMas} onClick={() => setShowCreate(true)}>Registrar venta del local</BotonAccion>}>
+            Los pedidos de la página y del local aparecerán aquí.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={IconoCarro} busqueda={search} sinTexto="No hay pedidos con ese estado" onLimpiar={() => { setSearch(""); setEstadoFiltro(""); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--ventas">
           {paged.map((p) => (
             <TarjetaFila
               key={p.id}
@@ -1971,11 +1990,11 @@ export function VentasScreen({
                 </span>
               }
               nombre={p.usuario}
-              detalle={ventaTexto(p)}
+              detalle={<TextoRecortado texto={ventaTexto(p)} />}
               datos={[
                 { etiqueta: "Recoge", valor: p.horaRecogida ? formatearHora(p.horaRecogida) : "—" },
                 { etiqueta: "Pago", valor: p.metodoPago ? `Pagó con ${p.metodoPago}` : "—" },
-                { etiqueta: "Total", valor: <span style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(p.total)}</span> },
+                { etiqueta: "Total", valor: <span className="pn-cifra" style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(p.total)}</span> },
               ]}
               estado={
                 <div className="grid gap-1 justify-items-start" style={{ maxWidth: "16.25rem" }}>
@@ -1984,17 +2003,33 @@ export function VentasScreen({
                 </div>
               }
               acciones={
-                <>
+                <div className="pn-acciones-icono">
                   {botonPrincipalVenta(p)}
-                  <BotonAccion variante="normal" onClick={() => abrirDetalle(p)}>Ver pedido</BotonAccion>
-                </>
+                  <BotonIcono accion="ver" texto="verPedido" onClick={() => abrirDetalle(p)} />
+                  {!["Por verificar", "En espera", "Anulado", "Devolucion"].includes(p.estado) && (
+                    <BotonIcono accion="imprimir" texto="imprimirFactura" onClick={() => setFacturaVenta(p)} />
+                  )}
+                  {canEdit && p.estado === "Completado" && (
+                    <BotonIcono accion="devolver" texto="clienteDevolvio" onClick={() => setVentaDevolver(p)} />
+                  )}
+                  {canEdit && ESTADOS_ANULABLES.includes(p.estado) && (
+                    <BotonIcono
+                      accion="anular"
+                      texto={puedeAnular(p) ? "anularQuedan" : "anular"}
+                      valores={{ min: Math.ceil(segundosAnulacion(p) / 60) }}
+                      deshabilitado={!puedeAnular(p)}
+                      motivo="Solo se puede anular en los primeros 10 minutos"
+                      onClick={() => { if (puedeAnular(p)) abrirAnular(p); }}
+                    />
+                  )}
+                </div>
               }
             />
           ))}
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="ventas" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
 
       <section className="pn-seccion" style={{ marginTop: "1.75rem" }}>
         <h2>Qué significa cada estado</h2>
@@ -2018,42 +2053,24 @@ export function VentasScreen({
             transition={{ duration: 0.18 }}
             className="fixed inset-0 z-40 bg-background overflow-y-auto"
           >
+            {/* Sin `onCerrar`: Escape no cierra, para no perder lo escrito. */}
+            <VentanaAccesible>
             <div className="max-w-4xl mx-auto px-6 py-6">
               {/* Volver + estado */}
               <div className="flex flex-wrap items-center gap-3 mb-4">
-                <BotonAccion icono={IconoVolver} onClick={cerrarDetalle}>Volver a ventas</BotonAccion>
+                <BotonAccion data-foco-inicial icono={IconoVolver} onClick={cerrarDetalle}>Volver a la lista</BotonAccion>
                 <EstadoPill tono={TONO_VENTA[detailItem.estado]}>{etiquetaEstadoVenta(detailItem)}</EstadoPill>
               </div>
               {detailItem.ventaLocal && detailItem.estado === "Por entregar" && detailItem.finVentaLocalMs != null && (
                 <p className="mb-2 tabular-nums" style={{ fontSize: "1.125rem" }}>⏱ {tiempoRestante(detailItem.finVentaLocalMs, ahora)}</p>
               )}
 
-              <h1 className="mb-1" style={{ font: "700 2.125rem/1.15 var(--font-titulo)" }}>
+              <h1 className="mb-1" style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)" }}>
                 Pedido #{detailItem.id} · {detailItem.usuario}
               </h1>
               <p className="pn-seccion__ayuda" style={{ marginBottom: "1rem" }}>
                 {detailItem.ventaLocal ? "Venta del local" : "Pedido de la página"} · {detailItem.fecha}
               </p>
-
-              {/* Lo que se puede hacer con el pedido (anular y devolución viven aquí) */}
-              <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start", marginBottom: "1.25rem" }}>
-                {!["Por verificar", "En espera", "Anulado", "Devolucion"].includes(detailItem.estado) && (
-                  <BotonAccion variante="normal" onClick={() => setFacturaVenta(detailItem)}>Imprimir factura</BotonAccion>
-                )}
-                {canEdit && detailItem.estado === "Completado" && (
-                  <BotonAccion variante="normal" onClick={() => setVentaDevolver(detailItem)}>El cliente devolvió algo</BotonAccion>
-                )}
-                {canEdit && ESTADOS_ANULABLES.includes(detailItem.estado) && (
-                  <BotonAccion
-                    variante="peligro"
-                    disabled={!puedeAnular(detailItem)}
-                    title={puedeAnular(detailItem) ? undefined : "Solo se puede anular en los primeros 10 minutos"}
-                    onClick={() => { if (puedeAnular(detailItem)) abrirAnular(detailItem); }}
-                  >
-                    {puedeAnular(detailItem) ? `Anular (te quedan ${Math.ceil(segundosAnulacion(detailItem) / 60)} min)` : "Anular"}
-                  </BotonAccion>
-                )}
-              </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* COL 1 — Lo que pidió + cómo fue el pedido */}
@@ -2074,7 +2091,7 @@ export function VentasScreen({
                             </div>
                           ))}
                         </div>
-                        <p style={{ font: "700 1.625rem var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
+                        <p style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
                           Total: {fmtCOP(detailItem.detalle.reduce((s, d) => s + d.precio * d.cantidad, 0))}
                         </p>
                       </>
@@ -2274,8 +2291,9 @@ export function VentasScreen({
                                 </p>
                                 {canEdit && pago.monto_confirmado == null && pago.estado !== "Rechazado" && (
                                   <div className="pn-campo">
-                                    <label className="pn-etiqueta">¿Cuánto llegó en este comprobante?</label>
+                                    <label className="pn-etiqueta">¿Cuánto llegó en este comprobante?<Asterisco /></label>
                                     <input
+                                      aria-required="true"
                                       type="text"
                                       inputMode="numeric"
                                       value={valor}
@@ -2349,6 +2367,7 @@ export function VentasScreen({
                 </div>
               </div>
             </div>
+            </VentanaAccesible>
           </motion.div>
         )}
       </AnimatePresence>
@@ -2423,7 +2442,7 @@ export function VentasScreen({
               {esRechazo && (
                 <div className="mb-5 space-y-3">
                   <p className="text-base font-bold uppercase tracking-wide text-muted-foreground">
-                    ¿Por qué se rechaza?
+                    ¿Por qué se rechaza?<Asterisco />
                   </p>
                   <div className="space-y-1.5">
                     {MOTIVOS_RECHAZO.map((m) => (
@@ -2438,6 +2457,7 @@ export function VentasScreen({
                         <input
                           type="radio"
                           name="motivo-rechazo-verificacion"
+                            required
                           value={m.value}
                           checked={motivoSel === m.value}
                           onChange={() => setMotivoSel(m.value)}
@@ -2455,10 +2475,11 @@ export function VentasScreen({
                         htmlFor="motivo-rechazo-otro"
                         className="block text-base font-semibold text-muted-foreground mb-1"
                       >
-                        Describe el motivo
+                        Describe el motivo<Asterisco />
                       </label>
                       <textarea
                         id="motivo-rechazo-otro"
+                        aria-required="true"
                         value={motivoOtroTexto}
                         onChange={(e) => setMotivoOtroTexto(e.target.value.slice(0, MOTIVO_OTRO_MAX))}
                         maxLength={MOTIVO_OTRO_MAX}
@@ -2467,9 +2488,7 @@ export function VentasScreen({
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-400"
                       />
                       <div className="flex justify-between gap-3 mt-1">
-                        <p className="text-base text-red-600">
-                          {motivoOtroTexto.trim() === "" ? "El texto es obligatorio." : ""}
-                        </p>
+                        {motivoOtroTexto.trim() === "" ? <TextoError className="text-base">El texto es obligatorio.</TextoError> : <span />}
                         <p className="text-base text-muted-foreground shrink-0" style={{ fontFamily: MONO }}>
                           {motivoOtroTexto.length}/{MOTIVO_OTRO_MAX}
                         </p>
@@ -2516,7 +2535,7 @@ export function VentasScreen({
           const porcentaje = porcentajeReembolsoAnulacion(anularMotivoSel);
           const total = ventaAnular.total;
           return (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <VentanaAccesible onCerrar={cerrarAnular} className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
               <motion.div
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -2530,7 +2549,7 @@ export function VentasScreen({
                       <Ban className="w-5 h-5 text-red-600 dark:text-red-400" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>¿Anular el pedido #{ventaAnular.id}?</p>
+                      <p data-titulo className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>¿Anular el pedido #{ventaAnular.id}?</p>
                       <p className="text-base text-muted-foreground truncate">
                         Pedido #{ventaAnular.id} · {ventaAnular.usuario}
                       </p>
@@ -2550,7 +2569,7 @@ export function VentasScreen({
                   {/* Motivo obligatorio: la misma lista que valida el backend. */}
                   <div>
                     <p className="text-base font-bold uppercase tracking-wide text-muted-foreground mb-1.5">
-                      ¿Por qué se anula?
+                      ¿Por qué se anula?<Asterisco />
                     </p>
                     <div className="space-y-1.5">
                       {MOTIVOS_ANULACION.map((m) => (
@@ -2565,6 +2584,7 @@ export function VentasScreen({
                           <input
                             type="radio"
                             name="motivo-anulacion"
+                            required
                             value={m.value}
                             checked={anularMotivoSel === m.value}
                             onChange={() => setAnularMotivoSel(m.value)}
@@ -2582,10 +2602,11 @@ export function VentasScreen({
                           htmlFor="motivo-anulacion-otro"
                           className="block text-base font-semibold text-muted-foreground mb-1"
                         >
-                          Describe el motivo
+                          Describe el motivo<Asterisco />
                         </label>
                         <textarea
                           id="motivo-anulacion-otro"
+                          aria-required="true"
                           value={anularOtroTexto}
                           onChange={(e) => setAnularOtroTexto(e.target.value.slice(0, MOTIVO_OTRO_MAX))}
                           maxLength={MOTIVO_OTRO_MAX}
@@ -2594,9 +2615,7 @@ export function VentasScreen({
                           className="w-full rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground focus:outline-none focus:border-red-400"
                         />
                         <div className="flex justify-between gap-3 mt-1">
-                          <p className="text-base text-red-600">
-                            {anularOtroTexto.trim() === "" ? "El texto es obligatorio." : ""}
-                          </p>
+                          {anularOtroTexto.trim() === "" ? <TextoError className="text-base">El texto es obligatorio.</TextoError> : <span />}
                           <p className="text-base text-muted-foreground shrink-0" style={{ fontFamily: MONO }}>
                             {anularOtroTexto.length}/{MOTIVO_OTRO_MAX}
                           </p>
@@ -2654,7 +2673,7 @@ export function VentasScreen({
                 <div className="flex gap-2 px-5 pb-5">
                   <button
                     onClick={cerrarAnular}
-                    className="flex-1 py-2.5 max-md:min-h-11 rounded-2xl min-h-[2.875rem] border-2 border-black text-base font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
+                    className="flex-1 py-2.5 max-md:min-h-11 rounded-2xl min-h-[2.875rem] border-2 border-[#BFB3A6] text-base font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
                   >
                     No, dejarlo como está
                   </button>
@@ -2671,7 +2690,7 @@ export function VentasScreen({
                   </button>
                 </div>
               </motion.div>
-            </div>
+            </VentanaAccesible>
           );
         })()}
       </AnimatePresence>
@@ -2679,7 +2698,7 @@ export function VentasScreen({
       {/* ── Elegir cómo emitir la factura ── */}
       <AnimatePresence>
         {facturaVenta && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <VentanaAccesible onCerrar={() => setFacturaVenta(null)} className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -2693,13 +2712,13 @@ export function VentasScreen({
                     <Printer className="w-5 h-5 text-violet-600 dark:text-violet-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-foreground">Imprimir factura</p>
+                    <p data-titulo className="text-sm font-bold text-foreground">Imprimir factura</p>
                     <p className="text-xs text-muted-foreground truncate">
                       Pedido #{facturaVenta.id} · {facturaVenta.usuario}
                     </p>
                   </div>
                 </div>
-                <button
+                <button aria-label="Cerrar"
                   onClick={() => setFacturaVenta(null)}
                   className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"
                 >
@@ -2756,16 +2775,20 @@ export function VentasScreen({
                 </p>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
       {/* Visor ampliado del comprobante (clic en la miniatura del detalle). */}
-      <VisorImagen
-        src={visorSrc}
-        alt="Comprobante de pago"
-        onClose={() => setVisorSrc(null)}
-      />
+      {visorSrc && (
+        <VentanaAccesible rol="presentation" onCerrar={() => setVisorSrc(null)}>
+          <VisorImagen
+            src={visorSrc}
+            alt="Comprobante de pago"
+            onClose={() => setVisorSrc(null)}
+          />
+        </VentanaAccesible>
+      )}
     </div>
   );
 }

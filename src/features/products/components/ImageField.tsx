@@ -146,7 +146,7 @@ export function CampoImagenes({
         <>
           {/* Fila 1: alta desde el equipo, a ancho completo. */}
           <label
-            className={`flex w-full items-center justify-center gap-1.5 mt-2 px-4 min-h-[2.875rem] bg-white border-2 border-black rounded-2xl text-base font-semibold text-foreground hover:bg-border cursor-pointer transition-colors ${
+            className={`flex w-full items-center justify-center gap-1.5 mt-2 px-4 min-h-[2.875rem] bg-white border-2 border-[#BFB3A6] rounded-2xl text-base font-semibold text-foreground hover:bg-border cursor-pointer transition-colors ${
               completa || subiendo ? "opacity-50 pointer-events-none" : ""
             }`}
           >

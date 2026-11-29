@@ -1,17 +1,16 @@
-import { ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
+import { TextoRecortado } from "@/shared/components/panel/RowCard";
 import { ChefHat, Download } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { useState, useMemo, useEffect, useCallback, type Dispatch, type SetStateAction } from "react";
 import { tiempoRestante, useRefrescarAlVencer } from "@/shared/hooks/useRefreshOnExpire";
 import { motion, AnimatePresence } from "motion/react";
@@ -64,7 +63,7 @@ import {
   type ParametrosCostos,
 } from "@/shared/utils/costs";
 import { useProductionOrders } from "@/features/production-orders/hooks/useProductionOrders";
-import { type TipoOrden, type EstadoOrden, PER_PAGE, type OrdenProduccion, type LineaOrden, type InsumoRequerido } from "@/features/production-orders/utils/production-orders";
+import { type TipoOrden, type EstadoOrden, type OrdenProduccion, type LineaOrden, type InsumoRequerido } from "@/features/production-orders/utils/production-orders";
 import { EstimacionPedido, EditarTiempoPedido } from "@/features/production-orders/components/OrderTime";
 import { AvisoFaltantes } from "@/features/production-orders/components/ShortageNotice";
 import { TablaInsumosRequeridos } from "@/features/production-orders/components/RequiredSuppliesTable";
@@ -72,6 +71,8 @@ import { LineaPreparacion } from "@/features/production-orders/components/Prepar
 import { CamposPedido } from "@/features/production-orders/components/OrderFields";
 import { HORNEADO_MIN, esDecimal, fmtMinutos, normalizarNombre, normalizar, esPizzaProducto, fichaVigente, snapshotDeFicha, type Faltante, type OrdenForm, requeridosDeLinea, resumenNecesita } from "@/features/production-orders/utils/production-orders";
 import { hoyLocal, siguienteOrdenId } from "@/features/production-orders/utils/production-orders";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, LeyendaObligatorio, TextoError } from "@/shared/components/panel/FormField";
 
 const SERIF = "var(--font-titulo)";
 
@@ -1130,24 +1131,27 @@ export function OrdenProduccionScreen({
   };
 
   // ── Modales ────────────────────────────────────────────────────────
-  const Modal = ({ title, onClose, onConfirm, label, deshabilitado, children }: {
+  const Modal = ({ title, onClose, onConfirm, label, deshabilitado, obligatorios, children }: {
     title: string; onClose: () => void; onConfirm: () => void; label: string;
     ancho?: string;
     /** C6: bloquea el botón de confirmar (preparaciones con cantidad < 1). */
     deshabilitado?: boolean;
     crear?: boolean;
+    /** Hay campos con asterisco: se muestra la leyenda en el pie. */
+    obligatorios?: boolean;
     children: React.ReactNode;
   }) => (
     <>
-      <div className="pn-dialogo-fondo" onClick={onClose} />
-      <div className="pn-modal pn-modal--medio" role="dialog" aria-modal="true" aria-label={title} style={{ width: "min(96vw, 56.25rem)" }}>
+      <div className="pn-dialogo-fondo" />
+      <VentanaAccesible onCerrar={onClose} cerrarConEscape={false} className="pn-modal pn-modal--medio" style={{ width: "min(96vw, 56.25rem)" }}>
         <div className="pn-modal__cab"><h2 className="pn-modal__titulo">{title}</h2></div>
         <div className="pn-campo">{children}</div>
-        <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
+        <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
           <BotonAccion variante="normal" onClick={onClose}>Cancelar</BotonAccion>
           <BotonAccion variante="principal" onClick={onConfirm} disabled={deshabilitado}>{label}</BotonAccion>
+          {obligatorios && <LeyendaObligatorio />}
         </div>
-      </div>
+      </VentanaAccesible>
     </>
   );
 
@@ -1218,15 +1222,16 @@ export function OrdenProduccionScreen({
   const terminadasHoy = filtradas.filter((o) => o.estadoOrden === "completada" && esHoy(ultimoCambio(o)));
   const idsAgrupadas = new Set([...enCocina, ...porEmpezar, ...terminadasHoy].map((o) => o.id));
   const otras = filtradas.filter((o) => !idsAgrupadas.has(o.id));
-  const totalPagesOtras = Math.ceil(otras.length / PER_PAGE);
-  const pagedOtras = otras.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const PER_PAGE = usePorPagina("produccion");
+  const paginaOtras = usePaginaValida(page, setPage, otras.length, PER_PAGE);
+  const pagedOtras = otras.slice((paginaOtras - 1) * PER_PAGE, paginaOtras * PER_PAGE);
   const ESTADO_GLORIA: Record<EstadoOrden, string> = {
     pendiente: "Por empezar",
     "en-proceso": "En la cocina",
     completada: "Terminada",
     cancelada: "Cancelada",
   };
-  const TONO_ESTADO: Record<EstadoOrden, TonoPill> = { pendiente: "ambar", "en-proceso": "azul", completada: "verde", cancelada: "gris" };
+  const TONO_ESTADO: Record<EstadoOrden, TonoPill> = { pendiente: "ambar", "en-proceso": "azul", completada: "verde", cancelada: "rojo" };
 
   const faltantesDe = (o: OrdenProduccion) =>
     o.tipo === "preparacion" && o.estadoOrden === "pendiente" ? faltantesPara(o.insumosRequeridos, 1, insumos) : [];
@@ -1262,56 +1267,43 @@ export function OrdenProduccionScreen({
             <EstadoPill tono={esPedido ? "azul" : "ambar"}>{esPedido ? "Pedido de cliente" : "Para tener listo"}</EstadoPill>
           </span>
         }
-        nombre={productosTxt}
+        nombre={<TextoRecortado texto={productosTxt} />}
         detalle={paraQuien}
         datos={[{ etiqueta: "Tiempo", valor: <span style={{ color: o.estadoOrden === "en-proceso" ? "var(--azul-texto)" : o.estadoOrden === "completada" ? "var(--verde-texto)" : undefined }}>{tiempo}</span> }]}
         estado={
           <div className="flex flex-wrap items-center gap-2">
             <EstadoPill tono={TONO_ESTADO[o.estadoOrden]}>{ESTADO_GLORIA[o.estadoOrden]}</EstadoPill>
-            {falt.length > 0 && <EstadoPill tono="ambar">Faltan insumos</EstadoPill>}
+            {falt.length > 0 && <EstadoPill tono="rojo">Faltan insumos</EstadoPill>}
             <EstimacionPedido orden={o} />
           </div>
         }
         acciones={
-          <>
+          <div className="pn-acciones-icono">
             {o.estadoOrden === "pendiente" && (
-              <BotonAccion
-                variante="principal"
-                disabled={iniciandoId !== null}
+              <BotonIcono
+                accion="empezar"
+                deshabilitado={iniciandoId !== null}
                 onClick={() => (falt.length > 0 ? setBloqueoEmpezar({ orden: o, faltantes: falt }) : setEmpezarItem(o))}
-              >
-                Empezar a preparar
-              </BotonAccion>
+              />
             )}
             {o.estadoOrden === "en-proceso" && o.tipo !== "pedido" && (
-              <BotonAccion variante="bien" onClick={() => abrirCompletar(o.id)}>Ya está listo</BotonAccion>
+              <BotonIcono accion="listo" onClick={() => abrirCompletar(o.id)} />
             )}
             {canEdit && o.estadoOrden === "en-proceso" && esPedido && (
-              <BotonAccion variante="bien" disabled={marcandoLista} onClick={() => setOrdenLista(o)}>Ya está listo</BotonAccion>
+              <BotonIcono accion="listo" deshabilitado={marcandoLista} onClick={() => setOrdenLista(o)} />
             )}
             {o.estadoOrden === "completada" && (
-              <BotonAccion variante="principal" onClick={() => setDetailItem(o)}>Ver qué se usó</BotonAccion>
+              <BotonIcono accion="insumos" onClick={() => setDetailItem(o)} />
             )}
-            <BotonAccion variante="normal" onClick={() => setDetailItem(o)}>Ver la orden</BotonAccion>
+            <BotonIcono accion="ver" texto="verOrden" onClick={() => setDetailItem(o)} />
             {/* Acciones secundarias, con las mismas condiciones de siempre. */}
             {(o.estadoOrden === "pendiente" || o.estadoOrden === "en-proceso") && (
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger type="button" className="pn-boton pn-boton--normal">
-                  Más acciones <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-48">
-                  <DropdownMenuItem className="py-2.5 text-base cursor-pointer text-red-700" onSelect={() => openDarBaja(o)}>
-                    Dar de baja
-                  </DropdownMenuItem>
-                  {canDelete && o.estadoOrden === "pendiente" && o.tipo !== "pedido" && (
-                    <DropdownMenuItem className="py-2.5 text-base cursor-pointer text-red-700" onSelect={() => setDeleteId(o.id)}>
-                      Borrar
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <BotonIcono accion="baja" onClick={() => openDarBaja(o)} />
             )}
-          </>
+            {(o.estadoOrden === "pendiente" || o.estadoOrden === "en-proceso") && canDelete && o.estadoOrden === "pendiente" && o.tipo !== "pedido" && (
+              <BotonIcono accion="borrar" onClick={() => setDeleteId(o.id)} />
+            )}
+          </div>
         }
       />
     );
@@ -1325,11 +1317,27 @@ export function OrdenProduccionScreen({
       </section>
     );
 
+  const hayFiltro = search.trim() !== "" || filtroTipo !== "todos" || filtroEstado !== "todos";
+  const limpiarFiltros = () => { setSearch(""); setFiltroTipo("todos"); setFiltroEstado("todos"); setPage(1); };
+  const abrirNueva = async () => {
+    try {
+      const recargaExitosa = await recargarProduccion?.();
+      if (recargaExitosa === false) {
+        toast.warning("No se pudieron actualizar los productos y fichas. Se abrirá el formulario con los datos actuales.");
+      }
+    } catch {
+      toast.warning("No se pudieron actualizar los productos y fichas. Se abrirá el formulario con los datos actuales.");
+    } finally {
+      setForm(emptyForm());
+      setShowCreate(true);
+    }
+  };
+
   return (
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Orden de Producción"
-        descripcion="Lo que la cocina tiene que preparar: los pedidos de los clientes y lo que se hace para tener listo"
+        descripcion="Pedidos de clientes y lo que se prepara para tener listo"
         acciones={
           <>
             <BotonAccion icono={Calculator} onClick={() => setMostrarParametrosCostos(true)}>Costos de preparación</BotonAccion>
@@ -1338,19 +1346,7 @@ export function OrdenProduccionScreen({
               <BotonAccion
                 variante="principal"
                 icono={Plus}
-                onClick={async () => {
-                  try {
-                    const recargaExitosa = await recargarProduccion?.();
-                    if (recargaExitosa === false) {
-                      toast.warning("No se pudieron actualizar los productos y fichas. Se abrirá el formulario con los datos actuales.");
-                    }
-                  } catch {
-                    toast.warning("No se pudieron actualizar los productos y fichas. Se abrirá el formulario con los datos actuales.");
-                  } finally {
-                    setForm(emptyForm());
-                    setShowCreate(true);
-                  }
-                }}
+                onClick={abrirNueva}
               >
                 Mandar a preparar
               </BotonAccion>
@@ -1371,7 +1367,7 @@ export function OrdenProduccionScreen({
         />
       )}
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", filtroTipo !== "todos", filtroEstado !== "todos"].filter(Boolean).length} onLimpiar={() => { limpiarFiltros(); }}>
         <BuscadorGrande
           etiqueta="Buscar una orden"
           value={search}
@@ -1397,10 +1393,10 @@ export function OrdenProduccionScreen({
             />
           </>
         )}
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las órdenes…</p>
+        <EsqueletoTarjetas texto="Cargando las órdenes…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar las órdenes"
@@ -1410,10 +1406,22 @@ export function OrdenProduccionScreen({
         </AvisoBanner>
       ) : (
         <>
-          {enCocina.length + porEmpezar.length + terminadasHoy.length === 0 && !verOtras && (
-            <VacioEstado icono={ChefHat} titulo="La cocina está tranquila">
-              No hay nada en la cocina ni por empezar. Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
-            </VacioEstado>
+          {enCocina.length + porEmpezar.length + terminadasHoy.length === 0 && (!verOtras || (hayFiltro && filtradas.length === 0)) && (
+            ordenes.length === 0 ? (
+              <VacioEstado icono={ChefHat} titulo="Todavía no hay órdenes de producción" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirNueva}>Mandar a preparar</BotonAccion>}>
+                Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
+              </VacioEstado>
+            ) : hayFiltro && filtradas.length === 0 ? (
+              <SinResultados icono={ChefHat} busqueda={search} sinTexto="No hay órdenes con ese filtro" onLimpiar={limpiarFiltros} />
+            ) : hayFiltro ? (
+              <VacioEstado icono={ChefHat} titulo="Nada de hoy coincide con lo que buscas" accion={<BotonAccion onClick={limpiarFiltros}>Limpiar búsqueda y filtros</BotonAccion>}>
+                Lo que coincide está en «Ver días anteriores y canceladas».
+              </VacioEstado>
+            ) : (
+              <VacioEstado icono={ChefHat} titulo="La cocina está tranquila">
+                No hay nada en la cocina ni por empezar. Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
+              </VacioEstado>
+            )
           )}
           {grupo("En la cocina ahora", enCocina)}
           {grupo("Por empezar", porEmpezar)}
@@ -1421,18 +1429,22 @@ export function OrdenProduccionScreen({
 
           <div style={{ margin: "0.5rem 0 1.25rem" }}>
             <BotonAccion variante="normal" onClick={() => { setVerOtras((v) => !v); setPage(1); }}>
-              {verOtras ? "Esconder las órdenes de días anteriores" : "Ver órdenes de días anteriores y canceladas"}
+              {verOtras ? "Ocultar días anteriores" : "Ver días anteriores y canceladas"}
             </BotonAccion>
           </div>
           {verOtras && (
             <section>
               <h2 className="pn-h2" style={{ marginBottom: "0.75rem" }}>Días anteriores y canceladas</h2>
               {otras.length === 0 ? (
-                <p className="pn-nota">No hay más órdenes con estos filtros.</p>
+                hayFiltro && filtradas.length === 0 ? null : (
+                  <VacioEstado compacto icono={ChefHat} titulo="No hay órdenes de días anteriores">
+                    Aquí quedan las terminadas antes de hoy y las canceladas.
+                  </VacioEstado>
+                )
               ) : (
                 <div className="pn-lista pn-ordenes">{pagedOtras.map(tarjetaOrden)}</div>
               )}
-              <PaginadorGrande pagina={page} total={otras.length} porPagina={PER_PAGE} onCambiar={setPage} />
+              <PaginadorGrande clave="produccion" pagina={paginaOtras} total={otras.length} porPagina={PER_PAGE} onCambiar={setPage} />
             </section>
           )}
         </>
@@ -1478,6 +1490,7 @@ export function OrdenProduccionScreen({
         titulo={`¿Borrar la orden OP-${numeroOP(deleteId ?? "")}?`}
         queVaAPasar={["No se ha empezado", "No se puede deshacer"]}
         textoAccion="Sí, borrar la orden"
+        tono="rojo"
         onConfirmar={() => { if (deleteId) void handleDelete(deleteId); }}
       />
 
@@ -1490,6 +1503,7 @@ export function OrdenProduccionScreen({
           label: "Mandar a la cocina",
           ancho: "max-w-[50rem]",
           crear: true,
+          obligatorios: true,
           // C6: Crear bloqueado mientras alguna línea no tenga producto o su
           // cantidad sea menor a 1; Bloque 4: también mientras falten insumos
           // para la preparación (igual que al crear producto insumo en Insumos).
@@ -1499,7 +1513,7 @@ export function OrdenProduccionScreen({
             <div className="space-y-6">
               {/* Solo se crean Preparaciones en lote: los pedidos los crea el
                   backend al aceptar una venta. */}
-              <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>1 · ¿Qué hay que preparar?</h3>
+              <h3 className="pn-h2">1 · ¿Qué hay que preparar?</h3>
               <div className="space-y-4">
                 {form.lineas.map((l, idx) => (
                   <LineaPreparacion
@@ -1522,7 +1536,7 @@ export function OrdenProduccionScreen({
 
               {/* Bloque 4: mientras falten insumos el botón Crear viene
                   deshabilitado y aquí se ven el mensaje y la lista. */}
-              <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>2 · ¿Alcanza lo de la bodega?</h3>
+              <h3 className="pn-h2">2 · ¿Alcanza lo de la bodega?</h3>
               {faltantesForm.length === 0 && (
                 <p className="flex items-center gap-3 text-lg" style={{ margin: 0 }}>
                   <EstadoPill tono="verde">✓ Alcanza</EstadoPill>
@@ -1537,9 +1551,9 @@ export function OrdenProduccionScreen({
                 onPreparar={(f) => prepararFaltante(f, true)}
               />
 
-              <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>3 · Detalles</h3>
+              <h3 className="pn-h2">3 · Detalles</h3>
               <div>
-                <label className="pn-etiqueta">Nota para la cocina <span style={{ fontWeight: 400 }}>(opcional)</span></label>
+                <label className="pn-etiqueta">Nota para la cocina</label>
                 <textarea value={form.observacion} onChange={e => setForm(p => ({ ...p, observacion: e.target.value }))}
                   rows={2} placeholder="Notas adicionales sobre esta orden..." className={OBS_CREAR_CLS} />
               </div>
@@ -1556,6 +1570,7 @@ export function OrdenProduccionScreen({
           onConfirm: handleEdit,
           label: "Guardar cambios",
           ancho: "max-w-2xl",
+          obligatorios: editItem.tipo === "preparacion",
           // C6: ídem Crear; Bloque 4: además deshabilitado mientras falten
           // insumos para la preparación (sin "Guardar igual": eso es de pedido).
           deshabilitado: editItem.tipo === "preparacion"
@@ -1617,7 +1632,7 @@ export function OrdenProduccionScreen({
 
               {/* Bloque 4: ídem Crear — mensaje y lista mientras falten
                   insumos; el botón Guardar queda deshabilitado. */}
-              <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>¿Alcanza lo de la bodega?</h3>
+              <h3 className="pn-h2">¿Alcanza lo de la bodega?</h3>
               {faltantesForm.length === 0 && (
                 <p className="flex items-center gap-3 text-lg" style={{ margin: 0 }}>
                   <EstadoPill tono="verde">✓ Alcanza</EstadoPill>
@@ -1627,7 +1642,7 @@ export function OrdenProduccionScreen({
               <AvisoFaltantes faltantes={faltantesForm} onIrInsumos={() => onNavigateTo?.("supplies")} />
 
               <div>
-                <label className="pn-etiqueta">Nota para la cocina <span style={{ fontWeight: 400 }}>(opcional)</span></label>
+                <label className="pn-etiqueta">Nota para la cocina</label>
                 <textarea value={editItem.observacion} onChange={e => setEditItem(x => x && ({ ...x, observacion: e.target.value }))}
                   rows={2} className={tCls} />
               </div>
@@ -1639,15 +1654,15 @@ export function OrdenProduccionScreen({
       {/* ── Modal: Completar ── */}
       <AnimatePresence>
         {completarItem && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <VentanaAccesible onCerrar={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }} className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
               className="bg-card rounded-2xl w-full max-w-2xl shadow-2xl border border-border max-h-[90vh] flex flex-col my-4">
               <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-border">
-                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: SERIF }}>
+                <h3 className="pn-modal__titulo text-foreground">
                   Terminar la orden OP-{completarItem.id.replace("OP-", "")}
                 </h3>
-                <button onClick={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
+                <button aria-label="Cerrar" onClick={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
               </div>
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3 pn-campo">
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted p-3">
@@ -1741,10 +1756,11 @@ export function OrdenProduccionScreen({
                               </div>
                               <div>
                                 <label className="pn-etiqueta">
-                                  ¿Cuántas salieron bien? ({esPizzaOrdenLinea(l) ? "pizzas" : l.unidad})
+                                  ¿Cuántas salieron bien? ({esPizzaOrdenLinea(l) ? "pizzas" : l.unidad})<Asterisco />
                                 </label>
                                 <input
                                   type="number" min={0} max={debida ?? undefined} step={1}
+                                  aria-required="true"
                                   value={realTxt}
                                   placeholder="0"
                                   onChange={e => setReales(p => ({ ...p, [i]: limpiarNumeroInput(e.target.value) }))}
@@ -1756,14 +1772,14 @@ export function OrdenProduccionScreen({
                                   </p>
                                 )}
                                 {realExcede && (
-                                  <p className="mt-1 text-base font-semibold text-red-600">
+                                  <TextoError className="mt-1 text-base">
                                     No puede ser mayor que la cantidad que debías hacer ({debida}).
-                                  </p>
+                                  </TextoError>
                                 )}
                                 {realInvalida && (
-                                  <p className="mt-1 text-base font-semibold text-red-600">
+                                  <TextoError className="mt-1 text-base">
                                     Ingresa un entero mayor o igual a cero.
-                                  </p>
+                                  </TextoError>
                                 )}
                               </div>
                             </div>
@@ -1795,7 +1811,7 @@ export function OrdenProduccionScreen({
                   </SeccionFormulario>
                 )}
                 {pizzasConPrecioCompletar.length > 0 && (
-                  <SeccionFormulario numero={3} titulo="Precio de la pizza por porción">
+                  <SeccionFormulario numero={3} titulo={<>Precio de la pizza por porción<Asterisco /></>}>
                     <div className="grid gap-3">
                       {pizzasConPrecioCompletar.map((pz) => (
                         <div key={pz.id} className="p-4 border border-border rounded-2xl bg-card space-y-2">
@@ -1847,6 +1863,7 @@ export function OrdenProduccionScreen({
                                     <input
                                       type="number" min={0} step={100}
                                       aria-label={`Precio por porción ${t}`}
+                                      aria-required="true"
                                       value={valorPrecioCompletar(pz, t)}
                                       onChange={(e) => setPreciosCompletar((p) => ({ ...p, [`${pz.id}:${t}`]: limpiarNumeroInput(e.target.value) }))}
                                       className={iCls + (invalido ? " ring-2 ring-red-400" : "")}
@@ -1868,12 +1885,12 @@ export function OrdenProduccionScreen({
                                   {t === "Grande" && !invalido
                                     && Number(valorPrecioCompletar(pz, t)) <= precioEfectivoPizza(pz, "Mediana")
                                     && precioEfectivoPizza(pz, "Mediana") > 0 && (
-                                    <p className="text-base font-semibold text-red-600">
+                                    <TextoError className="text-base">
                                       Debe ser mayor que el precio de la porción Mediana ({formatearCOP(precioEfectivoPizza(pz, "Mediana"))})
-                                    </p>
+                                    </TextoError>
                                   )}
                                   {invalido && (
-                                    <p className="text-base font-semibold text-red-600">Ingresa un precio mayor a 0.</p>
+                                    <TextoError className="text-base">Ingresa un precio mayor a 0.</TextoError>
                                   )}
                                   {detalle?.sinTiempo && (
                                     <p className="text-base font-semibold text-amber-700">
@@ -1892,7 +1909,7 @@ export function OrdenProduccionScreen({
               </div>
               <div className="shrink-0 flex gap-3 px-5 py-4 border-t border-border">
                 <button onClick={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }}
-                  className="flex-1 py-2 min-h-[2.875rem] border-2 border-black rounded-2xl text-base font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors">
+                  className="flex-1 py-2 min-h-[2.875rem] border-2 border-[#BFB3A6] rounded-2xl text-base font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors">
                   Todavía no
                 </button>
                 <button
@@ -1915,9 +1932,10 @@ export function OrdenProduccionScreen({
                   }`}>
                   Terminar y sumar a lo que hay
                 </button>
+                <LeyendaObligatorio />
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
@@ -1926,15 +1944,15 @@ export function OrdenProduccionScreen({
           Pendiente y no se descuenta nada. */}
       <AnimatePresence>
         {faltantesIniciar && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <VentanaAccesible onCerrar={() => setFaltantesIniciar(null)} className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
               className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border max-h-[90vh] flex flex-col my-4">
               <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-border">
-                <h3 className="text-lg font-bold text-foreground flex items-center gap-2" style={{ fontFamily: SERIF }}>
+                <h3 className="pn-modal__titulo text-foreground flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-red-600 shrink-0" /> No alcanza para empezar
                 </h3>
-                <button onClick={() => setFaltantesIniciar(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
+                <button aria-label="Cerrar" onClick={() => setFaltantesIniciar(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
               </div>
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
                 <p className="text-base text-muted-foreground">
@@ -1960,14 +1978,14 @@ export function OrdenProduccionScreen({
                 </button>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
       {/* ── Modal: Ver detalle ── */}
       <AnimatePresence>
         {detailItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+          <VentanaAccesible onCerrar={() => setDetailItem(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
             <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
               className="pn-orden bg-card rounded-2xl w-full max-w-[1152px] shadow-2xl border border-border max-h-[calc(100dvh-1.5rem)] flex flex-col">
@@ -1999,7 +2017,7 @@ export function OrdenProduccionScreen({
                       </li>
                     );
                   })}
-                  {detailItem.estadoOrden === "cancelada" && <li><EstadoPill tono="gris">Cancelada</EstadoPill></li>}
+                  {detailItem.estadoOrden === "cancelada" && <li><EstadoPill tono="rojo">Cancelada</EstadoPill></li>}
                 </ol>
 
                 {/* Contador grande mientras está en la cocina */}
@@ -2034,13 +2052,6 @@ export function OrdenProduccionScreen({
                           />
                         </div>
                       )}
-                      {canEdit && detailItem.tipo === "pedido" && (
-                        <div style={{ marginTop: "1rem" }}>
-                          <BotonAccion variante="bien" className="pn-boton--grande" onClick={() => { const o = detailItem; setDetailItem(null); setOrdenLista(o); }}>
-                            Ya está listo para entregar
-                          </BotonAccion>
-                        </div>
-                      )}
                     </section>
                   );
                 })()}
@@ -2062,7 +2073,7 @@ export function OrdenProduccionScreen({
                 )}
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <EstadoPill tono={detailItem.estadoOrden === "en-proceso" ? "azul" : detailItem.estadoOrden === "completada" ? "verde" : detailItem.estadoOrden === "cancelada" ? "gris" : "ambar"}>
+                  <EstadoPill tono={detailItem.estadoOrden === "en-proceso" ? "azul" : detailItem.estadoOrden === "completada" ? "verde" : detailItem.estadoOrden === "cancelada" ? "rojo" : "ambar"}>
                     {detailItem.estadoOrden === "pendiente" ? "Por empezar" : detailItem.estadoOrden === "en-proceso" ? "En la cocina" : detailItem.estadoOrden === "completada" ? "Terminada" : "Cancelada"}
                   </EstadoPill>
                   <span style={{ fontSize: "1rem", color: "var(--gris-texto)" }}>Desde {formatearFechaHora(ultimoCambio(detailItem))}</span>
@@ -2446,7 +2457,7 @@ export function OrdenProduccionScreen({
                 <button onClick={() => setVerFicha({ ordenId: detailItem.id, lineaIdx: 0 })} className="flex-1 py-2.5 max-md:min-h-11 bg-primary rounded-xl text-lg font-semibold text-white hover:bg-red-700 cursor-pointer transition-colors">Ver ficha del producto</button>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
@@ -2470,13 +2481,13 @@ export function OrdenProduccionScreen({
               }
             : null;
           return (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <VentanaAccesible onCerrar={() => setVerFicha(null)} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
               <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
                 className="bg-card rounded-2xl w-full max-w-2xl shadow-2xl border border-border flex flex-col max-h-[90vh]">
                 <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
-                  <h3 className="text-lg font-bold text-foreground min-w-0 truncate" style={{ fontFamily: SERIF }}>Ficha técnica — {linea.nombre}</h3>
-                  <button onClick={() => setVerFicha(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"><X className="w-4 h-4" /></button>
+                  <h3 className="pn-modal__titulo text-foreground min-w-0 truncate">Ficha técnica — {linea.nombre}</h3>
+                  <button aria-label="Cerrar" onClick={() => setVerFicha(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"><X className="w-4 h-4" /></button>
                 </div>
                 <div className="flex-1 min-h-0 flex flex-col px-5 py-4 space-y-3">
                   {detailItem.lineas.length > 1 && (
@@ -2548,7 +2559,7 @@ export function OrdenProduccionScreen({
                   <button onClick={() => setVerFicha(null)} className="w-full py-2.5 max-md:min-h-11 bg-muted rounded-xl text-sm font-semibold text-foreground hover:bg-border cursor-pointer transition-colors">Cerrar</button>
                 </div>
               </motion.div>
-            </div>
+            </VentanaAccesible>
           );
         })()}
       </AnimatePresence>
@@ -2556,14 +2567,14 @@ export function OrdenProduccionScreen({
       {/* ── Modal: Dar de baja ── */}
       <AnimatePresence>
         {darBajaItem && darBajaForm && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-y-auto">
+          <VentanaAccesible onCerrar={() => { setDarBajaItem(null); setDarBajaForm(null); }} className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4">
               <motion.div initial={{ scale: .95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
                 className="bg-card rounded-2xl w-full max-w-lg shadow-2xl border border-border my-4">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-                  <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>Dar de baja la orden OP-{darBajaItem.id.replace("OP-", "")}</h3>
-                  <button onClick={() => { setDarBajaItem(null); setDarBajaForm(null); }}
+                  <h3 className="pn-modal__titulo text-foreground">Dar de baja la orden OP-{darBajaItem.id.replace("OP-", "")}</h3>
+                  <button aria-label="Cerrar" onClick={() => { setDarBajaItem(null); setDarBajaForm(null); }}
                     className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
                 </div>
 
@@ -2645,8 +2656,8 @@ export function OrdenProduccionScreen({
                         </select>
                       </div>
                       <div>
-                        <label className="pn-etiqueta">Cuéntanos qué pasó</label>
-                        <textarea rows={4} value={darBajaForm.descripcion}
+                        <label className="pn-etiqueta">Cuéntanos qué pasó<Asterisco /></label>
+                        <textarea aria-required="true" rows={4} value={darBajaForm.descripcion}
                           onChange={e => setDarBajaForm(f => f && ({ ...f, descripcion: e.target.value }))}
                           placeholder="Describe detalladamente qué ocurrió, síntomas observados, impacto..."
                           className={tCls} />
@@ -2669,10 +2680,11 @@ export function OrdenProduccionScreen({
                     className="pn-boton pn-boton--peligro">
                     Sí, dar de baja la orden
                   </button>
+                  <LeyendaObligatorio />
                 </div>
               </motion.div>
             </div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 

@@ -1,6 +1,8 @@
+import { normalizarTexto, ordenarPorRelevancia, consultaNumero } from "@/shared/utils/names";
 import { useState, useMemo, useEffect } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import type { OrdenCompra, GestionCompra } from "@/features/purchase-orders/utils/purchase-orders";
+import { usePorPagina } from "@/shared/components/panel/LargePaginator";
 
 /** Búsqueda, filtro y paginación de compras. */
 export function usePurchases(ordenes: OrdenCompra[], gestiones: GestionCompra[]) {
@@ -13,21 +15,23 @@ export function usePurchases(ordenes: OrdenCompra[], gestiones: GestionCompra[])
   // ("Cannot access 'getOrden' before initialization") al escribir en el buscador.
   const getOrden = (oid: string) => ordenes.find(o => o.id === oid);
   const filtered = useMemo(() =>
-    ordenarPorIdDescendente(gestiones.filter(g => {
+    ordenarPorRelevancia(ordenarPorIdDescendente(gestiones.filter(g => {
       if (chipEstado !== "todas" && g.estado !== chipEstado) return false;
-      const q = search.toLowerCase();
+      const q = normalizarTexto(search);
       if (!q) return true;
+      const numero = consultaNumero(q);
       // Proveedor vacío ⇒ cadena vacía: el `?? ""` evita el `undefined`.
       const proveedor = g.proveedor ?? "";
-      return proveedor.toLowerCase().includes(q)
-        || g.numeroFactura.toLowerCase().includes(q)
-        || (g.ordenId ?? "").toLowerCase().includes(q)
-        || g.estado.toLowerCase().includes(q);
-    }), (gestion) => gestion.id),
+      return normalizarTexto(proveedor).includes(q)
+        || normalizarTexto(g.numeroFactura).includes(numero)
+        || normalizarTexto(g.ordenId ?? "").includes(numero)
+        || normalizarTexto(g.estado).includes(q);
+    }), (gestion) => gestion.id), search, (g) => g.proveedor ?? "",
+      (g) => [g.numeroFactura, g.ordenId, g.ordenId?.replace(/^\D+-?0*/, "")]),
     [gestiones, search, chipEstado]);
   // Filas por página según el alto disponible (ResizeObserver): la tabla nunca
   // hace scroll vertical, se pagina. Con la tabla oculta (<768px) queda en 5.
-  const PER_PAGE = 10;
+  const PER_PAGE = usePorPagina("compras");
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const pageActual = Math.min(Math.max(page, 1), Math.max(1, totalPages));
   const paged = filtered.slice((pageActual - 1) * PER_PAGE, pageActual * PER_PAGE);

@@ -6,16 +6,17 @@ import { Banknote, Check, CircleCheck, Eye, FileText, Minus, PackageCheck, Plus,
 import { toast } from "sonner";
 
 import { SearchInput } from "@/shared/components/SearchInput";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
+import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { normalizarTexto } from "@/shared/utils/names";
 import { limiteStockDe, productoDisponible, type Product, SECCIONES_MENU, verImagenCompleta } from "@/shared/utils/catalog";
 import type { CategoriaProducto } from "@/features/product-categories/utils/product-categories";
@@ -29,6 +30,9 @@ import { METODO_PAGO_ADMIN, type DevolucionTipo, type MetodoPago, type Venta, ty
 import { marcarDevolucionApi, obtenerVentasPanel, resolverDevolucionApi } from "@/features/sales/services/salesApi";
 import { useReturnsFilter } from "@/features/returns/hooks/useReturnsFilter";
 import { etiquetaEstadoDev } from "@/features/returns/utils/returns";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco } from "@/shared/components/panel/FormField";
 
 // ─────────────────────────── DEVOLUCIONES SCREEN ───────────────────────────
 
@@ -89,6 +93,9 @@ const nuevaDevolucion = (dev: Venta): EstadoDevolucion => ({
 });
 
 export function DevolucionesScreen({
+  cargando = false,
+  errorCarga,
+  onReintentar,
   pedidos,
   setPedidos,
   productos,
@@ -105,6 +112,9 @@ export function DevolucionesScreen({
   onRecargarNoConformes,
   onRecargarInventario,
 }: {
+  cargando?: boolean;
+  errorCarga?: string | null;
+  onReintentar?: () => void;
   pedidos: Venta[];
   setPedidos: React.Dispatch<React.SetStateAction<Venta[]>>;
   /** Catálogo de Productos terminados: la devolución mueve su stock (el sabor
@@ -161,7 +171,7 @@ export function DevolucionesScreen({
   const [buscaCanje, setBuscaCanje] = useState("");
 
 
-  const { search, setSearch, chipDev, setChipDev, visibles, paged, pageActual, setPage } = useReturnsFilter(pendientes, resueltas);
+  const { porPagina, search, setSearch, chipDev, setChipDev, visibles, paged, pageActual, setPage } = useReturnsFilter(pendientes, resueltas);
   // Al llegar desde la tabla de ventas con "Gestionar", se abre sola la
   // devolución indicada: el modal de gestión si sigue pendiente, o la vista de
   // solo lectura si ya se resolvió. Se limpia el id para no reabrirla al
@@ -423,7 +433,7 @@ export function DevolucionesScreen({
     faltan.push("Marca las unidades que devuelve el cliente.");
   }
   for (const nombre of lineasSinMotivo) {
-    faltan.push(`Indica el motivo de la devolución de «${nombre}» (obligatorio).`);
+    faltan.push(`Indica el motivo de la devolución de «${nombre}».`);
   }
   if (cambioSaborBloqueado) {
     faltan.push(CAMBIO_SABOR_BLOQUEADO);
@@ -692,18 +702,27 @@ export function DevolucionesScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Devoluciones"
-        descripcion="Cuando un cliente devuelve algo. Aquí decides si le cambias el producto o le devuelves la plata"
+        descripcion="Cuando un cliente devuelve algo: cambia el producto o devuelve la plata"
       />
 
-      {devoluciones.length === 0 && (
+      {devoluciones.length === 0 && (cargando ? (
+        <EsqueletoTarjetas texto="Cargando las devoluciones…" />
+      ) : errorCarga && pedidos.length === 0 ? (
+        <AvisoBanner
+          titulo="No pudimos cargar las devoluciones"
+          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+        >
+          {errorCarga}
+        </AvisoBanner>
+      ) : (
         <VacioEstado icono={RefreshCw} titulo="Sin devoluciones">
           Cuando una venta se marque como «Devolución» aparecerá aquí.
         </VacioEstado>
-      )}
+      ))}
 
       {devoluciones.length > 0 && (
         <>
-          <div className="grid gap-4 mb-6">
+          <BarraFiltros activos={[search.trim() !== "", chipDev !== "pendientes"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setChipDev("pendientes"); }}>
             <BuscadorGrande
               etiqueta="Buscar una devolución"
               value={search}
@@ -719,15 +738,19 @@ export function DevolucionesScreen({
                 { valor: "todas", etiqueta: "Todas" },
               ]}
             />
-          </div>
+          </BarraFiltros>
 
           {visibles.length === 0 ? (
-            <VacioEstado icono={RefreshCw} titulo="No encontramos devoluciones">
-              Revisa cómo lo escribiste o cambia el filtro.
-            </VacioEstado>
+            <SinResultados
+              icono={RefreshCw}
+              busqueda={search}
+              sinTexto={chipDev === "resueltas" ? "No hay devoluciones resueltas" : "No hay devoluciones sin resolver"}
+              onLimpiar={() => { setSearch(""); setChipDev("todas"); }}
+              textoBoton="Ver todas"
+            />
           ) : (
             <>
-            <div className="pn-lista">
+            <div className="pn-lista pn-lista--devoluciones">
               {paged.map((dev) => {
                 const { totalDev, pendiente } = datosDev(dev);
                 const resumenDinero =
@@ -739,7 +762,7 @@ export function DevolucionesScreen({
                     key={dev.id}
                     resaltada={pendiente ? "ambar" : undefined}
                     pre={`Pedido #${dev.id} · ${dev.fecha}`}
-                    nombre={<span style={{ fontSize: "1.3125rem" }}>{dev.usuario}</span>}
+                    nombre={<span style={{ fontSize: "var(--pn-texto-seccion)" }}>{dev.usuario}</span>}
                     detalle={
                       <>
                         {dev.productos || "—"}
@@ -749,18 +772,18 @@ export function DevolucionesScreen({
                     }
                     estado={<EstadoPill tono={pendiente ? "ambar" : "verde"}>{pendiente ? "Sin resolver" : "Resuelta"}</EstadoPill>}
                     acciones={
-                      <>
+                      <div className="pn-acciones-icono">
                         {pendiente && (
-                          <BotonAccion variante="principal" onClick={() => setActiva(nuevaDevolucion(dev))}>Resolver</BotonAccion>
+                          <BotonIcono accion="resolver" onClick={() => setActiva(nuevaDevolucion(dev))} />
                         )}
-                        <BotonAccion variante="normal" onClick={() => setDetalleDevolucion(dev)}>Ver detalle</BotonAccion>
-                      </>
+                        <BotonIcono accion="ver" onClick={() => setDetalleDevolucion(dev)} />
+                      </div>
                     }
                   />
                 );
               })}
             </div>
-            <PaginadorGrande pagina={pageActual} total={visibles.length} onCambiar={setPage} />
+            <PaginadorGrande clave="devoluciones" pagina={pageActual} total={visibles.length} porPagina={porPagina} onCambiar={setPage} />
             </>
           )}
         </>
@@ -771,7 +794,7 @@ export function DevolucionesScreen({
           canje y saldo— y en un modal encima quedaban demasiado apretadas. */}
       <AnimatePresence>
         {activa && devActiva && (
-          <div className="fixed inset-0 z-50 bg-background flex flex-col">
+          <VentanaAccesible onCerrar={() => setActiva(null)} cerrarConEscape={false} className="fixed inset-0 z-50 bg-background flex flex-col">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -786,13 +809,13 @@ export function DevolucionesScreen({
                       <RefreshCw className="w-5 h-5 text-orange-600 dark:text-orange-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-base font-bold text-foreground">Resolver esta devolución</p>
+                    <p data-titulo className="text-base font-bold text-foreground">Resolver esta devolución</p>
                     <p className="text-base text-muted-foreground truncate">
                       #{devActiva.id} · {devActiva.usuario} · {devActiva.fecha}
                     </p>
                   </div>
                 </div>
-                <button
+                <button aria-label="Cerrar"
                   onClick={() => setActiva(null)}
                   className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"
                 >
@@ -1121,6 +1144,7 @@ export function DevolucionesScreen({
                                           <div className="flex items-center justify-between mt-0.5">
                                             <button
                                               type="button"
+                                              aria-label={`Quitar ${esPizza ? "una porción" : "una unidad"} de ${prod.name}`}
                                               onClick={() => setReemplazo(prod, v.label ? v : null, -1)}
                                               disabled={cant === 0}
                                               className="w-5 h-5 max-md:w-11 max-md:h-11 rounded bg-card border border-border flex items-center justify-center hover:bg-muted disabled:opacity-30 cursor-pointer"
@@ -1133,6 +1157,7 @@ export function DevolucionesScreen({
                                             </span>
                                             <button
                                               type="button"
+                                              aria-label={`Agregar ${esPizza ? "una porción" : "una unidad"} de ${prod.name}`}
                                               onClick={() => setReemplazo(prod, v.label ? v : null, 1)}
                                               disabled={totalDevueltos === 0 || lleno}
                                               className="w-5 h-5 max-md:w-11 max-md:h-11 rounded bg-card border border-border flex items-center justify-center hover:bg-muted disabled:opacity-30 cursor-pointer"
@@ -1266,7 +1291,7 @@ export function DevolucionesScreen({
                             type="text"
                             value={activa.notaDinero}
                             onChange={(e) => setActiva((p) => (p ? { ...p, notaDinero: e.target.value } : p))}
-                            placeholder="Nota del reembolso (opcional)"
+                            placeholder="Nota del reembolso"
                             className="w-full mt-2.5 px-3 py-2.5 bg-card rounded-xl border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-300 dark:focus:ring-emerald-500/40"
                           />
                         )}
@@ -1283,7 +1308,7 @@ export function DevolucionesScreen({
                   <div className="shrink-0 border-t border-border bg-muted/30 p-4 space-y-2.5">
                     {dineroADar > 0 && (
                       <div>
-                        <p className="text-lg font-bold mb-2" style={{ fontFamily: SERIF_DEV }}>3 · ¿Por dónde le devolvemos la plata?</p>
+                        <p className="text-lg font-bold mb-2" style={{ fontFamily: SERIF_DEV }}>3 · ¿Por dónde le devolvemos la plata?<Asterisco /></p>
                         <OpcionesBotones
                           etiqueta="Cómo se le devuelve el dinero"
                           valor={activa.metodoReembolso}
@@ -1314,7 +1339,8 @@ export function DevolucionesScreen({
                       type="button"
                       disabled={!puedeConfirmar}
                       onClick={confirmarDevolucion}
-                      className="w-full flex items-center justify-center gap-2 py-2 min-h-[2.875rem] bg-foreground text-background text-base font-semibold rounded-2xl hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="pn-boton pn-boton--principal w-full"
+                      style={{ minHeight: "2.875rem", fontSize: "1rem" }}
                     >
                       <Check className="w-4 h-4" strokeWidth={3} />
                       Listo, cerrar la devolución
@@ -1328,7 +1354,7 @@ export function DevolucionesScreen({
                 detrás: se abre desde el botón de cada producto y se cierra sin
                 perder lo que ya se había seleccionado. */}
             {activa.editandoMotivo !== null && (
-              <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+              <VentanaAccesible onCerrar={() => setActiva((p) => (p ? { ...p, editandoMotivo: null } : p))} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
                 <motion.div
                   initial={{ scale: 0.96, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
@@ -1345,7 +1371,7 @@ export function DevolucionesScreen({
                       <>
                         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-foreground">
+                            <p data-titulo className="text-sm font-bold text-foreground">
                               ¿Por qué devuelve este producto?
                             </p>
                             <p className="text-base text-muted-foreground truncate">
@@ -1354,6 +1380,7 @@ export function DevolucionesScreen({
                           </div>
                           <button
                             type="button"
+                            aria-label="Cerrar"
                             onClick={() =>
                               setActiva((p) => (p ? { ...p, editandoMotivo: null } : p))
                             }
@@ -1368,7 +1395,7 @@ export function DevolucionesScreen({
                             {/* P18: el motivo es obligatorio para poder
                                 confirmar la devolución. */}
                             <label className="block text-base font-semibold text-foreground mb-1.5">
-                              Por qué <span className="text-orange-600 dark:text-orange-400">*</span>
+                              Por qué<Asterisco />
                             </label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                               {MOTIVOS_DEVOLUCION.map((m) => (
@@ -1395,12 +1422,13 @@ export function DevolucionesScreen({
                               casos el motivo ya dice suficiente. */}
                           <div>
                             <label className="block text-base font-semibold text-foreground mb-1.5">
-                              Descripción de la situación
+                              Descripción de la situación{esOtro && <Asterisco />}
                             </label>
                             <textarea
                               value={mv.descripcion}
                               onChange={(e) => setMotivo(idx, { descripcion: e.target.value })}
                               disabled={!esOtro}
+                              aria-required={esOtro || undefined}
                               rows={3}
                               placeholder={
                                 esOtro
@@ -1434,7 +1462,8 @@ export function DevolucionesScreen({
                               }
                               setActiva((p) => (p ? { ...p, editandoMotivo: null } : p));
                             }}
-                            className="w-full py-2.5 max-md:min-h-11 bg-foreground text-background text-sm font-semibold rounded-xl hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                            className="pn-boton pn-boton--principal w-full"
+                            style={{ minHeight: "2.875rem", fontSize: "1rem" }}
                           >
                             Listo
                           </button>
@@ -1443,16 +1472,16 @@ export function DevolucionesScreen({
                     );
                   })()}
                 </motion.div>
-              </div>
+              </VentanaAccesible>
             )}
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
       {/* Modal: resumen de la devolución ya confirmada */}
       <AnimatePresence>
         {resumen && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <VentanaAccesible onCerrar={() => setResumen(null)} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -1466,11 +1495,11 @@ export function DevolucionesScreen({
                     <CircleCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-foreground">Devolución confirmada</p>
+                    <p data-titulo className="text-sm font-bold text-foreground">Devolución confirmada</p>
                     <p className="text-xs text-muted-foreground truncate">Resumen de la compensación</p>
                   </div>
                 </div>
-                <button
+                <button aria-label="Cerrar"
                   onClick={() => setResumen(null)}
                   className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"
                 >
@@ -1586,7 +1615,7 @@ export function DevolucionesScreen({
                 </button>
               </div>
             </motion.div>
-          </div>
+          </VentanaAccesible>
         )}
       </AnimatePresence>
 
@@ -1596,6 +1625,7 @@ export function DevolucionesScreen({
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} style={{ width: "min(96vw, 51.25rem)", zIndex: 70 }} onInteractOutside={e => e.preventDefault()}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Devolución del pedido #{devolucionDetalle.id}</Dialog.Title>
                 <EstadoPill tono={devolucionDetalle.devolucionResuelta ? "verde" : "ambar"}>

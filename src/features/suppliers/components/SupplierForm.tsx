@@ -1,5 +1,6 @@
 import type { ChangeEvent, ReactNode } from "react";
 import { AlertCircle, Check, ChevronDown } from "lucide-react";
+import { Asterisco } from "@/shared/components/panel/FormField";
 import * as RadixSelect from "@radix-ui/react-select";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { etiquetaTipoDocumento } from "@/shared/utils/documentTypes";
@@ -55,8 +56,8 @@ const ayudaCls = "pn-campo__ayuda";
     estilo de "sin cards con borde"). */
 const avisoCls = "text-lg text-muted-foreground border-l-4 border-primary/40 pl-3 py-1";
 
-// Sin asteriscos: lo que no es obligatorio dice «(opcional)».
-const req = null;
+// Solo los obligatorios llevan asterisco.
+const req = <Asterisco />;
 
 /** Campos de texto (todo menos el select de Estado). */
 type CampoTexto = Exclude<keyof ProveedorFormValues, "estado">;
@@ -184,6 +185,7 @@ function SelectCampo({
         }}
       >
         <RadixSelect.Trigger
+          aria-required="true"
           aria-label={ariaLabel}
           autoFocus={autoFocus}
           className={`${inputCls} flex w-full cursor-pointer items-center justify-between gap-2 text-left transition-colors ${form.campoCls(campo)}`}
@@ -198,7 +200,8 @@ function SelectCampo({
           <RadixSelect.Content
             position="popper"
             sideOffset={6}
-            className="z-[100] min-w-[var(--radix-select-trigger-width)] rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden"
+            collisionPadding={8}
+            className="pn-desplegable pn-desplegable--radix z-[100] rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden"
           >
             <RadixSelect.Viewport className="p-1">
               <RadixSelect.Item value={SELECT_VACIO} className={itemCls}>
@@ -207,7 +210,7 @@ function SelectCampo({
               {opciones.map((op) => {
                 const seleccionada = op === valor;
                 return (
-                  <RadixSelect.Item key={op} value={op} className={itemCls}>
+                  <RadixSelect.Item key={op} value={op} className={itemCls} title={etiquetaDe(op)}>
                     <RadixSelect.ItemText>{etiquetaDe(op)}</RadixSelect.ItemText>
                     {seleccionada && (
                       <Check className="w-5 h-5 ml-auto shrink-0 text-primary" />
@@ -338,6 +341,7 @@ export function ProveedorFormCampos({
                     {/* 2. Número de documento */}
                     <Campo form={form} label={<>Número de documento {req}</>} campo="numeroDocumento">
                       <input
+                        aria-required="true"
                         value={v.numeroDocumento ?? ""}
                         onChange={alEscribir("numeroDocumento", filtrarNumeroDocumento)}
                         onBlur={alTocar("numeroDocumento")}
@@ -375,6 +379,7 @@ export function ProveedorFormCampos({
                 {pideNit ? (
                   <Campo form={form} label={<>Nombre completo {req}</>} campo="nombreCompleto">
                     <input
+                      aria-required="true"
                       value={v.nombreCompleto ?? ""}
                       onChange={alEscribir("nombreCompleto", soloLetras)}
                       onBlur={alTocar("nombreCompleto")}
@@ -398,6 +403,7 @@ export function ProveedorFormCampos({
                 {/* 4. Teléfono */}
                 <Campo form={form} label={<>Teléfono {req}</>} campo="telefono">
                   <input
+                    aria-required="true"
                     type="tel"
                     value={v.telefono ?? ""}
                     onChange={alEscribir("telefono", soloDigitos)}
@@ -411,6 +417,7 @@ export function ProveedorFormCampos({
                 {/* 5. Email */}
                 <Campo form={form} label={<>Email {req}</>} campo="email">
                   <input
+                    aria-required="true"
                     type="email"
                     value={v.email ?? ""}
                     onChange={alEscribir("email", (x) => x)}
@@ -422,6 +429,7 @@ export function ProveedorFormCampos({
                 {/* 6. Dirección */}
                 <Campo form={form} label={<>Dirección {req}</>} campo="direccion">
                   <input
+                    aria-required="true"
                     value={v.direccion ?? ""}
                     onChange={alEscribir("direccion", soloDireccion)}
                     onBlur={alTocar("direccion")}
@@ -456,6 +464,7 @@ export function ProveedorFormCampos({
                     {pideNit ? (
                       <Campo form={form} label={<>Nombre o razón social {req}</>} campo="razonSocial">
                         <input
+                          aria-required="true"
                           value={v.razonSocial ?? ""}
                           onChange={alEscribir("razonSocial", (x) => x)}
                           onBlur={alTocar("razonSocial")}
@@ -473,7 +482,7 @@ export function ProveedorFormCampos({
                         </p>
                       </div>
                     )}
-                    <Campo form={form} label={<>Nombre comercial <span className="font-normal">(opcional)</span></>} campo="nombreComercial">
+                    <Campo form={form} label="Nombre comercial" campo="nombreComercial">
                       <input
                         value={v.nombreComercial ?? ""}
                         onChange={alEscribir("nombreComercial", (x) => x)}
@@ -487,6 +496,7 @@ export function ProveedorFormCampos({
                     {pideNit ? (
                       <Campo form={form} label={<>NIT {req}</>} campo="nit">
                         <input
+                          aria-required="true"
                           value={v.nit}
                           onChange={alEscribir("nit", filtrarNit)}
                           onBlur={alTocar("nit")}
@@ -539,6 +549,7 @@ export function ProveedorFormCampos({
                     />
                     <Campo form={form} label={<>Número de documento {req}</>} campo="repLegalNumeroDocumento">
                       <input
+                        aria-required="true"
                         value={v.repLegalNumeroDocumento ?? ""}
                         onChange={alEscribir("repLegalNumeroDocumento", filtrarNumeroDocumento)}
                         onBlur={alTocar("repLegalNumeroDocumento")}
@@ -552,6 +563,7 @@ export function ProveedorFormCampos({
                         repLegalNombres + repLegalApellidos en el hook). */}
                     <Campo form={form} label={<>Nombre completo {req}</>} campo="repLegalNombreCompleto">
                       <input
+                        aria-required="true"
                         value={v.repLegalNombreCompleto ?? ""}
                         onChange={alEscribir("repLegalNombreCompleto", soloLetras)}
                         onBlur={alTocar("repLegalNombreCompleto")}
@@ -561,6 +573,7 @@ export function ProveedorFormCampos({
                     </Campo>
                     <Campo form={form} label={<>Teléfono {req}</>} campo="repLegalTelefono">
                       <input
+                        aria-required="true"
                         type="tel"
                         value={v.repLegalTelefono ?? ""}
                         onChange={alEscribir("repLegalTelefono", soloDigitos)}
@@ -573,6 +586,7 @@ export function ProveedorFormCampos({
                     </Campo>
                     <Campo form={form} label={<>Email {req}</>} campo="repLegalEmail">
                       <input
+                        aria-required="true"
                         type="email"
                         value={v.repLegalEmail ?? ""}
                         onChange={alEscribir("repLegalEmail", (x) => x)}
@@ -589,6 +603,7 @@ export function ProveedorFormCampos({
                   <div className={gridCls}>
                     <Campo form={form} label={<>Teléfono celular {req}</>} campo="contactoTelefono">
                       <input
+                        aria-required="true"
                         type="tel"
                         value={v.contactoTelefono ?? ""}
                         onChange={alEscribir("contactoTelefono", soloDigitos)}
@@ -599,7 +614,7 @@ export function ProveedorFormCampos({
                         className={`${inputCls} transition-colors ${form.campoCls("contactoTelefono")}`}
                       />
                     </Campo>
-                    <Campo form={form} label={<>Teléfono fijo <span className="font-normal">(opcional)</span></>} campo="contactoTelefonoFijo">
+                    <Campo form={form} label="Teléfono fijo" campo="contactoTelefonoFijo">
                       <input
                         type="tel"
                         value={v.contactoTelefonoFijo ?? ""}
@@ -613,6 +628,7 @@ export function ProveedorFormCampos({
                     </Campo>
                     <Campo form={form} label={<>Email {req}</>} campo="contactoEmail">
                       <input
+                        aria-required="true"
                         type="email"
                         value={v.contactoEmail ?? ""}
                         onChange={alEscribir("contactoEmail", (x) => x)}
@@ -623,6 +639,7 @@ export function ProveedorFormCampos({
                     </Campo>
                     <Campo form={form} label={<>Nombre del contacto {req}</>} campo="contactoNombre">
                       <input
+                        aria-required="true"
                         value={v.contactoNombre ?? ""}
                         onChange={alEscribir("contactoNombre", soloLetras)}
                         onBlur={alTocar("contactoNombre")}
@@ -632,6 +649,7 @@ export function ProveedorFormCampos({
                     </Campo>
                     <Campo form={form} label={<>Dirección comercial {req}</>} campo="direccion">
                       <input
+                        aria-required="true"
                         value={v.direccion ?? ""}
                         onChange={alEscribir("direccion", soloDireccion)}
                         onBlur={alTocar("direccion")}
@@ -648,7 +666,7 @@ export function ProveedorFormCampos({
                 <div>
                   <Campo
                     form={form}
-                    label={<>Archivo de la Cámara de Comercio <span className="font-normal">(opcional)</span></>}
+                    label="Archivo de la Cámara de Comercio"
                     campo="camaraComercioArchivo"
                   >
                     <input

@@ -3,9 +3,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  ComposedChart,
   Legend,
-  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -46,6 +44,7 @@ import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado } from "@/shared/components/panel/EmptyState";
 import { SelectorMes } from "@/features/dashboard/components/MonthSelector";
 import { GrafTooltip, SinDatos } from "@/features/dashboard/components/ChartHelpers";
+import { GraficaVentasPeriodo, type ColumnaVentas, type Serie } from "@/features/dashboard/components/SalesChartParts";
 import { EstadoVentas } from "@/features/dashboard/components/SalesStatus";
 import { TarjetaIndicador } from "@/features/dashboard/components/MetricCard";
 import type { MesDisponible } from "@/features/dashboard/utils/dashboard";
@@ -68,10 +67,10 @@ const ESTADO_VENTA_TXT: Record<Venta["estado"], string> = {
 };
 const ESTADO_VENTA_TONO: Record<Venta["estado"], TonoPill> = {
   "Por verificar": "ambar",
-  "En espera": "azul",
-  "Por entregar": "morado",
+  "En espera": "rojo",
+  "Por entregar": "azul",
   Completado: "verde",
-  Devolucion: "gris",
+  Devolucion: "morado",
   Anulado: "rojo",
 };
 const MESES_ES = [
@@ -311,6 +310,8 @@ export function DashboardScreen({
 
   // ── Filtro propio de cada gráfica (todas arrancan en Semanal) ──
   const [fVentas, setFVentas] = useState<Periodo>("semana");
+  /** Series escondidas en la leyenda de «Ventas del periodo». */
+  const [seriesOcultas, setSeriesOcultas] = useState<Serie[]>([]);
   const [fClientes, setFClientes] = useState<Periodo>("semana");
   const [fProductos, setFProductos] = useState<Periodo>("semana");
   const [fOC, setFOC] = useState<Periodo>("semana");
@@ -469,16 +470,10 @@ export function DashboardScreen({
             extraer: (f: string) => String(semanaDelMes(f)),
           }));
 
-  // ── 1. Gráfica combinada de ventas: barras = unidades, línea = ingresos.
+  // ── 1. Gráfica de ventas: barras = unidades y porciones; el dinero, en el globo.
   // El eje diario incluye el horario habitual y cualquier cierre fuera de él.
   // "semana" por día (Lun–Dom) y "mes" por Semana 1–5. ──
-  interface PuntoVenta {
-    etiqueta: string;
-    // null = todavía no llega ese día/hora: se dibuja vacío (no como $0).
-    ingresos: number | null;
-    unidades: number | null;
-    porciones: number | null;
-  }
+  type PuntoVenta = ColumnaVentas;
   const hoyIso = hoyISO();
   const horaActual = hoyBogota().getHours();
   /** Grupo del eje X (día o semana del mes) que aún no ha llegado. */
@@ -488,8 +483,13 @@ export function DashboardScreen({
       : p === "mes"
         ? mes === mesActual && Number(clave) > semanaDelMes(hoyIso)
         : false;
-  const vaciarSiFuturo = (futuro: boolean, punto: { etiqueta: string; ingresos: number; unidades: number; porciones: number }): PuntoVenta =>
-    futuro ? { etiqueta: punto.etiqueta, ingresos: null, unidades: null, porciones: null } : punto;
+  /** «jueves, 26 de noviembre» con mayúscula inicial. */
+  const diaCompleto = (iso: string) => {
+    const texto = formatoFecha(iso, { weekday: "long", day: "numeric", month: "long" });
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  };
+  const vaciarSiFuturo = (futuro: boolean, punto: PuntoVenta): PuntoVenta =>
+    futuro ? { ...punto, ingresos: null, unidades: null, porciones: null } : punto;
   const cantidadesVenta = (venta: Venta) => {
     if (!venta.detalle?.length) return { unidades: venta.cantidad || 0, porciones: 0 };
     return venta.detalle.reduce(
@@ -514,6 +514,8 @@ export function DashboardScreen({
             const fila = ventasGrafica.filter((v) => horaIngreso(v) === h);
             return vaciarSiFuturo(h > horaActual, {
               etiqueta: h < 0 ? t("dashboard.sinHora") : horaVisible(`${h}:00`, { hour: "numeric" }),
+              titulo: `${diaCompleto(hoyIso)} · ${h < 0 ? t("dashboard.sinHora") : horaVisible(`${h}:00`, { hour: "numeric" })}`,
+              ventas: fila,
               ingresos: fila.reduce((s, v) => s + v.total, 0),
               unidades: fila.reduce((s, v) => s + cantidadesVenta(v).unidades, 0),
               porciones: fila.reduce((s, v) => s + cantidadesVenta(v).porciones, 0),
@@ -524,6 +526,8 @@ export function DashboardScreen({
           const fila = ventasGrafica.filter((v) => g.extraer(fechaIngreso(v)) === g.clave);
           return vaciarSiFuturo(grupoFuturo(fVentas, mesVentas, g.clave), {
             etiqueta: g.etiqueta,
+            titulo: fVentas === "semana" ? diaCompleto(g.clave) : `${g.etiqueta} · ${formatoFecha(`${mesVentas}-01`, { month: "long", year: "numeric" })}`,
+            ventas: fila,
             ingresos: fila.reduce((s, v) => s + v.total, 0),
             unidades: fila.reduce((s, v) => s + cantidadesVenta(v).unidades, 0),
             porciones: fila.reduce((s, v) => s + cantidadesVenta(v).porciones, 0),
@@ -1012,10 +1016,10 @@ export function DashboardScreen({
             </p>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* 1. Ventas del periodo: barras (unidades) + línea (ingresos) */}
+            {/* 1. Ventas del periodo: barras de unidades y porciones */}
             <ChartCard
               titulo="Ventas del periodo"
-              etiqueta="Lo que se vendió: cantidades en barras y el dinero que entró en la línea verde"
+              etiqueta="Lo que se vendió cada día. Pasa el mouse o toca una barra para ver el detalle."
               periodo={fVentas}
               onPeriodo={setFVentas}
               controlAdicional={
@@ -1027,28 +1031,15 @@ export function DashboardScreen({
               ) : vacio(dataVentasGrafica.flatMap((d) => [d.ingresos, d.unidades, d.porciones])) ? (
                 <SinDatos texto={t("dashboard.sinVentas", { cuando: cuando(fVentas) })} />
               ) : (
-                <div style={{ height: "20rem" }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={dataVentasGrafica} margin={{ left: -8, right: 8, bottom: 4 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                      <XAxis dataKey="etiqueta" tick={{ fontSize: 12 }} interval={0} {...ejeXMovil} />
-                      <YAxis yAxisId="und" allowDecimals={false} tick={{ fontSize: 12 }} />
-                      <YAxis
-                        yAxisId="cop"
-                        orientation="right"
-                        tick={{ fontSize: 12 }}
-                        tickFormatter={(v: number) => `${Math.round(v / 1000)}k`}
-                      />
-                      <Tooltip
-                        content={<GrafTooltip formatear={(serie, v) => serie === "ingresos" ? cop(v) : serie === "porciones" ? porc(v) : und(v)} />}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar yAxisId="und" dataKey="unidades" name={t("dashboard.serie.unidades")} fill={C_ROJO} radius={[4, 4, 0, 0]} />
-                      <Bar yAxisId="und" dataKey="porciones" name={t("dashboard.serie.porciones")} fill={C_AZUL} radius={[4, 4, 0, 0]} />
-                      <Line yAxisId="cop" dataKey="ingresos" name={t("dashboard.serie.ingresos")} stroke={C_VERDE} strokeWidth={3} dot={{ r: 4 }} connectNulls={false} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </div>
+                <GraficaVentasPeriodo
+                  key={`${fVentas}-${mesVentas}`}
+                  datos={dataVentasGrafica}
+                  ocultas={seriesOcultas}
+                  onOcultas={setSeriesOcultas}
+                  sinVentas={t(fVentas === "dia" ? "dashboard.g.sinVentasHora" : fVentas === "mes" ? "dashboard.g.sinVentasSemana" : "dashboard.g.sinVentasDia")}
+                  ejeX={ejeXMovil}
+                  cop={cop}
+                />
               )}
               <div className="flex justify-end mt-3">
                 <BotonAccion onClick={() => navigate("sales-chart")}>{t("dashboard.verDetalleSemana")}</BotonAccion>

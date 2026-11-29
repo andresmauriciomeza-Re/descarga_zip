@@ -1,3 +1,4 @@
+import { useIdioma } from "@/shared/i18n";
 import type { OrdenProduccion } from "@/features/production-orders/utils/production-orders";
 import { formatearHora } from "@/shared/utils/time";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { toast } from "sonner";
     Productos muestra "Se pueden preparar", así que vive en un solo lugar. */
 
 export function EstimacionPedido({ orden }: { orden: OrdenProduccion }) {
+  const { t: textoUi } = useIdioma();
   if (orden.tipo !== "pedido" || orden.finCalentamientoMs == null) return null;
   return (
     <div className="space-y-1 text-xs">
@@ -21,7 +23,7 @@ export function EstimacionPedido({ orden }: { orden: OrdenProduccion }) {
       )}
       {orden.cierreManualPorTiempo && (
         <p className="font-medium text-amber-700 dark:text-amber-300">
-          El tiempo de preparación ya venció. Pulsa «Listo» para completar la orden.
+          {textoUi("comun.ayuda.tiempoVencido")}
         </p>
       )}
     </div>

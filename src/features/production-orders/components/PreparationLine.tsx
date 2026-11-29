@@ -1,3 +1,4 @@
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { type LineaOrden, esProductoInsumo, esPizzaProducto, fichaVigente, requeridosDeLinea, resumenNecesita, snapshotDeFicha, esDecimal, INPUT_LINEA_CLS, fmtMinutos } from "@/features/production-orders/utils/production-orders";
 import type { Insumo } from "@/features/supplies/utils/supplies";
 import type { Producto } from "@/features/products/utils/products";
@@ -10,6 +11,7 @@ import { SegmentadoButtons } from "@/shared/components/buttons/SegmentedButtons"
 import { numeroDeInput, limpiarNumeroInput } from "@/shared/utils/numberInput";
 import { TablaInsumosRequeridos } from "@/features/production-orders/components/RequiredSuppliesTable";
 import { Clock } from "lucide-react";
+import { Asterisco, TextoError } from "@/shared/components/panel/FormField";
 
 export function LineaPreparacion({
   linea,
@@ -94,7 +96,7 @@ export function LineaPreparacion({
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_200px_auto] gap-5 items-end">
         <div>
           <label className="pn-etiqueta">
-            ¿Qué se va a preparar?
+            ¿Qué se va a preparar?<Asterisco />
           </label>
           <SegmentadoButtons
             valor={tipoSelector}
@@ -134,6 +136,7 @@ export function LineaPreparacion({
         <div>
           <label className="pn-etiqueta">
             {esPizza ? "Cantidad de pizzas" : `¿Cuántos? (${tipoSelector === "producto" ? "und" : linea.unidad})`}
+            <Asterisco />
           </label>
           <>
               {/* 0 = vacío con placeholder "0" (punto B1); al guardar se cuenta
@@ -141,6 +144,7 @@ export function LineaPreparacion({
                   tiempo real y el botón Guardar bloqueado. */}
               <input
                 type="number"
+                aria-required="true"
                 min={1}
                 step={esDecimal(linea.unidad) ? 0.1 : 1}
                 value={linea.cantidadEstimada === 0 ? "" : linea.cantidadEstimada}
@@ -149,16 +153,14 @@ export function LineaPreparacion({
                 className={INPUT_LINEA_CLS}
               />
               {linea.idProducto && linea.cantidadEstimada < 1 && (
-                <p className="mt-1 text-base font-semibold text-amber-700">
+                <TextoError className="mt-1 text-base">
                   La cantidad mínima es 1 {linea.unidad}
-                </p>
+                </TextoError>
               )}
           </>
         </div>
         {puedeQuitar && (
-          <button type="button" onClick={onRemove} title="Quitar este producto" className="pn-boton pn-boton--peligro">
-            Quitar
-          </button>
+          <BotonIcono accion="quitar" texto="quitarProducto" onClick={onRemove} />
         )}
       </div>
 

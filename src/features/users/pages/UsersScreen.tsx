@@ -2,20 +2,20 @@ import { useState } from "react";
 import { ArrowLeft, Lock, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoUsuario, eliminarUsuario } from "@/shared/services/authService";
 import { useUsers } from "@/features/users/hooks/useUsers";
-import type { UsuarioGestion } from "@/features/users/utils/users";
+import { rolesDeUsuario, type UsuarioGestion } from "@/features/users/utils/users";
 import { Avatar, RolesPills, EstadoEntrada } from "@/features/users/components/UserCells";
 
 const SERIF = "var(--font-titulo)";
@@ -36,7 +36,7 @@ export function GestionUsuariosScreen({
   onIrAClientes?: () => void;
   onIrAEmpleados?: () => void;
 }) {
-  const { cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados } = useUsers(canVer);
+  const { total, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados } = useUsers(canVer);
   const [detail, setDetail] = useState<UsuarioGestion | null>(null);
   const [deleteItem, setDeleteItem] = useState<UsuarioGestion | null>(null);
   const [quitarItem, setQuitarItem] = useState<UsuarioGestion | null>(null);
@@ -93,10 +93,40 @@ export function GestionUsuariosScreen({
     setFilterEstado(v === "inactivos" ? "inactivo" : "todos");
   };
 
+  // Confirmaciones de las acciones de la fila.
+  const dialogos = (
+    <>
+      <DialogoConfirmacion
+        abierto={!!quitarItem}
+        onCambiarAbierto={a => { if (!a) setQuitarItem(null); }}
+        titulo={`¿Quitarle la entrada a ${quitarItem?.nombre ?? ""}?`}
+        queVaAPasar={[
+          "Ya no podrá entrar al panel ni usar su cargo",
+          "Sí podrá seguir comprando por la página, como cliente",
+          "Puedes devolverle la entrada cuando quieras",
+        ]}
+        textoAccion="Sí, quitarle la entrada"
+        tono="neutro"
+        onConfirmar={() => { if (quitarItem) void cambiarEstado(quitarItem, false); }}
+      />
+      <DialogoConfirmacion
+        abierto={!!deleteItem}
+        onCambiarAbierto={a => { if (!a) setDeleteItem(null); }}
+        titulo={`¿Borrar la cuenta de ${deleteItem?.nombre ?? ""}?`}
+        queVaAPasar={[
+          "Se borra para siempre y no se puede deshacer",
+          "Si la cuenta ya tiene registros, no se borra: se le quita la entrada y te lo avisamos",
+        ]}
+        textoAccion="Sí, borrar la cuenta"
+        tono="rojo"
+        onConfirmar={() => void eliminar()}
+      />
+    </>
+  );
+
   // ── Detalle de una persona ──
   if (detail) {
     const u = detail;
-    const nombreCorto = u.nombre;
     return (
       <div className="pn-contenido pn-detalle">
         <BotonRuta>
@@ -106,7 +136,7 @@ export function GestionUsuariosScreen({
         <div className="flex flex-wrap items-center gap-5 mb-6">
           <Avatar u={u} tam={80} />
           <div className="min-w-0">
-            <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{u.nombre}</h1>
+            <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{u.nombre}</h1>
             <div className="mt-2"><EstadoEntrada activo={u.estado} /></div>
           </div>
         </div>
@@ -131,62 +161,8 @@ export function GestionUsuariosScreen({
             {onIrAEmpleados && <BotonAccion onClick={onIrAEmpleados}>Ir a Empleados</BotonAccion>}
           </SeccionFormulario>
 
-          <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-            {canEdit && (
-              u.estado ? (
-                <BotonAccion
-                  variante="normal"
-                  disabled={Boolean(u.esSuperAdmin) || actualizando === u.id}
-                  onClick={() => setQuitarItem(u)}
-                >
-                  Quitarle la entrada
-                </BotonAccion>
-              ) : (
-                <BotonAccion
-                  variante="bien"
-                  disabled={Boolean(u.esSuperAdmin) || actualizando === u.id}
-                  onClick={() => void cambiarEstado(u, true)}
-                >
-                  Devolverle la entrada
-                </BotonAccion>
-              )
-            )}
-            {canDelete && (
-              <BotonAccion
-                variante="peligro"
-                disabled={Boolean(u.esSuperAdmin)}
-                title={u.esSuperAdmin ? "Cuenta de super administrador" : undefined}
-                onClick={() => setDeleteItem(u)}
-              >
-                Borrar
-              </BotonAccion>
-            )}
-          </div>
         </div>
 
-        <DialogoConfirmacion
-          abierto={!!quitarItem}
-          onCambiarAbierto={a => { if (!a) setQuitarItem(null); }}
-          titulo={`¿Quitarle la entrada a ${quitarItem?.nombre ?? nombreCorto}?`}
-          queVaAPasar={[
-            "Ya no podrá entrar al panel ni usar su cargo",
-            "Sí podrá seguir comprando por la página, como cliente",
-            "Puedes devolverle la entrada cuando quieras",
-          ]}
-          textoAccion="Sí, quitarle la entrada"
-          onConfirmar={() => { if (quitarItem) void cambiarEstado(quitarItem, false); }}
-        />
-        <DialogoConfirmacion
-          abierto={!!deleteItem}
-          onCambiarAbierto={a => { if (!a) setDeleteItem(null); }}
-          titulo={`¿Borrar la cuenta de ${deleteItem?.nombre ?? ""}?`}
-          queVaAPasar={[
-            "Se borra para siempre y no se puede deshacer",
-            "Si la cuenta ya tiene registros, no se borra: se le quita la entrada y te lo avisamos",
-          ]}
-          textoAccion="Sí, borrar la cuenta"
-          onConfirmar={() => void eliminar()}
-        />
       </div>
     );
   }
@@ -196,10 +172,10 @@ export function GestionUsuariosScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Usuarios"
-        descripcion="Todas las personas que tienen una cuenta en el sistema: clientes, empleados y administrador"
+        descripcion="Todas las cuentas: clientes, empleados y administrador"
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chip !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFilterRol("todos"); setFilterEstado("todos"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar a una persona"
           value={search}
@@ -216,10 +192,10 @@ export function GestionUsuariosScreen({
             { valor: "inactivos", etiqueta: "Inactivos" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las personas…</p>
+        <EsqueletoTarjetas texto="Cargando las personas…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar a las personas"
@@ -228,30 +204,51 @@ export function GestionUsuariosScreen({
           {errorCarga}
         </AvisoBanner>
       ) : paginados.length === 0 ? (
-        <VacioEstado icono={Users} titulo="No encontramos a nadie con eso">
-          Revisa cómo lo escribiste o prueba con otro nombre, cédula o correo.
-        </VacioEstado>
+        total === 0 ? (
+          <VacioEstado icono={Users} titulo="Todavía no hay personas">
+            Cuando alguien tenga cuenta aparecerá aquí.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Users} busqueda={search} sinTexto="No hay personas con ese filtro" onLimpiar={() => { setSearch(""); setFilterRol("todos"); setFilterEstado("todos"); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--usuarios">
           {paginados.map(u => (
             <TarjetaFila
               key={u.id_usuario}
               avatar={<Avatar u={u} tam={56} />}
               nombre={u.nombre}
               detalle={`${documentoLegible(u.tipo_documento, String(u.id_usuario))}${u.correo ? ` · ${u.correo}` : ""}`}
-              estado={
-                <div className="grid gap-2 justify-items-start">
-                  <RolesPills usuario={u} />
-                  <EstadoEntrada activo={u.estado} />
+              datos={[{ etiqueta: "Tipo", valor: rolesDeUsuario(u).join(" · ") || "Sin cargo" }]}
+              estado={<EstadoEntrada activo={u.estado} />}
+              acciones={
+                <div className="pn-acciones-icono">
+                  <BotonIcono accion="ver" texto="verDatos" onClick={() => setDetail(u)} />
+                  {canEdit && (
+                    <BotonIcono
+                      accion={u.estado ? "desactivar" : "activar"}
+                      texto={u.estado ? "quitarEntrada" : "devolverEntrada"}
+                      deshabilitado={Boolean(u.esSuperAdmin) || actualizando === u.id}
+                      motivo={u.esSuperAdmin ? "Cuenta de super administrador" : undefined}
+                      onClick={() => (u.estado ? setQuitarItem(u) : void cambiarEstado(u, true))}
+                    />
+                  )}
+                  {canDelete && (
+                    <BotonIcono
+                      accion="borrar"
+                      deshabilitado={Boolean(u.esSuperAdmin)}
+                      motivo="Cuenta de super administrador"
+                      onClick={() => setDeleteItem(u)}
+                    />
+                  )}
                 </div>
               }
-              acciones={<BotonAccion variante="normal" onClick={() => setDetail(u)}>Ver datos</BotonAccion>}
             />
           ))}
         </div>
       )}
 
-      <PaginadorGrande pagina={paginaActual} total={filtrados.length} porPagina={porPagina} onCambiar={setPage} />
+      <PaginadorGrande clave="usuarios" pagina={paginaActual} total={filtrados.length} porPagina={porPagina} onCambiar={setPage} />
 
       <section className="pn-aviso" style={{ marginTop: "1.75rem", background: "#fff", borderColor: "var(--borde-suave)", color: "var(--texto)" }}>
         <div className="pn-aviso__texto">
@@ -259,11 +256,12 @@ export function GestionUsuariosScreen({
           <p>Los clientes se agregan en Clientes y los trabajadores en Empleados. Ahí mismo se les crea la cuenta.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {onIrAClientes && <BotonAccion onClick={onIrAClientes} style={{ background: "#fff", color: "var(--texto)", borderColor: "#1a1a1a" }}>Ir a Clientes</BotonAccion>}
-          {onIrAEmpleados && <BotonAccion onClick={onIrAEmpleados} style={{ background: "#fff", color: "var(--texto)", borderColor: "#1a1a1a" }}>Ir a Empleados</BotonAccion>}
+          {onIrAClientes && <BotonAccion onClick={onIrAClientes} style={{ background: "#fff", color: "var(--texto)", borderColor: "#BFB3A6" }}>Ir a Clientes</BotonAccion>}
+          {onIrAEmpleados && <BotonAccion onClick={onIrAEmpleados} style={{ background: "#fff", color: "var(--texto)", borderColor: "#BFB3A6" }}>Ir a Empleados</BotonAccion>}
         </div>
       </section>
 
+      {dialogos}
       <DialogoConfirmacion
         variante="bloqueo"
         abierto={!!noBorrada}

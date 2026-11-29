@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { CATEGORIAS_INSUMO, type CategoriaInsumo } from "@/features/supplies/utils/supplies";
 import { type NuevoInsumoCreado, SERIF, iCls } from "@/features/purchase-orders/utils/purchase-orders";
 import { useState } from "react";
@@ -9,6 +10,8 @@ import { motion } from "motion/react";
 import { X } from "lucide-react";
 import { UnidadSelect } from "@/features/purchases/components/UnitSelect";
 import { numeroDeInput, limpiarNumeroInput } from "@/shared/utils/numberInput";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, LeyendaObligatorio, TextoError } from "@/shared/components/panel/FormField";
 
 // ─── NUEVO INSUMO MODAL ───────────────────────────────────────────────────────
 
@@ -98,68 +101,70 @@ export function NuevoInsumoModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-4">
+    <VentanaAccesible onCerrar={onClose} className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-4">
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ duration: 0.15 }}
-        className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border my-4"
+        className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border flex flex-col max-h-[calc(100dvh-2rem)]"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: SERIF }}>Crear Insumo</h3>
             <p className="text-xs text-muted-foreground mt-0.5">Completa los datos del insumo para agregarlo a la orden.</p>
           </div>
-          <button onClick={onClose} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground">
+          <button aria-label="Cerrar" onClick={onClose} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="px-6 py-5 space-y-4">
+        <div className="min-h-0 overflow-y-auto px-6 py-5 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Nombre *</label>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Nombre<Asterisco /></label>
             <input
               value={nombre}
               onChange={e => setNombre(e.target.value)}
               onBlur={() => marcarTocado("nombre")}
               autoFocus
+              aria-required="true"
               placeholder="Nombre del insumo"
               className={`${iCls} transition-colors ${(tocado.nombre || intentoGuardar) && errorNombre ? "border-red-400 focus:ring-red-300" : ""}`}
             />
             {(tocado.nombre || intentoGuardar) && errorNombre && (
-              <p className="text-xs text-red-500 mt-1 ml-0.5">{errorNombre}</p>
+              <TextoError className="text-xs mt-1 ml-0.5">{errorNombre}</TextoError>
             )}
           </div>
           {/* Bloque 3 (A5.1): la categoría es obligatoria, igual que en
               Crear Insumo de Gestión de Insumos — sin ella el insumo queda
               sin clasificar en el catálogo. */}
           <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Categoría *</label>
-            <select
+            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Categoría<Asterisco /></label>
+            <SelectorBuscable
+              aria-label="Categoría"
+              aria-required="true"
               value={categoriaId}
-              onChange={e => { setCategoriaId(e.target.value); marcarTocado("categoria"); }}
+              placeholder="Seleccionar"
+              permiteVaciar
+              // Solo categorías activas (las de la API traen estado).
+              opciones={categoriasInsumo.filter(c => c.estado !== false).map(c => ({ value: c.id, label: c.nombre }))}
+              onChange={id => { setCategoriaId(id); marcarTocado("categoria"); }}
               onBlur={() => marcarTocado("categoria")}
               className={`${iCls} transition-colors ${(tocado.categoria || intentoGuardar) && errorCategoria ? "border-red-400 focus:ring-red-300" : ""}`}
-            >
-              <option value="">Seleccionar</option>
-              {/* Solo categorías activas (las de la API traen `estado`). */}
-              {categoriasInsumo.filter(c => c.estado !== false).map(c => (
-                <option key={c.id} value={c.id}>{c.nombre}</option>
-              ))}
-            </select>
+            />
             {(tocado.categoria || intentoGuardar) && errorCategoria && (
-              <p className="text-xs text-red-500 mt-1 ml-0.5">{errorCategoria}</p>
+              <TextoError className="text-xs mt-1 ml-0.5">{errorCategoria}</TextoError>
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Unidad de Medida</label>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Unidad de Medida<Asterisco /></label>
               {/* Select personalizado (Radix, igual que los estados): el
                   `<select>` nativo desplegaba la lista CUADRADA y con el azul
                   del navegador. Bloque 3 (A5.2): con la lista compartida
                   UNIDADES_INSUMO (etiqueta larga, mismo valor guardado). */}
               <UnidadSelect
                 value={unidad}
+                obligatorio
                 unidades={UNIDADES_INSUMO}
                 onChange={(v) => {
                   setUnidad(v);
@@ -181,26 +186,27 @@ export function NuevoInsumoModal({
                 className={iCls}
               />
               {(tocado.iva || intentoGuardar) && errorIva && (
-                <p className="text-xs text-red-500 mt-1 ml-0.5">{errorIva}</p>
+                <TextoError className="text-xs mt-1 ml-0.5">{errorIva}</TextoError>
               )}
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Monto unitario *</label>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Monto unitario<Asterisco /></label>
             <input
               type="number"
               min={0}
               value={precio || ""}
+              aria-required="true"
               onChange={e => setPrecio(Number(e.target.value))}
               onBlur={() => marcarTocado("precio")}
               className={iCls}
             />
             {(tocado.precio || intentoGuardar) && errorPrecio && (
-              <p className="text-xs text-red-500 mt-1 ml-0.5">{errorPrecio}</p>
+              <TextoError className="text-xs mt-1 ml-0.5">{errorPrecio}</TextoError>
             )}
           </div>
         </div>
-        <div className="flex gap-3 px-6 py-4 border-t border-border">
+        <div className="flex gap-3 px-6 py-4 border-t border-border shrink-0">
           <button onClick={onClose} className="flex-1 py-2.5 max-md:min-h-11 border border-border rounded-xl text-sm font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors">
             Cancelar
           </button>
@@ -211,8 +217,9 @@ export function NuevoInsumoModal({
           >
             {guardando ? "Guardando…" : "Crear Insumo"}
           </button>
+          <LeyendaObligatorio />
         </div>
       </motion.div>
-    </div>
+    </VentanaAccesible>
   );
 }

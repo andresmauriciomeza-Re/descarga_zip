@@ -14,8 +14,9 @@
  *   - "insumo": ficha de un Producto Insumo → tiempo + rendimiento por
  *     preparación + insumos (SOLO crudos) + pasos.
  */
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { Fragment, useEffect, useRef, useState, type Ref } from "react";
-import { Check, ChevronDown, ChevronUp, Edit2, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { enfocarFilaNueva } from "@/shared/hooks/useFormValidation";
 import type { Insumo } from "@/features/supplies/utils/supplies";
@@ -34,6 +35,7 @@ import {
   type RInsumo,
   type TamanoFicha,
 } from "@/shared/utils/technicalSheets";
+import { Asterisco, TextoError } from "@/shared/components/panel/FormField";
 
 /** Clase de los inputs del formulario (los contextos de Crear/Editar pasan la
     suya; el modal de Insumos usa esta por defecto). */
@@ -378,22 +380,8 @@ function InsumosFichaTable({
                   {editable && (
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          title="Editar"
-                          onClick={() => onEdit(idx)}
-                          className="pn-cambiar cursor-pointer"
-                        >
-                          <Edit2 className="w-4 h-4" /> Cambiar
-                        </button>
-                        <button
-                          type="button"
-                          title="Eliminar"
-                          onClick={() => onRemove(idx)}
-                          className="pn-quitar cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" /> Quitar
-                        </button>
+                        <BotonIcono accion="editar" onClick={() => onEdit(idx)} />
+                        <BotonIcono accion="quitar" texto="quitarInsumo" onClick={() => onRemove(idx)} />
                       </div>
                     </td>
                   )}
@@ -665,6 +653,7 @@ export function FichaTecnicaEditor({
             }
           >
             {esInsumo ? "¿Cuánto se demora una tanda? (minutos)" : "Tiempo de preparación (min)"}
+            {esInsumo && <Asterisco />}
           </label>
           {/* Como todos los numéricos del sistema (punto B1): el 0 se muestra
               vacío con placeholder "0", en producto y en insumo. */}
@@ -672,19 +661,21 @@ export function FichaTecnicaEditor({
             type="number"
             min={0}
             aria-label="Tiempo de preparación"
+            aria-required={esInsumo || undefined}
             data-producto-insumo-campo={esInsumo ? "tiempo" : undefined}
             value={ficha.tiempoPreparacion === 0 ? "" : ficha.tiempoPreparacion}
             placeholder="0"
             onChange={e => onChange({ ...ficha, tiempoPreparacion: numeroDeInput(limpiarNumeroInput(e.target.value)) })}
             className={esInsumo ? filaInputCls : inputCls} />
           {esInsumo && errorTiempo && (
-            <p className="text-xs text-red-500 dark:text-red-400 leading-tight">{errorTiempo}</p>
+            <TextoError className="text-xs leading-tight">{errorTiempo}</TextoError>
           )}
         </div>
         {esInsumo ? (
           <div className="flex min-w-0 flex-col">
             <label className="flex min-h-[2.5rem] items-end text-xs font-semibold text-muted-foreground mb-2">
               {`¿Cuánto sale de cada tanda?${presentacionCantidad ? ` (× ${presentacionCantidad.etiquetaContenido})` : unidadCantidad ? ` (${unidadCantidad})` : ""}`}
+              <Asterisco />
             </label>
             {/* Vacío = cantidad sin escribir (punto B1): al consumirlo los
                 demás módulos usan `rendimientoDe`, que cae en 1 si es 0. */}
@@ -693,6 +684,7 @@ export function FichaTecnicaEditor({
                 value={ficha.rendimiento && ficha.rendimiento > 0 ? rendimientoDe(ficha) : ""}
                 placeholder="0"
                 aria-label="Cantidad a hacer"
+                aria-required="true"
                 data-producto-insumo-campo="cantidad"
                 onChange={e => onChange({ ...ficha, rendimiento: numeroDeInput(limpiarNumeroInput(e.target.value)) })}
                 className={`${filaInputCls} ${unidadCantidad && !presentacionCantidad ? "pr-16" : ""}`} />
@@ -716,12 +708,12 @@ export function FichaTecnicaEditor({
               </p>
             )}
             {errorCantidad && (
-              <p className="text-xs text-red-500 dark:text-red-400 leading-tight">{errorCantidad}</p>
+              <TextoError className="text-xs leading-tight">{errorCantidad}</TextoError>
             )}
           </div>
         ) : (
           <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-0.5">{esFichaPizza ? "Rendimiento de la pizza" : "Porciones por tamaño"}</label>
+            <label className="block text-xs font-semibold text-muted-foreground mb-0.5">{esFichaPizza ? "Rendimiento de la pizza" : <>Porciones por tamaño<Asterisco /></>}</label>
             {esFichaPizza ? (
               <p className="text-sm text-foreground bg-muted rounded-xl border border-border px-3 py-2.5">1 pizza = 8 porciones medianas o 6 grandes</p>
             ) : tamanoFijo ? (
@@ -733,10 +725,13 @@ export function FichaTecnicaEditor({
               <div className="flex flex-wrap gap-2">
                 {filas.map((fila, idx) => (
                   <div key={idx}
-                    className="flex-1 min-w-[9rem] flex items-center justify-between gap-2 px-3 py-2.5 bg-muted rounded-xl border border-border focus-within:ring-2 focus-within:ring-primary/30">
+                    className={`flex-1 min-w-[9rem] flex items-center justify-between gap-2 px-3 py-2.5 bg-muted rounded-xl border focus-within:ring-2 focus-within:ring-primary/30 ${
+                      porcionesFijas(idx, fila.tamano) ? "border-border" : "border-[var(--pn-borde-campo)]"
+                    }`}>
                     <span className="min-w-0 truncate text-sm font-medium text-foreground">{fila.tamano}</span>
                     <input type="number" min={1} step={1} value={fila.porciones}
                       aria-label={`Porciones de ${fila.tamano}`}
+                      aria-required="true"
                       readOnly={porcionesFijas(idx, fila.tamano)}
                       title={porcionesFijas(idx, fila.tamano) ? "La Grande va fija en 6 porciones" : undefined}
                       onChange={e => {
@@ -754,7 +749,7 @@ export function FichaTecnicaEditor({
                 <div className="flex gap-2 text-[0.6875rem] font-semibold text-muted-foreground mb-1">
                   <span className="flex-1 min-w-0">Tamaño</span>
                   <span className="w-20 shrink-0">Porciones</span>
-                  <span className="w-6 shrink-0" />
+                  <span className="w-[2.75rem] shrink-0" />
                 </div>
                 <div className="space-y-2">
                   {filas.map((fila, idx) => (
@@ -768,14 +763,10 @@ export function FichaTecnicaEditor({
                           <option key={t} value={t} disabled={filas.some((f, i) => i !== idx && f.tamano === t)}>{t}</option>
                         ))}
                       </select>
-                      <input type="number" min={1} step={1} value={fila.porciones} aria-label="Porciones"
+                      <input type="number" min={1} step={1} value={fila.porciones} aria-label="Porciones" aria-required="true"
                         onChange={e => updatePorcionesTamano(idx, Number(e.target.value))}
                         className="w-20 shrink-0 px-3 py-2 bg-muted rounded-xl border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30" />
-                      <button type="button" title="Quitar tamaño" onClick={() => removeTamano(idx)}
-                        disabled={filas.length === 1}
-                        className="w-6 shrink-0 p-1 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500 disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer transition-colors">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <BotonIcono accion="quitar" texto="quitarTamano" deshabilitado={filas.length === 1} onClick={() => removeTamano(idx)} />
                     </div>
                   ))}
                 </div>
@@ -794,7 +785,7 @@ export function FichaTecnicaEditor({
         {esInsumo ? (
           <>
             <label className="shrink-0 block text-xs font-semibold text-muted-foreground">
-              ¿Qué insumos lleva la receta?
+              ¿Qué insumos lleva la receta?<Asterisco />
             </label>
             <div className="relative z-20 shrink-0">
               <InsumoSearchField
@@ -861,7 +852,7 @@ export function FichaTecnicaEditor({
               <p className="shrink-0 -mt-2 text-xs text-muted-foreground">{resumenPresentacion}</p>
             )}
             {errorInsumos && (
-              <p className="shrink-0 text-xs text-red-500 dark:text-red-400 leading-tight">{errorInsumos}</p>
+              <TextoError className="shrink-0 text-xs leading-tight">{errorInsumos}</TextoError>
             )}
             {ficha.insumos.length > 0 ? (
               <div className="mt-4 min-h-0 lg:flex-1 lg:min-h-[8rem]">
@@ -889,7 +880,7 @@ export function FichaTecnicaEditor({
           </>
         ) : (
           <>
-            <label className="shrink-0 block text-xs font-semibold text-muted-foreground mb-2">Insumos</label>
+            <label className="shrink-0 block text-xs font-semibold text-muted-foreground mb-2">Insumos<Asterisco /></label>
             {ficha.insumos.length > 0 ? (
               <div className="mb-3">
                 <InsumosFichaTable
@@ -964,10 +955,7 @@ export function FichaTecnicaEditor({
                     <ChevronDown className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <button onClick={() => removePaso(idx)} title="Eliminar paso"
-                  className="p-1 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500 cursor-pointer transition-colors">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <BotonIcono accion="quitar" texto="quitarPaso" onClick={() => removePaso(idx)} />
               </li>
             ))}
           </ol>

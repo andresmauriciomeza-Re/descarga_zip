@@ -1,3 +1,4 @@
+import { TextoError } from "@/shared/components/panel/FormField";
 /** Pregunta "¿Tiene ficha técnica?" de las categorías SIN configuración en
     `CONFIG_CATEGORIA`. Va SIEMPRE como hijo directo de la cuadrícula de
     `FormFields` (por eso trae `sm:col-span-2`). `error` es la validación de
@@ -36,7 +37,7 @@ export function PreguntaTieneFicha({
           </button>
         ))}
       </div>
-      {error && <p className="text-xs text-red-500 mt-1 leading-tight">{error}</p>}
+      {error && <TextoError className="text-xs mt-1 leading-tight">{error}</TextoError>}
       {bloqueada && (
         <p className="text-[0.6875rem] text-muted-foreground mt-1 italic">
           Bloqueado: el producto ya tiene historial de ficha técnica.

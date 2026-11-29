@@ -1,3 +1,4 @@
+import { TextoRecortado } from "@/shared/components/panel/RowCard";
 import { formatearFechaHora } from "@/shared/utils/time";
 import React, { useState, useEffect } from "react";
 // Bloque 3: el "+ Crear insumo" comparte el mismo catálogo de categorías
@@ -31,15 +32,15 @@ import { SearchInput } from "@/shared/components/SearchInput";
 import { ActionIcons } from "@/shared/components/buttons/ActionIcons";
 import { Paginador } from "@/shared/components/Paginator";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { usePurchaseOrders } from "@/features/purchase-orders/hooks/usePurchaseOrders";
 import { claveEstado, type OrdenCompra, type GestionCompra, type ProveedorRef, type EstadoOrden, type OrdenItem } from "@/features/purchase-orders/utils/purchase-orders";
 import { OrdenModal } from "@/features/purchase-orders/components/PurchaseOrderModal";
@@ -573,7 +574,7 @@ export function OrdenCompraScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Orden de Compra"
-        descripcion="Los pedidos que La Sirena le hace a sus proveedores y si ya llegó la mercancía"
+        descripcion="Pedidos a proveedores y si ya llegó la mercancía"
         acciones={
           <>
             {canExportExcel && <BotonAccion icono={Download} onClick={handleDownload}>Descargar en Excel</BotonAccion>}
@@ -595,7 +596,7 @@ export function OrdenCompraScreen({
         <li><strong>3 · Completado:</strong> llegó todo con su factura</li>
       </ol>
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chipEstado !== "todas"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar una orden"
           value={search}
@@ -613,10 +614,10 @@ export function OrdenCompraScreen({
             { valor: "anulado", etiqueta: "Anuladas" },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las órdenes…</p>
+        <EsqueletoTarjetas texto="Cargando las órdenes…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar las órdenes"
@@ -625,11 +626,15 @@ export function OrdenCompraScreen({
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={ClipboardCheck} titulo="No encontramos ninguna orden">
-          Revisa cómo lo escribiste, cambia el filtro o haz un pedido nuevo.
-        </VacioEstado>
+        ordenes.length === 0 ? (
+          <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay órdenes de compra" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { onNuevaOrden(); }}>Hacer un pedido a un proveedor</BotonAccion>}>
+            Aquí quedan los pedidos que le hagas a tus proveedores.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay órdenes con ese filtro" onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--compras">
           {paged.map(o => {
             const facturas = getFacturas(o.id);
             const totalOrden = o.total ?? calcTotal(o.items);
@@ -648,15 +653,15 @@ export function OrdenCompraScreen({
                 detalle={
                   <>
                     {nit ? `NIT ${nit}` : "Sin NIT"}
-                    <br />Pidió: {resumenPedido(o) || "—"}
+                    <br /><TextoRecortado texto={`Se pidió: ${resumenPedido(o) || "—"}`} completo={o.items.length > 3 ? `Se pidió: ${o.items.map((i) => i.nombre).join(", ")}` : undefined} />
                   </>
                 }
                 datos={[
-                  { etiqueta: "Total", valor: <span style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(totalOrden)}</span> },
+                  { etiqueta: "Total", valor: <span className="pn-cifra" style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(totalOrden)}</span> },
                   {
                     etiqueta: "Factura",
                     valor: numerosFactura.length > 0
-                      ? <>Factura {numerosFactura.join(", ")}{porFacturar > 0 && <><br /><span style={{ color: "var(--ambar-texto)" }}>Por facturar {fmtCOP(porFacturar)}</span></>}</>
+                      ? <>Factura {numerosFactura.map((n, i) => <span key={n}>{i > 0 && ", "}<span className="pn-cifra">{n}</span></span>)}{porFacturar > 0 && <><br /><span style={{ color: "var(--ambar-texto)" }}>Por facturar <span className="pn-cifra">{fmtCOP(porFacturar)}</span></span></>}</>
                       : o.estado === "Borrador" || o.estado === "Anulado" ? "—" : "Falta la factura",
                   },
                 ]}
@@ -664,35 +669,33 @@ export function OrdenCompraScreen({
                   <div className="grid gap-1 justify-items-start">
                     <EstadoPill tono={tonoEstado[o.estado]}>{o.estado}</EstadoPill>
                     <span style={{ fontSize: "1rem", color: "var(--gris-texto)" }}>{fechaUltimoCambio(o)}</span>
-                    <EstadoHistorialTooltip historial={o.historialEstados ?? []} estadoColors={ESTADO_CONFIG}>
-                      <button type="button" className="pn-boton pn-boton--normal" style={{ minHeight: "2.75rem", fontSize: "1rem" }}>Ver historial</button>
-                    </EstadoHistorialTooltip>
                   </div>
                 }
                 acciones={
-                  <>
+                  <div className="pn-acciones-icono">
                     {o.estado === "Borrador" && (
-                      <BotonAccion variante="principal" onClick={() => setEstadoConfirm({ id: o.id, from: o.estado, next: "Enviado" })}>
-                        Enviar al proveedor
-                      </BotonAccion>
+                      <BotonIcono accion="enviar" onClick={() => setEstadoConfirm({ id: o.id, from: o.estado, next: "Enviado" })} />
                     )}
                     {puedeRecibir && (
-                      <BotonAccion variante="principal" onClick={() => onAbrirRecepcion?.(o)}>Ya llegó: recibir</BotonAccion>
+                      <BotonIcono accion="recibir" onClick={() => onAbrirRecepcion?.(o)} />
                     )}
+                    <EstadoHistorialTooltip historial={o.historialEstados ?? []} estadoColors={ESTADO_CONFIG}>
+                      <BotonIcono accion="historial" sinTooltip={(o.historialEstados ?? []).length > 0} />
+                    </EstadoHistorialTooltip>
                     {o.estado === "Completado" && (
-                      <BotonAccion variante="principal" onClick={() => onVerDetalle(o)}>Ver la factura</BotonAccion>
+                      <BotonIcono accion="factura" onClick={() => onVerDetalle(o)} />
                     )}
                     {o.estado === "Anulado" && (
-                      <BotonAccion variante="principal" onClick={() => onVerDetalle(o)}>Ver por qué</BotonAccion>
+                      <BotonIcono accion="motivo" onClick={() => onVerDetalle(o)} />
                     )}
-                    <BotonAccion variante="normal" onClick={() => onVerDetalle(o)}>Ver la orden</BotonAccion>
+                    <BotonIcono accion="ver" texto="verOrden" onClick={() => onVerDetalle(o)} />
                     {esBorrador(o.estado) && (
-                      <BotonAccion variante="normal" onClick={() => onEditarOrden(o)}>Cambiar</BotonAccion>
+                      <BotonIcono accion="editar" onClick={() => onEditarOrden(o)} />
                     )}
                     {!finalizada && (
-                      <BotonAccion variante="peligro" onClick={() => { setMotivoAnulacion(""); setAnularConfirm(o); }}>Anular</BotonAccion>
+                      <BotonIcono accion="anular" onClick={() => { setMotivoAnulacion(""); setAnularConfirm(o); }} />
                     )}
-                  </>
+                  </div>
                 }
               />
             );
@@ -700,7 +703,7 @@ export function OrdenCompraScreen({
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="ordenes-compra" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
 
       <AnimatePresence>
         {modal && (
@@ -779,6 +782,7 @@ export function OrdenCompraScreen({
           etiquetaMotivo="¿Por qué se anula?"
           motivoObligatorio
           textoAccion={anulandoOrden ? "Anulando…" : "Sí, anular la orden"}
+          tono="rojo"
           onConfirmar={(motivo) => { setMotivoAnulacion(motivo); void handleAnularOrden(ordenAnular, motivo); }}
         />
       )}

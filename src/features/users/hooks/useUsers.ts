@@ -1,8 +1,10 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useEffect, useMemo, useState } from "react";
 import { listarUsuarios } from "@/shared/services/authService";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import type { UsuarioListadoApi } from "@/shared/services/authService";
 import { type UsuarioGestion, normalizar } from "@/features/users/utils/users";
+import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
 
 function adaptarUsuarioApi(u: UsuarioListadoApi, index: number): UsuarioGestion {
   const nombre = u.nombre ?? "";
@@ -43,19 +45,18 @@ export function useUsers(canVer: boolean) {
   };
   useEffect(() => { if (canVer) void cargarUsuarios(); }, [canVer]);
   const filtrados = useMemo(() => {
-    const q = normalizar(search);
-    return ordenarPorIdDescendente(usuarios.filter(u => {
+    const q = normalizarTexto(search);
+    return ordenarPorRelevancia(ordenarPorIdDescendente(usuarios.filter(u => {
       const etiquetas = [u.rol, ...(u.rolesExtra ?? []), ...(u.esCliente ? ["Cliente"] : []), ...(u.esEmpleado ? ["Empleado"] : [])];
-      const coincideTexto = !q || [u.nombre, u.correo, u.tipo_documento, String(u.id_usuario), `${u.tipo_documento} ${u.id_usuario}`, ...etiquetas].some(v => normalizar(String(v ?? "")).includes(q));
+      const coincideTexto = !q || [u.nombre, u.correo, u.tipo_documento, String(u.id_usuario), `${u.tipo_documento} ${u.id_usuario}`, ...etiquetas].some(v => normalizarTexto(String(v ?? "")).includes(q));
       const coincideRol = filterRol === "todos" || etiquetas.some(r => normalizar(r) === normalizar(filterRol));
       const coincideEstado = filterEstado === "todos" || (filterEstado === "activo" ? u.estado : !u.estado);
       return coincideTexto && coincideRol && coincideEstado;
-    }), (usuario) => usuario.id_usuario);
+    }), (usuario) => usuario.id_usuario), search, (u) => u.nombre);
   }, [usuarios, search, filterRol, filterEstado]);
-  const porPagina = 10;
-  const paginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
-  const paginaActual = Math.min(page, paginas);
+  const porPagina = usePorPagina("usuarios");
+  const paginaActual = usePaginaValida(page, setPage, filtrados.length, porPagina);
   const paginados = filtrados.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
 
-  return { cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados };
+  return { total: usuarios.length, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados };
 }

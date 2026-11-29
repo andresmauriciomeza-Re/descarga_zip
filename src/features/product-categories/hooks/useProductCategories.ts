@@ -1,19 +1,21 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useEffect, useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import type { CategoriaProducto } from "@/features/product-categories/utils/product-categories";
+import { usePorPagina } from "@/shared/components/panel/LargePaginator";
 
 /** Búsqueda y paginación de categorías de producto. */
 export function useProductCategories(categorias: CategoriaProducto[]) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const PER_PAGE = 10;
+  const PER_PAGE = usePorPagina("categorias");
   const filtered = useMemo(
     () =>
-      ordenarPorIdDescendente(categorias.filter(
+      ordenarPorRelevancia(ordenarPorIdDescendente(categorias.filter(
         (c) =>
-          c.id.toLowerCase().includes(search.toLowerCase()) ||
-          c.nombre.toLowerCase().includes(search.toLowerCase()),
-      ), (categoria) => categoria.id),
+          normalizarTexto(c.id).includes(normalizarTexto(search)) ||
+          normalizarTexto(c.nombre).includes(normalizarTexto(search)),
+      ), (categoria) => categoria.id), search, (c) => c.nombre),
     [categorias, search],
   );
   const totalPages = Math.ceil(filtered.length / PER_PAGE);

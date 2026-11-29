@@ -1,3 +1,4 @@
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { type ItemFactura, fmtCOP } from "@/features/purchases/utils/purchases";
 import { calcularLineaIva, sumarTotales, etiquetaModoIvaSimple, resolverModoIva, chipIvaSinPrefijo } from "@/features/purchases/services/vat";
 import { etiquetaPresentacion } from "@/shared/utils/units";
@@ -188,22 +189,8 @@ export function TablaItemsFactura({
                         className={`flex flex-wrap items-center gap-2${editandoFila ? " invisible" : ""}`}
                         aria-hidden={editandoFila || undefined}
                       >
-                        <button
-                          type="button"
-                          onClick={() => onEdit(row)}
-                          title="Editar ítem"
-                          className="pn-boton pn-boton--normal !px-2"
-                        >
-                          Cambiar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onRemove(row.rowId)}
-                          title="Eliminar ítem"
-                          className="pn-boton pn-boton--peligro !px-2"
-                        >
-                          Quitar
-                        </button>
+                        <BotonIcono accion="editar" texto="cambiarItem" onClick={() => onEdit(row)} />
+                        <BotonIcono accion="quitar" texto="quitarItem" onClick={() => onRemove(row.rowId)} />
                       </div>
                     </td>
                     )}

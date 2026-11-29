@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
@@ -6,11 +7,13 @@ import { configDeCategoria } from "@/shared/utils/categoryConfig";
 import { mismoNombre, nombreLimpio } from "@/shared/utils/names";
 import type { Producto } from "@/features/products/utils/products";
 import { mensajeErrorProductos } from "@/features/products/services/productsApi";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
+import { Asterisco, LeyendaObligatorio, TextoError } from "@/shared/components/panel/FormField";
 
 const SERIF = "var(--font-titulo)";
 
 const iCls =
-  "w-full px-3 min-h-[2.875rem] bg-white border-2 border-[var(--borde-campo)] rounded-[0.875rem] text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30";
+  "w-full px-3 min-h-[2.875rem] bg-white border-2 border-[var(--pn-borde-campo)] rounded-[0.875rem] text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 /** Datos de una bebida ("Producto terminado") que comparten el Crear de
     Gestión de Productos y el "+ Crear producto" de Compras. */
@@ -172,15 +175,15 @@ export function CrearProductoModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 p-4">
+    <VentanaAccesible onCerrar={onClose} className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 p-4">
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ duration: 0.15 }}
-        className="bg-card rounded-[1.375rem] w-full max-w-xl shadow-2xl border-2 border-border my-4"
+        className="bg-card rounded-[1.375rem] w-full max-w-xl shadow-2xl border-2 border-border flex flex-col max-h-[calc(100dvh-2rem)]"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <h3
               className="text-lg font-bold text-foreground"
@@ -198,16 +201,17 @@ export function CrearProductoModal({
             Cerrar
           </button>
         </div>
-        <div className="px-6 py-5 space-y-4">
+        <div className="min-h-0 overflow-y-auto px-6 py-5 space-y-4">
           <div>
             <label className="pn-etiqueta">
-              Nombre *
+              Nombre<Asterisco />
             </label>
             <input
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               onBlur={() => marcarTocado("nombre")}
               autoFocus
+              aria-required="true"
               placeholder="Nombre del producto"
               className={`${iCls} transition-colors ${
                 (tocado.nombre || intentoGuardar) && errores.nombre
@@ -216,18 +220,23 @@ export function CrearProductoModal({
               }`}
             />
             {(tocado.nombre || intentoGuardar) && errores.nombre && (
-              <p style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--rojo-texto)", margin: "0.375rem 0 0" }}>{errores.nombre}</p>
+              <TextoError className="text-base mt-1.5">{errores.nombre}</TextoError>
             )}
-            {errorServidor && <p style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--rojo-texto)", margin: "0.375rem 0 0" }}>{errorServidor}</p>}
+            {errorServidor && <TextoError className="text-base mt-1.5">{errorServidor}</TextoError>}
           </div>
           <div>
             <label className="pn-etiqueta">
-              Categoría *
+              Categoría<Asterisco />
             </label>
-            <select
+            <SelectorBuscable
+              aria-label="Categoría"
+              aria-required="true"
               value={idCategoria}
-              onChange={(e) => {
-                setIdCategoria(e.target.value);
+              placeholder="Seleccionar"
+              permiteVaciar
+              opciones={categoriasTerminadas.map((c) => ({ value: c.id, label: c.nombre }))}
+              onChange={(id) => {
+                setIdCategoria(id);
                 marcarTocado("categoria");
               }}
               onBlur={() => marcarTocado("categoria")}
@@ -236,16 +245,9 @@ export function CrearProductoModal({
                   ? "border-red-400 focus:ring-red-300"
                   : ""
               }`}
-            >
-              <option value="">Seleccionar</option>
-              {categoriasTerminadas.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
+            />
             {(tocado.categoria || intentoGuardar) && errorCategoria && (
-              <p style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--rojo-texto)", margin: "0.375rem 0 0" }}>{errorCategoria}</p>
+              <TextoError className="text-base mt-1.5">{errorCategoria}</TextoError>
             )}
           </div>
           {/* Presentación (bloque 2.3): misma regla que el Crear de Gestión de
@@ -253,7 +255,7 @@ export function CrearProductoModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="pn-etiqueta">
-                Contenido *
+                Contenido<Asterisco />
               </label>
               <input
                 type="number"
@@ -263,6 +265,7 @@ export function CrearProductoModal({
                 onChange={(e) => setContenido(e.target.value)}
                 onBlur={() => marcarTocado("contenido")}
                 placeholder="Ej: 400 o 1.5"
+                aria-required="true"
                 className={`${iCls} transition-colors ${
                   (tocado.contenido || intentoGuardar) && errores.contenido
                     ? "border-red-400 focus:ring-red-300"
@@ -270,7 +273,7 @@ export function CrearProductoModal({
                 }`}
               />
               {(tocado.contenido || intentoGuardar) && errores.contenido && (
-                <p style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--rojo-texto)", margin: "0.375rem 0 0" }}>{errores.contenido}</p>
+                <TextoError className="text-base mt-1.5">{errores.contenido}</TextoError>
               )}
             </div>
             <div>
@@ -291,7 +294,7 @@ export function CrearProductoModal({
             El precio y la imagen se definen después en Gestión de Productos.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3 px-6 py-4 border-t border-border">
+        <div className="flex flex-wrap gap-3 px-6 py-4 border-t border-border shrink-0">
           <button
             onClick={onClose}
             className="flex-1 py-2.5 border border-border rounded-xl text-sm font-semibold text-foreground hover:bg-muted cursor-pointer transition-colors"
@@ -305,8 +308,9 @@ export function CrearProductoModal({
           >
             {guardando ? "Guardando…" : "Guardar el producto"}
           </button>
+          <LeyendaObligatorio />
         </div>
       </motion.div>
-    </div>
+    </VentanaAccesible>
   );
 }

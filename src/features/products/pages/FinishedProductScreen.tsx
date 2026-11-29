@@ -1,22 +1,19 @@
 import { formatearFechaHora, formatearHora } from "@/shared/utils/time";
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { PackageCheck, X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { Package, PackageCheck, X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { EstadoSelect } from "@/shared/components/StatusSelect";
+import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { SearchInput } from "@/shared/components/SearchInput";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { useFinishedProducts } from "@/features/products/hooks/useFinishedProducts";
 import type { ProductoTerminado, EstadoEntrega } from "@/features/products/utils/products";
 
 const SERIF = "var(--font-titulo)";
 
-const ESTADO_COLOR: Record<EstadoEntrega, string> = {
-  listo:      "bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300",
-  entregado:  "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300",
-};
 const ESTADO_LABEL: Record<EstadoEntrega, string> = {
   listo:     "Listo",
   entregado: "Entregado",
@@ -128,10 +125,9 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
 
       {/* Listado: la misma fila de los demás módulos */}
       {paged.length === 0 ? (
-        <div className="bg-card border border-border rounded-2xl px-4 py-14 text-center text-muted-foreground mb-4">
-          <p className="text-4xl mb-3">📦</p>
-          <p>No se encontraron productos</p>
-        </div>
+        <VacioEstado icono={Package} titulo="No se encontraron productos">
+          Aquí aparecen las pizzas del catálogo.
+        </VacioEstado>
       ) : (
         <div className="pn-lista">
           {paged.map(p => (
@@ -153,37 +149,10 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
                 { etiqueta: "Porciones / tamaño", valor: `${p.cantidad} porc. · ${p.tamano}` },
                 { etiqueta: "Recalentado", valor: p.estadoEntrega === "entregado" ? (p.recalentado ? "Sí" : "No") : "—" },
               ]}
-              estado={
-                /* La única transición es listo → entregado y pasa por el MISMO
-                   modal de confirmación del botón; entregado es estado final. */
-                <EstadoSelect
-                  value={p.estadoEntrega}
-                  onChange={next => {
-                    if (next === p.estadoEntrega) return;
-                    openConfirm(p);
-                  }}
-                  options={[
-                    {
-                      value: p.estadoEntrega,
-                      label: ESTADO_LABEL[p.estadoEntrega],
-                      color: ESTADO_COLOR[p.estadoEntrega],
-                    },
-                    ...(p.estadoEntrega === "listo"
-                      ? [{
-                          value: "entregado" as EstadoEntrega,
-                          label: ESTADO_LABEL.entregado,
-                          color: ESTADO_COLOR.entregado,
-                        }]
-                      : []),
-                  ]}
-                  disabled={p.estadoEntrega === "entregado"}
-                />
-              }
+              estado={<EstadoPill tono={p.estadoEntrega === "listo" ? "azul" : "verde"}>{ESTADO_LABEL[p.estadoEntrega]}</EstadoPill>}
               acciones={p.estadoEntrega === "listo" ? (
-                <BotonAccion variante="principal" icono={PackageCheck} onClick={() => openConfirm(p)}>
-                  Marcar como Entregada
-                </BotonAccion>
-              ) : undefined}
+                <BotonIcono accion="entregar" onClick={() => openConfirm(p)} />
+              ) : null}
             />
           ))}
         </div>

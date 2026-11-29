@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import React, { useState, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -8,19 +9,19 @@ import { toast } from "sonner";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ClipboardCheck, Download } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { SearchInput } from "@/shared/components/SearchInput";
 import { VisorImagen } from "@/shared/components/ImageViewer";
 import { Paginador } from "@/shared/components/Paginator";
@@ -42,7 +43,8 @@ import {
   mensajeErrorNoConformes,
 } from "@/features/non-conforming-products/services/nonConformingApi";
 import { useNonConformingProducts } from "@/features/non-conforming-products/hooks/useNonConformingProducts";
-import { type Tipo, PER_PAGE, type NoConformidad } from "@/features/non-conforming-products/utils/non-conforming-products";
+import { type Tipo, type NoConformidad } from "@/features/non-conforming-products/utils/non-conforming-products";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 const SERIF = "var(--font-titulo)";
 const SOLUCION_TXT: Record<string, string> = {
@@ -204,7 +206,7 @@ interface Props {
 
 export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos, ordenesProduccion, noConformidades, setNoConformidades, cargando = false, errorCarga, onReintentar, onInventarioCambiado, canCreate: _canCreate = true, canEdit = true, canDelete = true, canExportExcel = true }: Props) {
 
-  const { search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged } = useNonConformingProducts(noConformidades);
+  const { PER_PAGE, search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged } = useNonConformingProducts(noConformidades);
   const [viewItem, setViewItem] = useState<NoConformidad | null>(null);
   const [visorFoto, setVisorFoto] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -408,12 +410,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
     const sugerencias = (lista: { id: string; label: string }[], mostrar: boolean, elegir: (id: string) => void, cerrar: () => void) =>
       mostrar && lista.length > 0 ? (
-        <ul className="absolute z-30 top-full mt-1 w-full bg-card border-2 border-border rounded-xl shadow-lg max-h-56 overflow-y-auto">
+        <ul className="pn-desplegable absolute z-30 top-full mt-1 w-full bg-card border-2 border-border rounded-xl shadow-lg max-h-56 overflow-y-auto">
           {lista.map(s => (
             <li key={s.id}>
               <button
                 type="button"
                 onMouseDown={() => { elegir(s.id); cerrar(); }}
+                title={`${s.id} ${s.label.split("·").slice(1).join("·").trim()}`}
                 className="w-full text-left px-4 py-3 text-lg hover:bg-muted transition-colors cursor-pointer"
               >
                 <strong>{s.id}</strong>
@@ -457,6 +460,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
               <CampoFormulario
                 etiqueta="Producto"
+                obligatorio={!fijo}
                 ayuda={fijo ? undefined : f.tipo === "Producto"
                   ? "En pizzas, escoge el tamaño y cuenta porciones: se descuentan de lo que hay."
                   : "Lo que se pierde se descuenta del insumo."}
@@ -464,11 +468,21 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 {(p) => fijo
                   ? <div className="pn-lectura">{f.nombre}</div>
                   : (
-                    <select
+                    <SelectorBuscable
                       {...p}
                       value={idSeleccionado}
-                      onChange={e => {
-                        const sel = opcionesProducto.find(o => o.id === e.target.value);
+                      placeholder="Escoge el producto…"
+                      permiteVaciar
+                      opciones={opcionesProducto.map(o => ({
+                        value: o.id,
+                        label: o.pizza
+                          ? `${o.nombre} · medianas ${o.stockMediana ?? 0} · grandes ${o.stockGrande ?? 0}`
+                          : o.stock === null ? o.nombre : `${o.nombre} · hay ${o.stock} ${o.unidad}`,
+                        nombre: o.nombre,
+                        buscar: o.id,
+                      }))}
+                      onChange={id => {
+                        const sel = opcionesProducto.find(o => o.id === id);
                         const ids = f.tipo === "Producto insumo"
                           ? { idInsumo: sel?.id, idProducto: undefined }
                           : { idProducto: sel?.id, idInsumo: undefined };
@@ -480,22 +494,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                         });
                         else set({ ...ids, nombre: "", unidadMedida: f.tipo === "Producto" ? "und" : "", tamano: undefined });
                       }}
-                    >
-                      <option value="">Escoge el producto…</option>
-                      {opcionesProducto.map(o => (
-                        <option key={o.id} value={o.id}>
-                          {o.pizza
-                            ? `${o.nombre} · medianas ${o.stockMediana ?? 0} · grandes ${o.stockGrande ?? 0}`
-                            : o.stock === null ? o.nombre : `${o.nombre} · hay ${o.stock} ${o.unidad}`}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   )}
               </CampoFormulario>
 
               {esPizzaSeleccionada && (
                 <div>
-                  <p className="pn-etiqueta">Tamaño</p>
+                  <p className="pn-etiqueta">Tamaño{!fijo && <Asterisco />}</p>
                   {fijo ? (
                     <div className="pn-lectura">{f.tamano ?? "—"}</div>
                   ) : (
@@ -511,6 +516,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
               <CampoFormulario
                 etiqueta={esPizzaSeleccionada ? "¿Cuántas porciones?" : `¿Cuánto se perdió?${f.unidadMedida ? ` (${f.unidadMedida})` : ""}`}
+                obligatorio={!fijo}
                 ayuda={fijo ? undefined : "Se descuentan de lo que hay"}
               >
                 {(p) => fijo
@@ -528,13 +534,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
               </CampoFormulario>
             </div>
 
-            <CampoFormulario etiqueta="Motivo">
+            <CampoFormulario etiqueta="Motivo" obligatorio={!fijo}>
               {(p) => fijo
                 ? <div className="pn-lectura">{f.tipoNoConformidad}</div>
                 : <input {...p} value={f.tipoNoConformidad} onChange={e => set({ tipoNoConformidad: e.target.value })} placeholder="Ej: Masa con sabor ácido" />}
             </CampoFormulario>
 
-            <CampoFormulario etiqueta="Cuéntalo con tus palabras" opcional>
+            <CampoFormulario etiqueta="Cuéntalo con tus palabras">
               {(p) => (
                 <textarea
                   {...p}
@@ -549,7 +555,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
             {!fijo && (
               <div className="pn-grilla">
                 <div className="relative pn-campo">
-                  <label className="pn-etiqueta">Orden de cocina relacionada <span style={{ fontWeight: 400 }}>(opcional)</span></label>
+                  <label className="pn-etiqueta">Orden de cocina relacionada</label>
                   <input
                     value={f.ordenRef || ""}
                     onChange={e => { set({ ordenRef: e.target.value }); setShowOrdenSugg(true); }}
@@ -562,7 +568,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 </div>
                 {f.tipo === "Producto" && (
                   <div className="relative pn-campo">
-                    <label className="pn-etiqueta">Pedido relacionado <span style={{ fontWeight: 400 }}>(opcional)</span></label>
+                    <label className="pn-etiqueta">Pedido relacionado</label>
                     <input
                       value={f.ventaRef || ""}
                       onChange={e => { set({ ventaRef: e.target.value }); setShowVentaSugg(true); }}
@@ -594,7 +600,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                   titulo: t === "Reembolso al cliente" && !f.ventaRef ? "Solo si el reporte viene de un pedido" : undefined,
                 }))}
               />
-              <CampoFormulario etiqueta="¿Qué se hizo?" opcional>
+              <CampoFormulario etiqueta="¿Qué se hizo?">
                 {(p) => <textarea {...p} rows={2} value={f.solucion ?? ""} onChange={e => set({ solucion: e.target.value })} placeholder="Qué se hizo o se hará para resolverlo" />}
               </CampoFormulario>
             </div>
@@ -612,7 +618,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           ) : (
             <div className="grid gap-2 justify-items-start">
               <BotonAccion icono={Upload} disabled={subiendo} onClick={() => fileRef.current?.click()}>
-                {subiendo ? "Subiendo…" : "Subir una foto (opcional)"}
+                {subiendo ? "Subiendo…" : "Subir una foto"}
               </BotonAccion>
               <p className="pn-campo__ayuda">JPG, PNG o WEBP · máximo 5 MB</p>
             </div>
@@ -767,7 +773,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Productos no conformes"
-        descripcion="Lo que salió mal: pizzas que se dañaron en la cocina, insumos vencidos o pedidos que el cliente reclamó"
+        descripcion="Pizzas dañadas, insumos vencidos y reclamos de clientes"
         acciones={
           <>
             {canExportExcel && <BotonAccion icono={Download} onClick={() => downloadXLSX(allItems)}>Descargar en Excel</BotonAccion>}
@@ -780,7 +786,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         }
       />
 
-      <div className="grid gap-4 mb-6">
+      <BarraFiltros activos={[search.trim() !== "", chip !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFilterEst(""); setFiltroOrigen(""); setPage(1); }}>
         <BuscadorGrande
           etiqueta="Buscar un reporte"
           value={search}
@@ -798,10 +804,10 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
             { valor: "Producto insumo", etiqueta: "De insumos", contador: conteoTipo("Producto insumo") },
           ]}
         />
-      </div>
+      </BarraFiltros>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los reportes…</p>
+        <EsqueletoTarjetas texto="Cargando los reportes…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar los reportes"
@@ -810,9 +816,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={ClipboardCheck} titulo="No encontramos ningún reporte">
-          Revisa cómo lo escribiste, cambia el filtro o reporta algo nuevo.
-        </VacioEstado>
+        allItems.length === 0 ? (
+          <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay reportes" accion={_canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptyForm()); setShowCreate(true); }}>Reportar algo que salió mal</BotonAccion>}>
+            Aquí quedan las cosas que salieron mal.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay reportes con ese filtro" onLimpiar={() => { setSearch(""); setFilterEst(""); setFiltroOrigen(""); setPage(1); }} />
+        )
       ) : (
         <div className="pn-lista">
           {paged.map((item) => {
@@ -845,12 +855,14 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 }
                 acciones={
                   <>
-                    {canEdit && pendiente && <BotonAccion variante="principal" onClick={() => abrirCompletar(item)}>Completar</BotonAccion>}
-                    <BotonAccion variante="normal" onClick={() => setViewItem(item)}>Ver detalle</BotonAccion>
-                    {canEdit && pendiente && <BotonAccion variante="normal" onClick={() => abrirEditar(item)}>Cambiar datos</BotonAccion>}
-                    {canDelete && pendiente && !item.generadoPorSistema && (
-                      <BotonAccion variante="peligro" onClick={() => setDeleteTarget(item)}>Borrar</BotonAccion>
-                    )}
+                    <div className="pn-acciones-icono">
+                      {canEdit && pendiente && <BotonIcono accion="completar" onClick={() => abrirCompletar(item)} />}
+                      <BotonIcono accion="ver" onClick={() => setViewItem(item)} />
+                      {canEdit && pendiente && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => abrirEditar(item)} />}
+                      {canDelete && pendiente && !item.generadoPorSistema && (
+                        <BotonIcono accion="borrar" onClick={() => setDeleteTarget(item)} />
+                      )}
+                    </div>
                   </>
                 }
               />
@@ -859,7 +871,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="no-conformes" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       <p className="pn-nota">
         Lo que se daña en la cocina queda cerrado de una vez. Lo que viene de una devolución queda en «Falta completar» hasta que escribas qué se hizo.
       </p>
@@ -871,6 +883,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} style={{ width: "min(96vw, 56.25rem)" }} onInteractOutside={e => e.preventDefault()}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Reporte N.° {viewItem.id} · {viewItem.nombre}</Dialog.Title>
                 <EstadoPill tono={viewItem.estado === "Pendiente" ? "ambar" : "verde"}>{viewItem.estado === "Pendiente" ? "Falta completar" : "Cerrado"}</EstadoPill>
@@ -912,15 +925,6 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 </SeccionFormulario>
               </div>
               <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-                {canEdit && viewItem.estado === "Pendiente" && (
-                  <BotonAccion variante="principal" onClick={() => { const it = viewItem; setViewItem(null); abrirCompletar(it); }}>Completar</BotonAccion>
-                )}
-                {canEdit && viewItem.estado === "Pendiente" && (
-                  <BotonAccion variante="normal" onClick={() => { const it = viewItem; setViewItem(null); abrirEditar(it); }}>Cambiar datos</BotonAccion>
-                )}
-                {canDelete && viewItem.estado === "Pendiente" && !viewItem.generadoPorSistema && (
-                  <BotonAccion variante="peligro" onClick={() => { const it = viewItem; setViewItem(null); setDeleteTarget(it); }}>Borrar</BotonAccion>
-                )}
                 <BotonAccion variante="oscuro" onClick={() => setViewItem(null)}>Cerrar</BotonAccion>
               </div>
             </Dialog.Content>
@@ -934,12 +938,14 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--formulario pn-modal--ancho" aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">{editItem ? `Cambiar el reporte N.° ${editItem.id}` : "Reportar algo que salió mal"}</Dialog.Title>
               </div>
               <div>
                 {renderFormBody(false, editItem?.id, !!editItem)}
-                <div className="pn-dialogo__botones pn-dialogo__botones--fin">
+                <div className="pn-dialogo__botones pn-dialogo__botones--fin pn-pie-fijo">
+                  {!editItem && <LeyendaObligatorio />}
                   <BotonAccion variante="normal" onClick={() => { setShowCreate(false); setEditItem(null); }}>Cancelar</BotonAccion>
                   <BotonAccion variante="principal" disabled={guardando || subiendo} onClick={() => void (editItem ? handleEdit() : handleCreate())}>
                     {guardando ? "Guardando…" : editItem ? "Guardar cambios" : "Guardar el reporte"}
@@ -951,6 +957,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
               <Dialog.Root open={visorFoto} onOpenChange={setVisorFoto}>
                 <Dialog.Portal>
                   <Dialog.Content aria-describedby={undefined}>
+                    <DevolverFoco />
                     <Dialog.Title className="sr-only">Foto del reporte</Dialog.Title>
                     <VisorImagen src={form.evidencia ?? null} alt="Foto del reporte" onClose={() => setVisorFoto(false)} />
                   </Dialog.Content>
@@ -966,12 +973,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         <Dialog.Root open onOpenChange={(a) => { if (!a) setCompletarItem(null); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} style={{ width: "min(96vw, 45rem)" }}>
+            <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined} style={{ width: "min(96vw, 45rem)" }}>
+              <DevolverFoco />
               <div className="pn-modal__cab">
                 <Dialog.Title className="pn-modal__titulo">Completar el reporte N.° {completarItem.id} · {completarItem.nombre}</Dialog.Title>
               </div>
               <div className="grid gap-5">
-                <SeccionFormulario titulo="¿Cómo se solucionó?">
+                <SeccionFormulario titulo={<>¿Cómo se solucionó?<Asterisco /></>}>
                   <OpcionesBotones
                     etiqueta="Cómo se solucionó"
                     valor={completarForm.tipoSolucion}
@@ -983,8 +991,8 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                       titulo: t === "Reembolso al cliente" && !completarItem.ventaRef ? "Solo si el reporte viene de un pedido" : undefined,
                     }))}
                   />
-                  <div style={{ marginTop: "1.125rem" }}>
-                    <CampoFormulario etiqueta="¿Qué se hizo?" ayuda="Cuéntalo con tus palabras. Al guardar, el reporte queda cerrado y ya no se puede cambiar.">
+                  <div style={{ marginTop: "0.75rem" }}>
+                    <CampoFormulario etiqueta="¿Qué se hizo?" obligatorio ayuda="Cuéntalo con tus palabras. Al guardar, el reporte queda cerrado y ya no se puede cambiar.">
                       {(p) => (
                         <textarea
                           {...p}
@@ -997,12 +1005,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                     </CampoFormulario>
                   </div>
                 </SeccionFormulario>
-                <div className="pn-dialogo__botones" style={{ justifyContent: "flex-start" }}>
-                  <BotonAccion variante="normal" onClick={() => setCompletarItem(null)}>Todavía no</BotonAccion>
-                  <BotonAccion variante="principal" disabled={guardando} onClick={() => void handleCompletar()}>
-                    {guardando ? "Guardando…" : "Guardar y cerrar"}
-                  </BotonAccion>
-                </div>
+              </div>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "calc(var(--pn-form-separacion) + 0.5rem)", justifyContent: "flex-start" }}>
+                <BotonAccion variante="normal" onClick={() => setCompletarItem(null)}>Todavía no</BotonAccion>
+                <BotonAccion variante="principal" disabled={guardando} onClick={() => void handleCompletar()}>
+                  {guardando ? "Guardando…" : "Guardar y cerrar"}
+                </BotonAccion>
+                <LeyendaObligatorio />
               </div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -1016,6 +1025,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         titulo={`¿Borrar el reporte N.° ${deleteTarget?.id ?? ""}?`}
         queVaAPasar={["Solo se pueden borrar reportes que faltan completar", "Lo que se había descontado de la bodega vuelve a sumarse", "Se borra para siempre"]}
         textoAccion="Sí, borrar el reporte"
+        tono="rojo"
         onConfirmar={() => void handleDelete()}
       />
     </div>

@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft as IconoVolver, Tag as IconoTag } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
-import { CampoFormulario } from "@/shared/components/panel/FormField";
+import { BarraFiltros } from "@/shared/components/panel/FilterChips";
+import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
@@ -16,7 +17,7 @@ import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { MensajeError } from "@/shared/components/FormInputs";
 import { ConfirmDeleteModal } from "@/shared/components/ConfirmDeleteModal";
 import { SearchInput } from "@/shared/components/SearchInput";
@@ -32,6 +33,7 @@ import { GRUPOS_ICONOS } from "@/features/product-categories/services/categoryIc
 import { useProductCategories } from "@/features/product-categories/hooks/useProductCategories";
 import type { CategoriaProducto, EstadoCategoria } from "@/features/product-categories/utils/product-categories";
 import { estadoDe } from "@/features/product-categories/utils/product-categories";
+import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 
 /** Opciones de la pill de estado: mismos colores que Proveedores/Usuarios. Se
     usan en el selector del listado y, en solo lectura (Ver detalle y modal de
@@ -347,6 +349,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
         <Dialog.Portal>
           <Dialog.Overlay className="pn-dialogo-fondo" />
           <Dialog.Content className="pn-modal pn-modal--formulario pn-modal--ancho" aria-describedby={undefined}>
+            <DevolverFoco />
             <div className="pn-modal__cab">
               <Dialog.Title className="pn-modal__titulo">{e ? `Cambiar «${e.nombre}»` : "Agregar una categoría"}</Dialog.Title>
             </div>
@@ -354,7 +357,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
               <div className="pn-dos-columnas">
               <SeccionFormulario titulo="Datos de la categoría">
                 <div className="grid gap-4">
-                  <CampoFormulario etiqueta="Nombre" ayuda={fija ? "Las categorías originales no cambian de nombre" : "Así sale en el menú"} error={errs.nombre}>
+                  <CampoFormulario etiqueta="Nombre" obligatorio={!fija} ayuda={fija ? "Las categorías originales no cambian de nombre" : "Así sale en el menú"} error={errs.nombre}>
                     {(p) => (
                       <input
                         {...p}
@@ -375,7 +378,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                       opciones={[{ valor: "Activo", etiqueta: "Sí, mostrarla" }, { valor: "Inactivo", etiqueta: "Todavía no" }]}
                     />
                   </div>
-                  <CampoFormulario etiqueta="Descripción" opcional error={errs.descripcion}>
+                  <CampoFormulario etiqueta="Descripción" error={errs.descripcion}>
                     {(p) => (
                       <textarea
                         {...p}
@@ -390,7 +393,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
               </SeccionFormulario>
 
               <SeccionFormulario
-                titulo="Dibujo que la acompaña"
+                titulo={<>Dibujo que la acompaña{!fija && <Asterisco />}</>}
                 ayuda={fija ? "Las categorías originales no cambian de dibujo." : "Escoge un grupo y después el dibujo."}
               >
                 <div className="flex items-center gap-4 mb-4">
@@ -423,18 +426,19 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                         </button>
                       ))}
                     </div>
-                    {errs.icono && <p className="pn-campo__error" role="alert"><span>Escoge un dibujo para la categoría</span></p>}
+                    {errs.icono && <p className="pn-campo__error" role="alert"><AlertCircle size={20} aria-hidden="true" /><span>Escoge un dibujo para la categoría</span></p>}
                   </>
                 )}
               </SeccionFormulario>
               </div>
 
-              <div className="pn-dialogo__botones pn-dialogo__botones--fin">
-                <BotonAccion variante="normal" onClick={cerrar}>Cancelar</BotonAccion>
-                <BotonAccion variante="principal" disabled={guardando} onClick={() => void (e ? handleEdit() : handleCreate())}>
-                  {guardando ? "Guardando…" : e ? "Guardar cambios" : "Agregar la categoría"}
-                </BotonAccion>
-              </div>
+            </div>
+            <div className="pn-dialogo__botones pn-dialogo__botones--fin pn-pie-fijo" style={{ marginTop: "1.75rem" }}>
+              {!fija && <LeyendaObligatorio />}
+              <BotonAccion variante="normal" onClick={cerrar}>Cancelar</BotonAccion>
+              <BotonAccion variante="principal" disabled={guardando} onClick={() => void (e ? handleEdit() : handleCreate())}>
+                {guardando ? "Guardando…" : e ? "Guardar cambios" : "Agregar la categoría"}
+              </BotonAccion>
             </div>
           </Dialog.Content>
         </Dialog.Portal>
@@ -459,6 +463,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
           : ["Sus productos vuelven a salir en el menú de la página", "Los que estén agotados siguen sin poder pedirse"]}
         textoSeguro={confirmEstado?.next === "Inactivo" ? "No, dejarla como está" : "No, dejarla apagada"}
         textoAccion={confirmEstado?.next === "Inactivo" ? "Sí, apagarla" : "Sí, mostrarla"}
+        tono={confirmEstado?.next === "Inactivo" ? "neutro" : "verde"}
         onConfirmar={() => { void handleCambiarEstado(); }}
       />
       {bloqueoBorrar ? (
@@ -478,6 +483,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
           titulo={`¿Borrar la categoría ${deleteItem?.nombre ?? ""}?`}
           queVaAPasar={["No tiene productos, así que no se pierde nada más", "No se puede deshacer"]}
           textoAccion="Sí, borrarla"
+          tono="rojo"
           onConfirmar={() => { if (deleteItem) void handleDelete(deleteItem.id); }}
         />
       )}
@@ -494,7 +500,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
         </BotonRuta>
         <div className="flex flex-wrap items-center gap-4 mb-2">
           <span aria-hidden="true" style={{ fontSize: "4rem", lineHeight: 1 }}>{c.icono}</span>
-          <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0 }}>Categoría: {c.nombre}</h1>
+          <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0 }}>Categoría: {c.nombre}</h1>
           <PillEstado c={c} />
         </div>
         <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>{c.descripcion?.trim() || "Todavía no tiene descripción"}</p>
@@ -502,13 +508,6 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
           <p style={{ fontSize: "1.375rem", fontWeight: 600, margin: 0 }}>{cuentaMenu(c)}</p>
           <p className="pn-seccion__ayuda" style={{ margin: "0.5rem 0 0" }}>Para ver y cambiar cada producto, entra a Productos.</p>
         </SeccionFormulario>
-        <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-          {canEdit && <BotonAccion variante="principal" onClick={() => abrirEditar(c)}>Cambiar nombre o dibujo</BotonAccion>}
-          {canEdit && (
-            <BotonAccion variante={apagada(c) ? "bien" : "normal"} onClick={() => pedirCambioEstado(c)}>{apagada(c) ? "Encender" : "Apagar"}</BotonAccion>
-          )}
-          {canDelete && <BotonAccion variante="peligro" onClick={() => pedirEliminar(c)}>Borrar</BotonAccion>}
-        </div>
         {dialogos}
       </div>
     );
@@ -524,7 +523,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
       />
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las categorías…</p>
+        <EsqueletoTarjetas texto="Cargando las categorías…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar las categorías"
@@ -534,19 +533,23 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
         </AvisoBanner>
       ) : (
         <>
-          <div style={{ marginBottom: "1.5rem" }}>
+          <BarraFiltros activos={[search.trim() !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setPage(1); }}>
             <BuscadorGrande
               etiqueta="Buscar una categoría"
               value={search}
               onChange={ev => { setSearch(ev.target.value); setPage(1); }}
               placeholder="Escribe el nombre de la categoría"
             />
-          </div>
+          </BarraFiltros>
 
           {filtered.length === 0 ? (
-            <VacioEstado icono={IconoTag} titulo="No encontramos ninguna categoría">
-              Revisa cómo lo escribiste o agrega una nueva.
-            </VacioEstado>
+            categorias.length === 0 ? (
+              <VacioEstado icono={IconoTag} titulo="Todavía no hay categorías" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirCrear}>Agregar una categoría</BotonAccion>}>
+                Sirven para ordenar los productos del menú.
+              </VacioEstado>
+            ) : (
+              <SinResultados icono={IconoTag} busqueda={search} sinTexto="No hay categorías con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+            )
           ) : (
             <div className="pn-lista">
               {paged.map(c => (
@@ -558,17 +561,25 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                   datos={[{ etiqueta: "En el menú", valor: cuentaMenu(c) }]}
                   estado={<PillEstado c={c} />}
                   acciones={
-                    <>
-                      <BotonAccion variante="normal" onClick={() => setDetailItem(c)}>Ver sus productos</BotonAccion>
-                      {canEdit && <BotonAccion variante="normal" onClick={() => abrirEditar(c)}>Cambiar nombre</BotonAccion>}
-                    </>
+                    <div className="pn-acciones-icono">
+                      <BotonIcono accion="ver" texto="verProductos" onClick={() => setDetailItem(c)} />
+                      {canEdit && <BotonIcono accion="editar" texto="cambiarNombreDibujo" onClick={() => abrirEditar(c)} />}
+                      {canEdit && (
+                        <BotonIcono
+                          accion={apagada(c) ? "activar" : "desactivar"}
+                          texto={apagada(c) ? "encender" : "apagarCategoria"}
+                          onClick={() => pedirCambioEstado(c)}
+                        />
+                      )}
+                      {canDelete && <BotonIcono accion="borrar" onClick={() => pedirEliminar(c)} />}
+                    </div>
                   }
                 />
               ))}
             </div>
           )}
 
-          <PaginadorGrande pagina={Math.min(page, Math.max(1, totalPages))} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          <PaginadorGrande clave="categorias" pagina={Math.min(page, Math.max(1, totalPages))} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
           <p className="pn-nota">Si apagas una categoría, sus productos se esconden del menú de la página. No se borra nada.</p>
         </>
       )}

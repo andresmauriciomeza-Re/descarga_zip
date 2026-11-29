@@ -54,6 +54,8 @@ interface UnidadSelectProps {
   mostrarValorSeleccionadoCorto?: boolean;
   /** Atributo de enfoque opcional para flujos de validación del formulario. */
   dataField?: string;
+  /** Marca el campo con `aria-required`. */
+  obligatorio?: boolean;
 }
 
 const campoPorDefecto = "bg-muted border border-border text-foreground";
@@ -68,6 +70,7 @@ export function UnidadSelect({
   placeholder = "Seleccionar...",
   mostrarValorSeleccionadoCorto = false,
   dataField,
+  obligatorio,
 }: UnidadSelectProps) {
   /* Lista por defecto: las UNIDADES del catálogo de Compras, texto = valor.
      Se calcula AQUÍ (y no a nivel de módulo) para que este archivo no lea
@@ -98,6 +101,7 @@ export function UnidadSelect({
     >
       <Select.Trigger
         aria-label={ariaLabel}
+        aria-required={obligatorio || undefined}
         title={listaUnidades.find((unidad) => unidad.valor === value)?.ayuda}
         data-producto-insumo-campo={dataField}
         className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 min-h-[2.875rem] text-base focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors ${fieldClassName} ${
@@ -123,13 +127,7 @@ export function UnidadSelect({
           avoidCollisions
           collisionPadding={8}
           onWheel={(event) => event.stopPropagation()}
-          style={{
-            width: "max-content",
-            minWidth: "var(--radix-select-trigger-width)",
-            maxWidth: "calc(100vw - 1rem)",
-            maxHeight: "min(15rem, var(--radix-select-content-available-height))",
-          }}
-          className="z-[100] bg-popover text-popover-foreground rounded-md shadow-lg border border-border overflow-hidden"
+          className="pn-desplegable pn-desplegable--radix z-[100] bg-popover text-popover-foreground rounded-md shadow-lg border border-border overflow-hidden"
         >
           <Select.Viewport
             ref={viewportRef}

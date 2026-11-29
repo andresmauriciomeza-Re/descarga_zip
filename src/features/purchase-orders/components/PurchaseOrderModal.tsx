@@ -1,3 +1,5 @@
+import { normalizarTexto } from "@/shared/utils/names";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 import { type OrdenCompra, type ProveedorRef, type OrdenFormData, type OrdenItem, type EstadoOrden, iPaginaCls, iCls, FORM_MAXW_PAGINA, FORM_MAXW, SERIF, opcionesEstado, fmtCOP } from "@/features/purchase-orders/utils/purchase-orders";
 import type { Insumo } from "@/features/supplies/utils/supplies";
 import type { Producto } from "@/features/products/utils/products";
@@ -100,13 +102,13 @@ export function OrdenModal({
   };
 
   const provSugs = useMemo(() => {
-    const q = provQuery.trim().toLowerCase();
+    const q = normalizarTexto(provQuery);
     const base = q
       ? proveedores.filter(p =>
-          p.nombre.toLowerCase().includes(q) ||
-          p.nit.toLowerCase().includes(q) ||
-          p.asesorComercial.toLowerCase().includes(q) ||
-          p.email.toLowerCase().includes(q)
+          normalizarTexto(p.nombre).includes(q) ||
+          normalizarTexto(p.nit).includes(q) ||
+          normalizarTexto(p.asesorComercial).includes(q) ||
+          normalizarTexto(p.email).includes(q)
         )
       : proveedores;
     return base.slice(0, 3);
@@ -527,6 +529,7 @@ export function OrdenModal({
   /** Crear y cambiar a pantalla completa: formulario a la izquierda y lista a
    *  la derecha desde 1200px; por debajo se apilan. */
   const dosPaneles = isPage && !isView;
+  const Contenedor = isPage ? "div" : VentanaAccesible;
   const botonesPagina = (
     <>
       <button onClick={salir} className="pn-boton pn-boton--normal flex-1">
@@ -552,7 +555,8 @@ export function OrdenModal({
             : "fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-hidden"
         }
       >
-        <div
+        <Contenedor
+          {...(!isPage && { onCerrar: salir, cerrarConEscape: isView })}
           className={
             isPage
               ? CLASES_DOS_PANELES.interior
@@ -688,7 +692,7 @@ export function OrdenModal({
                               formulario (z-50), para que el badge de Estado no
                               se monte sobre la lista. */}
                           {showProvSug && (
-                            <div className="absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden">
+                            <div className="pn-desplegable pn-desplegable--doble absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50">
                               {/* Opción "+ Crear proveedor" PRIMERA */}
                               <button
                                 type="button"
@@ -705,6 +709,7 @@ export function OrdenModal({
                                   key={p.nit}
                                   type="button"
                                   onMouseDown={() => selectProv(p)}
+                                  title={`${p.nombre} · NIT ${p.nit}`}
                                   className={`w-full text-left px-3 py-2.5 text-base hover:bg-muted cursor-pointer border-b border-border last:border-0 ${form.proveedor === p.nombre ? "bg-muted/60" : ""}`}
                                 >
                                   <p className="font-semibold text-foreground flex items-center gap-1.5">
@@ -1167,7 +1172,7 @@ export function OrdenModal({
               </div>
             )}
           </motion.div>
-        </div>
+        </Contenedor>
       </div>
 
       <AnimatePresence>

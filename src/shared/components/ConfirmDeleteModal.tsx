@@ -1,7 +1,6 @@
-import { motion } from "motion/react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
-
-const SERIF = "var(--font-titulo)";
+import { BotonAccion } from "@/shared/components/buttons/ActionButton";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 interface ConfirmDeleteModalProps {
   title: string;
@@ -11,6 +10,8 @@ interface ConfirmDeleteModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   neutro?: boolean;
+  /** Acción que no borra nada (guardar, cambiar): botón e icono verdes. */
+  verde?: boolean;
   loading?: boolean;
   /** Modo informativo (punto 3, proveedores): icono ámbar y UN solo botón
    *  "Entendido", sin Cancelar ni confirmación. Es opt-in: el resto de
@@ -26,59 +27,35 @@ export function ConfirmDeleteModal({
   confirmLabel = "Eliminar",
   cancelLabel = "Cancelar",
   neutro = false,
+  verde = false,
   loading = false,
   informativo = false,
 }: ConfirmDeleteModalProps) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <motion.div
-        initial={{ scale: 0.95, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.95, opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        className="bg-card rounded-2xl p-6 w-full max-w-md shadow-2xl border border-border"
-      >
+    <VentanaAccesible onCerrar={loading ? undefined : onCancel} className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm">
+      <div className="pn-dialogo">
         <div className="flex items-center gap-3 mb-3">
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${informativo ? "bg-amber-100" : neutro ? "bg-muted" : "bg-red-100"}`}>
-            {neutro && !informativo
-              ? <CheckCircle2 className="w-5 h-5 text-foreground" />
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${informativo ? "bg-amber-100" : verde ? "bg-emerald-100" : neutro ? "bg-muted" : "bg-red-100"}`}>
+            {(neutro || verde) && !informativo
+              ? <CheckCircle2 className={`w-5 h-5 ${verde ? "text-emerald-600" : "text-foreground"}`} />
               : <AlertCircle className={`w-5 h-5 ${informativo ? "text-amber-600" : "text-red-600"}`} />}
           </div>
-          <h3
-            className="text-xl font-bold text-foreground"
-            style={{ fontFamily: SERIF }}
-          >
-            {title}
-          </h3>
+          <h2 style={{ margin: 0 }}>{title}</h2>
         </div>
-        <p className="text-muted-foreground mb-6 leading-relaxed">{message}</p>
-        {informativo ? (
-          <button
-            onClick={onCancel}
-            disabled={loading}
-            className="w-full py-3 bg-primary text-white rounded-xl font-semibold hover:bg-red-700 cursor-pointer transition-colors active:scale-95"
-          >
-            Entendido
-          </button>
-        ) : (
-          <div className="flex gap-3">
-            <button
-            onClick={onCancel}
-              disabled={loading}
-              className="flex-1 py-3 border border-border rounded-xl font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
-            >
-              {cancelLabel}
-            </button>
-            <button
-              onClick={onConfirm}
-              disabled={loading}
-              className={`flex-1 py-3 rounded-xl font-semibold cursor-pointer active:scale-95 ${neutro ? "bg-foreground text-background hover:opacity-90" : "bg-red-600 text-white hover:bg-red-700"}`}
-            >
-              {loading ? "Guardando…" : confirmLabel}
-            </button>
-          </div>
-        )}
-      </motion.div>
-    </div>
+        <div className="pn-dialogo__caja">{message}</div>
+        <div className="pn-dialogo__botones">
+          {informativo ? (
+            <BotonAccion data-foco-inicial variante="oscuro" onClick={onCancel} disabled={loading}>Entendido</BotonAccion>
+          ) : (
+            <>
+              <BotonAccion data-foco-inicial variante="oscuro" onClick={onCancel} disabled={loading}>{cancelLabel}</BotonAccion>
+              <BotonAccion variante={verde ? "bien" : neutro ? "normal" : "peligro"} onClick={onConfirm} disabled={loading}>
+                {loading ? "Guardando…" : confirmLabel}
+              </BotonAccion>
+            </>
+          )}
+        </div>
+      </div>
+    </VentanaAccesible>
   );
 }

@@ -749,7 +749,7 @@ export function CompactInsumoForm({
             </div>
 
             {!readOnly && !disabled && showSuggestions && (
-              <div className="absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden">
+              <div className="pn-desplegable pn-desplegable--doble absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50">
                 {/* "+ Crear insumo" es SIEMPRE la primera opción para que
                     "+" no esconda el botón de alta de insumo. */}
                 {!ocultarCrearInsumo && onCrearInsumo && (
@@ -779,6 +779,7 @@ export function CompactInsumoForm({
                     // Tab desde el buscador pasa al siguiente campo y cierra.
                     tabIndex={-1}
                     onMouseDown={() => onSelectSuggestion(ins)}
+                    title={ins.nombre}
                     className="w-full text-left px-3 py-2.5 text-base hover:bg-muted cursor-pointer border-b border-border last:border-0"
                   >
                     <p className="font-semibold text-foreground">{ins.nombre}</p>
