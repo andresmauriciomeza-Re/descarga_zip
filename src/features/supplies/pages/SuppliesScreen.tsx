@@ -954,7 +954,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       </BarraFiltros>
 
       <HojaListado listado="insumos" className="pn-lista--insumos"
-        paginacion={<PaginadorGrande clave="insumos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los insumos…" />

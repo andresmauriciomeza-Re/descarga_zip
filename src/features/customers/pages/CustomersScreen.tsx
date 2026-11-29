@@ -40,7 +40,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
   /** Correo de la cuenta con la que se abrió la sesión (su propio cliente). */
   sesionCorreo?: string;
 }) {
-  const { clientes, cargando, errorCarga, cargarClientes, search, setSearch, filterEstado, setFiltro, sortBy, setSortBy, setPage, total, inact, filtered, PER_PAGE, pageActual, paged } = useCustomers();
+  const { clientes, cargando, errorCarga, cargarClientes, search, setSearch, filterEstado, setFiltro, sortBy, setSortBy, setPage, total, inact, filtered, pageActual, paged } = useCustomers();
   const [detailItem,   setDetailItem] = useState<Cliente | null>(null);
   const [showCreate,   setShowCreate] = useState(false);
   const [newNombre,    setNewNombre]  = useState("");
@@ -308,7 +308,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
       </BarraFiltros>
 
       <HojaListado listado="clientes" className="pn-lista--clientes"
-        paginacion={<PaginadorGrande clave="clientes" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los clientes…" />

@@ -27,16 +27,14 @@ export function GestionUsuariosScreen({
   canVer = true,
   canEdit = true,
   canDelete = true,
-  onIrAClientes,
   onIrAEmpleados,
 }: {
   canVer?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
-  onIrAClientes?: () => void;
   onIrAEmpleados?: () => void;
 }) {
-  const { total, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados } = useUsers(canVer);
+  const { total, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, paginaActual, paginados } = useUsers(canVer);
   const [detail, setDetail] = useState<UsuarioGestion | null>(null);
   const [deleteItem, setDeleteItem] = useState<UsuarioGestion | null>(null);
   const [quitarItem, setQuitarItem] = useState<UsuarioGestion | null>(null);
@@ -195,7 +193,7 @@ export function GestionUsuariosScreen({
       </BarraFiltros>
 
       <HojaListado listado="usuarios" className="pn-lista--usuarios"
-        paginacion={<PaginadorGrande clave="usuarios" pagina={paginaActual} total={filtrados.length} porPagina={porPagina} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={paginaActual} total={filtrados.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando las personas…" />
@@ -249,17 +247,6 @@ export function GestionUsuariosScreen({
           ))
         )}
       </HojaListado>
-
-      <section className="pn-aviso" style={{ marginTop: "1.75rem", background: "#fff", borderColor: "var(--borde-suave)", color: "var(--texto)" }}>
-        <div className="pn-aviso__texto">
-          <h2>¿Quieres agregar a alguien?</h2>
-          <p>Los clientes se agregan en Clientes y los trabajadores en Empleados. Ahí mismo se les crea la cuenta.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          {onIrAClientes && <BotonAccion onClick={onIrAClientes} style={{ background: "#fff", color: "var(--texto)", borderColor: "#BFB3A6" }}>Ir a Clientes</BotonAccion>}
-          {onIrAEmpleados && <BotonAccion onClick={onIrAEmpleados} style={{ background: "#fff", color: "var(--texto)", borderColor: "#BFB3A6" }}>Ir a Empleados</BotonAccion>}
-        </div>
-      </section>
 
       {dialogos}
       <DialogoConfirmacion

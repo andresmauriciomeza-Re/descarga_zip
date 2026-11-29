@@ -30,7 +30,7 @@ interface PizzaStock {
 
 export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[] }) {
 
-  const { productos, setProductos, search, setSearch, page, setPage, PER_PAGE, filtered, paged, listos, entregados } = useFinishedProducts();
+  const { productos, setProductos, search, setSearch, page, setPage, filtered, paged, listos, entregados } = useFinishedProducts();
   // Estado del modal de entrega
   const [confirmItem,  setConfirmItem]  = useState<ProductoTerminado | null>(null);
   const [recalentado,  setRecalentado]  = useState(false);
@@ -158,7 +158,7 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />
 
       {/* ── Modal: Confirmar Entrega ── */}
       <AnimatePresence>

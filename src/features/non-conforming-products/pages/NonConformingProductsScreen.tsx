@@ -20,7 +20,7 @@ import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChip
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { SearchInput } from "@/shared/components/SearchInput";
 import { VisorImagen } from "@/shared/components/ImageViewer";
@@ -206,7 +206,7 @@ interface Props {
 
 export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos, ordenesProduccion, noConformidades, setNoConformidades, cargando = false, errorCarga, onReintentar, onInventarioCambiado, canCreate: _canCreate = true, canEdit = true, canDelete = true, canExportExcel = true }: Props) {
 
-  const { PER_PAGE, search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged } = useNonConformingProducts(noConformidades);
+  const { search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged } = useNonConformingProducts(noConformidades);
   const [viewItem, setViewItem] = useState<NoConformidad | null>(null);
   const [visorFoto, setVisorFoto] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -807,7 +807,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
       </BarraFiltros>
 
       <HojaListado listado="noConformes"
-        paginacion={<PaginadorGrande clave="no-conformes" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los reportes…" />
@@ -840,12 +840,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                   </span>
                 }
                 nombre={item.tamano ? `${item.nombre} · ${item.tamano}` : item.nombre}
-                detalle={
-                  <>
-                    Motivo: <strong>{item.tipoNoConformidad}</strong>
-                    {item.descripcionProblema ? ` · ${item.descripcionProblema}` : ""}
-                  </>
-                }
+                detalle={<TextoRecortado texto={`Motivo: ${item.tipoNoConformidad}${item.descripcionProblema ? ` · ${item.descripcionProblema}` : ""}`} />}
                 datos={[{ etiqueta: "Cantidad", valor: textoCantidad(item) }]}
                 estado={
                   <div className="grid gap-1 justify-items-start">

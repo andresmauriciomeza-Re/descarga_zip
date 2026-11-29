@@ -11,29 +11,28 @@ const COLOR_TONO: Record<TonoPill, string> = {
   morado: "var(--morado-texto)",
 };
 
-/** Texto largo y no crítico (listas de productos): dos líneas y, si queda algo
+/** Texto largo y no crítico (listas de productos): una línea y, si queda algo
  *  sin ver, el texto completo en un tooltip con mouse y teclado. No usar con
  *  cifras, fechas, documentos, estados ni advertencias. */
-export function TextoRecortado({ texto, completo = texto }: { texto: string; completo?: string }) {
+export function TextoRecortado({ texto }: { texto: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [cortado, setCortado] = useState(false);
   const [abierto, setAbierto] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const medir = () => setCortado(el.scrollHeight > el.clientHeight + 1);
+    const medir = () => setCortado(el.scrollWidth > el.clientWidth);
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(el);
     return () => observador.disconnect();
   }, [texto]);
-  const falta = cortado || completo !== texto;
   return (
-    <Tooltip open={falta && abierto} onOpenChange={setAbierto}>
+    <Tooltip open={cortado && abierto} onOpenChange={setAbierto}>
       <TooltipTrigger asChild>
-        <span ref={ref} className="pn-recorte" tabIndex={falta ? 0 : undefined}>{texto}</span>
+        <span ref={ref} className="pn-recorte" tabIndex={cortado ? 0 : undefined}>{texto}</span>
       </TooltipTrigger>
-      <TooltipContent className="pn-tooltip" sideOffset={6}>{completo}</TooltipContent>
+      <TooltipContent className="pn-tooltip pn-recorte__tooltip" sideOffset={6}>{texto}</TooltipContent>
     </Tooltip>
   );
 }

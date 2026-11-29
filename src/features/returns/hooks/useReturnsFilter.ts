@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { compararIdsDesc } from "@/shared/utils/sortById";
 import { etiquetaEstadoDev } from "@/features/returns/utils/returns";
@@ -45,7 +45,7 @@ export function useReturnsFilter(pendientes: Venta[], resueltas: Venta[]) {
   }), search, (dev) => dev.usuario, (dev) => [dev.id]);
 
   // Si la lista se acorta (al resolver una), no queda en una página vacía.
-  const porPagina = usePorPagina("devoluciones");
+  const porPagina = REGISTROS_POR_PAGINA;
   const pageActual = usePaginaValida(page, setPage, visibles.length, porPagina);
   const paged = visibles.slice((pageActual - 1) * porPagina, pageActual * porPagina);
 

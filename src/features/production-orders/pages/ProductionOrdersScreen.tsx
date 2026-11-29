@@ -6,7 +6,7 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, REGISTROS_POR_PAGINA, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -1221,7 +1221,7 @@ export function OrdenProduccionScreen({
   const terminadasHoy = filtradas.filter((o) => o.estadoOrden === "completada" && esHoy(ultimoCambio(o)));
   const idsAgrupadas = new Set([...enCocina, ...porEmpezar, ...terminadasHoy].map((o) => o.id));
   const otras = filtradas.filter((o) => !idsAgrupadas.has(o.id));
-  const PER_PAGE = usePorPagina("produccion");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
   const paginaOtras = usePaginaValida(page, setPage, otras.length, PER_PAGE);
   const pagedOtras = otras.slice((paginaOtras - 1) * PER_PAGE, paginaOtras * PER_PAGE);
   const ESTADO_GLORIA: Record<EstadoOrden, string> = {
@@ -1395,7 +1395,7 @@ export function OrdenProduccionScreen({
       </BarraFiltros>
 
       <HojaListado listado="produccion" className="pn-ordenes"
-        paginacion={!cargando && !errorCarga && verOtras ? <PaginadorGrande clave="produccion" pagina={paginaOtras} total={otras.length} porPagina={PER_PAGE} onCambiar={setPage} /> : undefined}
+        paginacion={!cargando && !errorCarga && verOtras ? <PaginadorGrande pagina={paginaOtras} total={otras.length} onCambiar={setPage} /> : undefined}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando las órdenes…" />
@@ -1427,7 +1427,7 @@ export function OrdenProduccionScreen({
             )}
             {grupo("En la cocina ahora", enCocina)}
             {grupo("Por empezar", porEmpezar)}
-            {grupo("Terminadas hoy", terminadasHoy)}
+            {terminadasHoy.map(tarjetaOrden)}
 
             <div className="pn-hoja__seccion">
               <BotonAccion variante="normal" onClick={() => { setVerOtras((v) => !v); setPage(1); }}>

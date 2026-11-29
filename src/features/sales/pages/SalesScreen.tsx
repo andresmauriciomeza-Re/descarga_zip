@@ -1289,7 +1289,7 @@ export function VentasScreen({
   canEdit?: boolean;
   canExportExcel?: boolean;
 }) {
-  const { search, setSearch, estadoFiltro, setEstadoFiltro, page, setPage, PER_PAGE, filtered, paged } = useSales(pedidos);
+  const { search, setSearch, estadoFiltro, setEstadoFiltro, page, setPage, filtered, paged } = useSales(pedidos);
   const [showCreate, setShowCreate] = useState(false);
   const [detailItem, setDetailItem] = useState<Venta | null>(
     null,
@@ -1961,7 +1961,7 @@ export function VentasScreen({
       </BarraFiltros>
 
       <HojaListado listado="ventas" className="pn-lista--ventas"
-        paginacion={<PaginadorGrande clave="ventas" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando && pedidos.length === 0 ? (
           <EsqueletoTarjetas texto="Cargando los pedidos…" />

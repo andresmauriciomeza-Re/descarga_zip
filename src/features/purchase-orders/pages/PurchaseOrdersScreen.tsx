@@ -284,7 +284,7 @@ export function OrdenCompraScreen({
   canCreate = true, canEdit = true,
   canExportExcel = true,
 }: Props) {
-  const { search, setSearch, chipEstado, setChipEstado, getFacturas, filtered, PER_PAGE, pageActual, paged } = usePurchaseOrders(gestiones, ordenes, proveedores, page, setPage);
+  const { search, setSearch, chipEstado, setChipEstado, getFacturas, filtered, pageActual, paged } = usePurchaseOrders(gestiones, ordenes, proveedores, page, setPage);
   const [modal, setModal] = useState<{ mode: "create" | "edit" | "view"; orden?: OrdenCompra } | null>(null);
   const [recepcionOrden, setRecepcionOrden] = useState<OrdenCompra | null>(null);
   const [sendConfirm, setSendConfirm] = useState<OrdenCompra | null>(null);
@@ -563,10 +563,6 @@ export function OrdenCompraScreen({
 
   const numeroOrden = (id: string) => id.replace(/^\D+-?0*/, "") || id;
   const tonoEstado: Record<EstadoOrden, TonoPill> = { Borrador: "gris", Enviado: "azul", Completado: "verde", Anulado: "rojo" };
-  const resumenPedido = (o: OrdenCompra) => {
-    const nombres = o.items.map((i) => i.nombre);
-    return nombres.length <= 3 ? nombres.join(", ") : `${nombres.slice(0, 3).join(", ")} y ${nombres.length - 3} más`;
-  };
   const dialogoEstado = estadoConfirm;
   const ordenAnular = anularConfirm;
 
@@ -617,7 +613,7 @@ export function OrdenCompraScreen({
       </BarraFiltros>
 
       <HojaListado listado="ordenesCompra" className="pn-lista--compras"
-        paginacion={<PaginadorGrande clave="ordenes-compra" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando las órdenes…" />
@@ -655,7 +651,7 @@ export function OrdenCompraScreen({
                 detalle={
                   <>
                     {nit ? `NIT ${nit}` : "Sin NIT"}
-                    <br /><TextoRecortado texto={`Se pidió: ${resumenPedido(o) || "—"}`} completo={o.items.length > 3 ? `Se pidió: ${o.items.map((i) => i.nombre).join(", ")}` : undefined} />
+                    <br /><TextoRecortado texto={`Se pidió: ${o.items.map((i) => i.nombre).join(", ") || "—"}`} />
                   </>
                 }
                 datos={[

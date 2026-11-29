@@ -2,13 +2,13 @@ import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useEffect, useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import type { CategoriaProducto } from "@/features/product-categories/utils/product-categories";
-import { usePorPagina } from "@/shared/components/panel/LargePaginator";
+import { REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 
 /** Búsqueda y paginación de categorías de producto. */
 export function useProductCategories(categorias: CategoriaProducto[]) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const PER_PAGE = usePorPagina("categorias");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
   const filtered = useMemo(
     () =>
       ordenarPorRelevancia(ordenarPorIdDescendente(categorias.filter(

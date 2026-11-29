@@ -18,7 +18,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, REGISTROS_POR_PAGINA, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -198,7 +198,7 @@ export function GestionEmpleadosScreen({
 
   // Mismo tamaño de página que el resto de listados: la tabla
   // nunca lleva scroll interno, la navegación es solo por el paginador.
-  const PER_PAGE = usePorPagina("empleados");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   // La página efectiva nunca puede pasar de totalPages: si el conjunto filtrado
@@ -901,7 +901,7 @@ export function GestionEmpleadosScreen({
       </BarraFiltros>
 
       <HojaListado listado="empleados" className="pn-lista--empleados"
-        paginacion={<PaginadorGrande clave="empleados" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los empleados…" />

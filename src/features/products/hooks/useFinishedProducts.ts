@@ -1,3 +1,4 @@
+import { REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
@@ -10,7 +11,7 @@ const INITIAL_PRODUCTOS: ProductoTerminado[] = [
   { id:"ORD-005", idReceta:"REC-005", nombreReceta:"Veggie Mediterránea", fechaEntrega:"2024-01-17", horaEntrega:"19:30", cantidad:8,  tamano:"Grande", estadoEntrega:"listo" },
 ];
 
-const PER_PAGE = 10;
+const PER_PAGE = REGISTROS_POR_PAGINA;
 
 /** Productos terminados: búsqueda, paginación y conteos. */
 export function useFinishedProducts() {

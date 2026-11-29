@@ -10,7 +10,7 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { REGISTROS_POR_PAGINA, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
@@ -931,7 +931,7 @@ export function GestionProductosScreen({
   };
 
   const [page, setPage] = useState(1);
-  const PER_PAGE = usePorPagina("productos");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
 
   const filtered = useMemo(() => {
     const q = normalizarTexto(search);
@@ -2822,7 +2822,7 @@ export function GestionProductosScreen({
       </BarraFiltros>
 
       <HojaListado listado="productos" className="pn-lista--productos"
-        paginacion={<PaginadorGrande clave="productos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
       >
         {cargandoProductos ? (
           <EsqueletoTarjetas texto="Cargando los productos…" />

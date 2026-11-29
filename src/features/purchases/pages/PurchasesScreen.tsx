@@ -21,7 +21,7 @@ import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { ConfirmModal } from "@/features/purchase-orders/components/ConfirmModal";
 import type { GestionCompra, OrdenItem, OrdenCompra, EstadoGestion, EstadoOrden, ProveedorRef } from "@/features/purchase-orders/utils/purchase-orders";
@@ -210,7 +210,7 @@ export function GestionCompraScreen({
   canEdit = true,
   canExportExcel = true,
 }: Props) {
-  const { search, setSearch, setPage, chipEstado, setChipEstado, getOrden, filtered, PER_PAGE, pageActual, paged } = usePurchases(ordenes, gestiones);
+  const { search, setSearch, setPage, chipEstado, setChipEstado, getOrden, filtered, pageActual, paged } = usePurchases(ordenes, gestiones);
   const [detail, setDetail]   = useState<GestionCompra | null>(null);
   /** Confirmación de ANULACIÓN: es el ÚNICO cambio de estado que existe en
    *  este módulo (el select de estado se reemplazó por el ícono de anular). */
@@ -451,7 +451,7 @@ export function GestionCompraScreen({
       </BarraFiltros>
 
       <HojaListado listado="compras" className="pn-lista--facturas"
-        paginacion={<PaginadorGrande clave="compras" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando las facturas…" />
@@ -495,7 +495,9 @@ export function GestionCompraScreen({
                 <div className="grid gap-1 justify-items-start">
                   <EstadoPill tono={g.estado === "Recibido" ? "verde" : "rojo"}>{g.estado === "Recibido" ? "Recibida" : "Anulada"}</EstadoPill>
                   {g.estado === "Anulado" && g.motivoAnulacion && (
-                    <span style={{ fontSize: "1rem", color: "var(--rojo-texto)", maxWidth: "16.25rem" }}>Motivo: {g.motivoAnulacion}</span>
+                    <div style={{ fontSize: "1rem", color: "var(--rojo-texto)", maxWidth: "min(100%, 16.25rem)" }}>
+                      <TextoRecortado texto={`Motivo: ${g.motivoAnulacion}`} />
+                    </div>
                   )}
                 </div>
               }

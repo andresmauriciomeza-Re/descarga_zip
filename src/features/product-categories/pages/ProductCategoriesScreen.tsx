@@ -14,7 +14,7 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -108,7 +108,7 @@ const mensajeError = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
 
 export function CategoriaProductoScreen({ categorias, cargando = false, errorCarga, onReintentar, onCrear, onEditar, onCambiarEstado, onEliminar, canCreate = true, canEdit = true, canDelete = true }: Props) {
-  const { search, setSearch, page, setPage, PER_PAGE, filtered, totalPages, paged } = useProductCategories(categorias);
+  const { search, setSearch, page, setPage, filtered, totalPages, paged } = useProductCategories(categorias);
   // Evita el doble envío mientras una petición está en curso (sin cambio visual).
   const [guardando, setGuardando] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -546,7 +546,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
             />
           </BarraFiltros>
 
-          <HojaListado listado="categorias" paginacion={<PaginadorGrande clave="categorias" pagina={Math.min(page, Math.max(1, totalPages))} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}>
+          <HojaListado listado="categorias" paginacion={<PaginadorGrande pagina={Math.min(page, Math.max(1, totalPages))} total={filtered.length} onCambiar={setPage} />}>
             {filtered.length === 0 ? (
               categorias.length === 0 ? (
                 <VacioEstado icono={IconoTag} titulo="Todavía no hay categorías" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirCrear}>Agregar una categoría</BotonAccion>}>
@@ -561,7 +561,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                     key={c.id}
                     avatar={<span aria-hidden="true" style={{ fontSize: "2.5rem", lineHeight: 1 }}>{c.icono}</span>}
                     nombre={c.nombre}
-                    detalle={c.descripcion?.trim() || "Todavía no tiene descripción"}
+                    detalle={<TextoRecortado texto={c.descripcion?.trim() || "Todavía no tiene descripción"} />}
                     datos={[{ etiqueta: "En el menú", valor: cuentaMenu(c) }]}
                     estado={<PillEstado c={c} />}
                     acciones={

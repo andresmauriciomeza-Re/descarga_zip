@@ -2,14 +2,14 @@ import { normalizarTexto, ordenarPorRelevancia, consultaNumero } from "@/shared/
 import { useEffect, useState, useMemo } from "react";
 import { etiquetaEstadoVenta } from "@/features/sales/utils/sales";
 import type { Venta } from "@/features/sales/utils/sales";
-import { usePorPagina } from "@/shared/components/panel/LargePaginator";
+import { REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 
 /** Búsqueda, filtro y paginación de ventas. */
 export function useSales(pedidos: Venta[]) {
   const [search, setSearch] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState("");
   const [page, setPage] = useState(1);
-  const PER_PAGE = usePorPagina("ventas");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
   const filtered = useMemo(() => {
     const termino = normalizarTexto(search);
     const numero = consultaNumero(termino);

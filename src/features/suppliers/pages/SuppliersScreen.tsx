@@ -145,7 +145,7 @@ export function SuppliersScreen({
   errorCarga,
   onReintentar,
 }: SuppliersScreenProps) {
-  const { suppliers, setSuppliers, search, setSearch, setPage, PER_PAGE, filtered, pageActual, paged } = useSuppliers(proveedoresProp, setProveedoresProp);
+  const { suppliers, setSuppliers, search, setSearch, setPage, filtered, pageActual, paged } = useSuppliers(proveedoresProp, setProveedoresProp);
   /** "Guardando…" mientras habla la API: bloquea el doble clic. */
   const [guardando, setGuardando] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -583,7 +583,7 @@ export function SuppliersScreen({
       </BarraFiltros>
 
       <HojaListado listado="proveedores" className="pn-lista--proveedores"
-        paginacion={<PaginadorGrande clave="proveedores" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los proveedores…" />

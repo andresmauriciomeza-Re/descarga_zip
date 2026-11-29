@@ -47,6 +47,21 @@ export const estadoStock = (insumo: Insumo): "sin-stock" | "bajo" | "ok" =>
       ? "bajo"
       : "ok";
 
+type StockListado = Pick<Insumo, "nombre" | "estado" | "stockActual"> & { stockMinimo?: number | null };
+
+export function ordenarInsumosPorStock<T extends StockListado>(insumos: readonly T[]): T[] {
+  return insumos.map((insumo) => {
+    const { estado, stockActual, stockMinimo } = insumo;
+    if (estado === "inactivo") return { insumo, grupo: 4, relacion: 0 };
+    if (stockActual <= 0) return { insumo, grupo: 3, relacion: 0 };
+    if (stockMinimo == null || stockMinimo <= 0) return { insumo, grupo: 1, relacion: 0 };
+    const relacion = stockActual / stockMinimo;
+    return { insumo, grupo: relacion > 1 ? 0 : 2, relacion };
+  }).sort((a, b) =>
+    a.grupo - b.grupo || b.relacion - a.relacion || a.insumo.nombre.localeCompare(b.insumo.nombre, "es"),
+  ).map(({ insumo }) => insumo);
+}
+
 export const SERIF = "var(--font-titulo)";
 
 // ─────────────────────────── Categorías ───────────────────────────

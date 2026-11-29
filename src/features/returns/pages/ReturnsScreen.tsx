@@ -14,7 +14,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { normalizarTexto } from "@/shared/utils/names";
@@ -171,7 +171,7 @@ export function DevolucionesScreen({
   const [buscaCanje, setBuscaCanje] = useState("");
 
 
-  const { porPagina, search, setSearch, chipDev, setChipDev, visibles, paged, pageActual, setPage } = useReturnsFilter(pendientes, resueltas);
+  const { search, setSearch, chipDev, setChipDev, visibles, paged, pageActual, setPage } = useReturnsFilter(pendientes, resueltas);
   // Al llegar desde la tabla de ventas con "Gestionar", se abre sola la
   // devolución indicada: el modal de gestión si sigue pendiente, o la vista de
   // solo lectura si ya se resolvió. Se limpia el id para no reabrirla al
@@ -745,7 +745,7 @@ export function DevolucionesScreen({
           </BarraFiltros>
 
           <HojaListado listado="devoluciones" className="pn-lista--devoluciones"
-            paginacion={<PaginadorGrande clave="devoluciones" pagina={pageActual} total={visibles.length} porPagina={porPagina} onCambiar={setPage} />}
+            paginacion={<PaginadorGrande pagina={pageActual} total={visibles.length} onCambiar={setPage} />}
           >
             {visibles.length === 0 ? (
               <SinResultados
@@ -758,10 +758,6 @@ export function DevolucionesScreen({
             ) : (
               paged.map((dev) => {
                 const { totalDev, pendiente } = datosDev(dev);
-                const resumenDinero =
-                  !pendiente && dev.devolucionTipo === "dinero"
-                    ? `Se le devolvieron ${fmtCOPDev(dev.devolucionMonto ?? 0)}${dev.metodoReembolso ? ` por ${dev.metodoReembolso}` : ""}`
-                    : `Total del pedido: ${fmtCOPDev(totalDev)}`;
                 return (
                   <TarjetaFila
                     key={dev.id}
@@ -770,9 +766,8 @@ export function DevolucionesScreen({
                     nombre={<span style={{ fontSize: "var(--pn-texto-seccion)" }}>{dev.usuario}</span>}
                     detalle={
                       <>
-                        {dev.productos || "—"}
-                        <br />
-                        <strong style={{ color: "var(--texto)" }}>{resumenDinero}</strong>
+                        <TextoRecortado texto={dev.productos || "—"} />
+                        <strong style={{ color: "var(--texto)" }}>Total del pedido: {fmtCOPDev(totalDev)}</strong>
                       </>
                     }
                     estado={<EstadoPill tono={pendiente ? "ambar" : "verde"}>{pendiente ? "Sin resolver" : "Resuelta"}</EstadoPill>}
