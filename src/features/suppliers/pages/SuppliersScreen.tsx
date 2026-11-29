@@ -33,7 +33,7 @@ import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill"
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 
 // ─────────────────────────── SUPPLIERS ───────────────────────────
 
@@ -580,7 +580,7 @@ export function SuppliersScreen({
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los proveedores…</p>
+        <EsqueletoTarjetas texto="Cargando los proveedores…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar los proveedores"
@@ -589,11 +589,15 @@ export function SuppliersScreen({
           {errorCarga}
         </AvisoBanner>
       ) : filtered.length === 0 ? (
-        <VacioEstado icono={Truck} titulo="No encontramos ningún proveedor">
-          Revisa cómo lo escribiste o agrega uno nuevo con «Agregar un proveedor».
-        </VacioEstado>
+        suppliers.length === 0 ? (
+          <VacioEstado icono={Truck} titulo="Todavía no hay proveedores" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptySupplier()); setShowCreate(true); }}>Agregar un proveedor</BotonAccion>}>
+            Agrega a quien le vende a la pizzería.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Truck} busqueda={search} sinTexto="No hay proveedores con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--proveedores">
           {paged.map(s => {
             const apagado = s.estado === "inactivo";
             return (

@@ -71,9 +71,9 @@ export function TarjetaFila({
   const enColumnas = acciones !== undefined;
   const columnas = [
     avatar ? "auto" : "",
-    "minmax(0, 1fr)",
+    "minmax(0, var(--pn-fr-nombre))",
     centro ? "minmax(0, 1.2fr)" : "",
-    ...datos.slice(0, 3).map(() => "var(--pn-col-dato)"),
+    ...datos.slice(0, 3).map((_, i) => `minmax(var(--pn-col-dato), ${i === 0 ? "var(--pn-fr-primero)" : "1fr"})`),
     estado ? "var(--pn-col-estado)" : "",
     "var(--pn-col-acciones)",
   ].filter(Boolean).join(" ");

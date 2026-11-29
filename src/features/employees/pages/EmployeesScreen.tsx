@@ -21,7 +21,7 @@ import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { filtrarCorreo, filtrarDocumento, filtrarNombre, normalizarNombre, soloDigitos, validarCorreo, validarDocumento, validarTelefonoOpcional } from "@/shared/components/FormInputs";
 import { hoyISO } from "@/shared/utils/dates";
 import { SelectorRoles } from "@/features/employees/components/RoleSelector";
@@ -893,7 +893,7 @@ export function GestionEmpleadosScreen({
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los empleados…</p>
+        <EsqueletoTarjetas texto="Cargando los empleados…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar a los empleados"
@@ -902,9 +902,13 @@ export function GestionEmpleadosScreen({
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={Users} titulo="No encontramos a ningún empleado">
-          Revisa cómo lo escribiste, cambia el filtro o agrega uno nuevo.
-        </VacioEstado>
+        empleados.length === 0 ? (
+          <VacioEstado icono={Users} titulo="Todavía no hay empleados" accion={<BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>Agregar un empleado</BotonAccion>}>
+            Agrega el primero para verlo aquí.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Users} busqueda={search} sinTexto="No hay empleados con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
+        )
       ) : (
         <div className="pn-lista pn-lista--empleados">
           {paged.map(e => (

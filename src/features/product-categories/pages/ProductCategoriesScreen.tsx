@@ -16,7 +16,7 @@ import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { MensajeError } from "@/shared/components/FormInputs";
 import { ConfirmDeleteModal } from "@/shared/components/ConfirmDeleteModal";
 import { SearchInput } from "@/shared/components/SearchInput";
@@ -517,7 +517,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
       />
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las categorías…</p>
+        <EsqueletoTarjetas texto="Cargando las categorías…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar las categorías"
@@ -537,9 +537,13 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
           </div>
 
           {filtered.length === 0 ? (
-            <VacioEstado icono={IconoTag} titulo="No encontramos ninguna categoría">
-              Revisa cómo lo escribiste o agrega una nueva.
-            </VacioEstado>
+            categorias.length === 0 ? (
+              <VacioEstado icono={IconoTag} titulo="Todavía no hay categorías" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirCrear}>Agregar una categoría</BotonAccion>}>
+                Sirven para ordenar los productos del menú.
+              </VacioEstado>
+            ) : (
+              <SinResultados icono={IconoTag} busqueda={search} sinTexto="No hay categorías con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+            )
           ) : (
             <div className="pn-lista">
               {paged.map(c => (

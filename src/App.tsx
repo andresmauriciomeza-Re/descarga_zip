@@ -257,6 +257,8 @@ function AppContent() {
   const [ventasCargando, setVentasCargando] = useState(true);
   const [ventasError, setVentasError] = useState<string | null>(null);
   const ventasSolicitudIdRef = useRef(0);
+  /** Ya hubo una carga correcta: Devoluciones no vuelve a pedirlas. */
+  const ventasCargadasRef = useRef(false);
   const ventasFallosConsecutivosRef = useRef(0);
   // The legacy guest auto-submit branch is retained but has no producer.
   const pendingOrder: PendingOrder | null = null;
@@ -1091,8 +1093,8 @@ function AppContent() {
   // se guardan en localStorage: viven en la API (respaldos locales en las
   // claves `-respaldo-fase2` y `-respaldo-cpn`).
 
-  // Las ventas se cargan al entrar a Ventas, al Dashboard, al Inicio y a
-  // Estadísticas. El backend exige el permiso "Ver" de Ventas, salvo en la
+  // Las ventas se cargan al entrar a Ventas, al Dashboard, al Inicio, a
+  // Estadísticas y, si aún no se han cargado, a Devoluciones. El backend exige el permiso "Ver" de Ventas, salvo en la
   // pantalla de Ventas, que conserva su manejo de acceso existente.
   const puedeVerVentas =
     loggedInUser?.esSuperAdmin === true ||
@@ -1102,9 +1104,13 @@ function AppContent() {
       screen !== "ventas-pedidos" &&
       screen !== "dashboard" &&
       screen !== "inicio" &&
-      screen !== "sales-chart"
+      screen !== "sales-chart" &&
+      screen !== "devoluciones"
     ) return;
-    if (screen !== "ventas-pedidos" && !puedeVerVentas) return;
+    const enDevoluciones = screen === "devoluciones";
+    if (enDevoluciones && ventasCargadasRef.current) return;
+    // En Devoluciones, como en Ventas, se pide siempre: sin permiso se ve el error.
+    if (screen !== "ventas-pedidos" && !enDevoluciones && !puedeVerVentas) return;
     let cargaEnCurso = false;
     setVentasCargando(true);
     setVentasError(null);
@@ -1117,6 +1123,7 @@ function AppContent() {
         const filas = await obtenerVentasPanel();
         if (solicitudId !== ventasSolicitudIdRef.current) return;
         setVentas(filas);
+        ventasCargadasRef.current = true;
         ventasFallosConsecutivosRef.current = 0;
         setVentasError(null);
       } catch (error) {
@@ -1141,9 +1148,31 @@ function AppContent() {
     void cargarVentas(true);
     // El backend puede completar automáticamente las ventas "Por entregar"
     // cuando llega su hora de recogida; el refresco mantiene la lista al día.
+    // Devoluciones solo hace la carga inicial.
+    if (enDevoluciones) return;
     const id = setInterval(() => void cargarVentas(false), 60_000);
     return () => clearInterval(id);
   }, [screen, puedeVerVentas]);
+
+  /** «Intentar de nuevo» en Ventas y Devoluciones: repite la misma petición. */
+  const reintentarVentas = async () => {
+    const solicitudId = ++ventasSolicitudIdRef.current;
+    setVentasCargando(true);
+    setVentasError(null);
+    try {
+      const filas = await obtenerVentasPanel();
+      if (solicitudId !== ventasSolicitudIdRef.current) return;
+      setVentas(filas);
+      ventasCargadasRef.current = true;
+      ventasFallosConsecutivosRef.current = 0;
+    } catch (error) {
+      if (solicitudId !== ventasSolicitudIdRef.current) return;
+      console.error("[Ventas] No se pudieron cargar las ventas.", error);
+      setVentasError(error instanceof Error ? error.message : "Intenta de nuevo más tarde.");
+    } finally {
+      setVentasCargando(false);
+    }
+  };
 
   // Las fichas técnicas tampoco se guardan en localStorage: se leen y escriben
   // en la API (`-respaldo-fase2` conserva la copia local de la fase 1).
@@ -2833,6 +2862,9 @@ function AppContent() {
                     // desaparece del picker sin tocar VentasScreen.
                     <VentasScreen
                       {...getPerms("ventas-pedidos")}
+                      cargando={ventasCargando}
+                      errorCarga={ventasError}
+                      onReintentar={() => void reintentarVentas()}
                       pedidos={ventas}
                       setPedidos={setVentas}
                       onInventarioCambiado={recargarInventarioProductos}
@@ -2854,6 +2886,9 @@ function AppContent() {
                   )}
                   {screen === "devoluciones" && (
                     <DevolucionesScreen
+                      cargando={ventasCargando && !ventasCargadasRef.current}
+                      errorCarga={ventasError}
+                      onReintentar={() => void reintentarVentas()}
                       pedidos={ventas}
                       setPedidos={setVentas}
                       productos={productos}

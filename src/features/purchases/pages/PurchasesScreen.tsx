@@ -22,7 +22,7 @@ import { FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { ConfirmModal } from "@/features/purchase-orders/components/ConfirmModal";
 import type { GestionCompra, OrdenItem, OrdenCompra, EstadoGestion, EstadoOrden, ProveedorRef } from "@/features/purchase-orders/utils/purchase-orders";
 import { esLineaProducto, textoStockActualizado, type SetCatalogo } from "@/features/purchases/services/inventory";
@@ -453,7 +453,7 @@ export function GestionCompraScreen({
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las facturas…</p>
+        <EsqueletoTarjetas texto="Cargando las facturas…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar las facturas"
@@ -462,11 +462,15 @@ export function GestionCompraScreen({
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={Package} titulo="Todavía no hay facturas">
-          Se anotan cuando llega mercancía: desde una orden de compra o con «Anotar una factura».
-        </VacioEstado>
+        gestiones.length === 0 ? (
+          <VacioEstado icono={Package} titulo="Todavía no hay facturas" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={onNuevaCompra}>Anotar una factura</BotonAccion>}>
+            Se anotan cuando llega mercancía: desde una orden de compra o con «Anotar una factura».
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Package} busqueda={search} sinTexto="No hay facturas con ese filtro" onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--facturas">
           {paged.map(g => (
             <TarjetaFila
               key={g.id}

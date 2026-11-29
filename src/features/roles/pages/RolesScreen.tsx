@@ -9,7 +9,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoRol as cambiarEstadoRolApi, crearRol as crearRolApi, editarRol as editarRolApi, eliminarRol as eliminarRolApi, type RolPayloadApi } from "@/shared/services/authService";
 import { useRoles } from "@/features/roles/hooks/useRoles";
 import { type Rol, MENU_TREE, KEY, adaptarRolApi, mensajeError, type AccesosMap } from "@/features/roles/utils/roles";
@@ -340,7 +340,7 @@ export function GestionConfigScreen({
 
       <div style={{ marginTop: "1.5rem" }}>
         {cargando ? (
-          <p role="status" className="pn-nota">Cargando los cargos…</p>
+          <EsqueletoTarjetas texto="Cargando los cargos…" />
         ) : errorCarga ? (
           <AvisoBanner
             titulo="No pudimos cargar los cargos"
@@ -349,9 +349,13 @@ export function GestionConfigScreen({
             {errorCarga}
           </AvisoBanner>
         ) : paged.length === 0 ? (
-          <VacioEstado icono={Lock} titulo={search.trim() ? "No encontramos ningún cargo con ese nombre" : "Todavía no hay cargos"}>
-            {search.trim() ? "Revisa cómo lo escribiste o prueba con otra palabra." : "Crea el primero con el botón «Crear un cargo nuevo»."}
-          </VacioEstado>
+          roles.length === 0 ? (
+            <VacioEstado icono={Lock} titulo="Todavía no hay cargos" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => setShowCreate(true)}>Crear un cargo nuevo</BotonAccion>}>
+              Crea el primero con el botón «Crear un cargo nuevo».
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Lock} busqueda={search} sinTexto="No hay cargos con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+          )
         ) : (
           <>
             {cargosSistema.length > 0 && (

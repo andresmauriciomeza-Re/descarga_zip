@@ -11,7 +11,7 @@ import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill"
 import { FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Plus, Eye, EyeOff, Trash2, AlertCircle, Check, ChevronDown } from "lucide-react";
@@ -2740,6 +2740,18 @@ export function GestionProductosScreen({
   };
   const prodConfirm = confirmEstado ? productos.find((x) => x.id === confirmEstado.id) : undefined;
 
+  const abrirAlta = () => {
+    setForm(emptyForm());
+    setCantidadAPreparar("");
+    setErrorNombreServidor("");
+    resetFichaForm();
+    setFormTieneFicha(null);
+    setTieneFichaError("");
+    setFichaOculta(false);
+    setConfirmCategoria(null);
+    setShowCreate(true);
+  };
+
   return (
     <div className="pn-contenido">
       <EncabezadoPagina
@@ -2752,17 +2764,7 @@ export function GestionProductosScreen({
               <BotonAccion
                 variante="principal"
                 icono={Plus}
-                onClick={() => {
-                  setForm(emptyForm());
-                  setCantidadAPreparar("");
-                  setErrorNombreServidor("");
-                  resetFichaForm();
-                  setFormTieneFicha(null);
-                  setTieneFichaError("");
-                  setFichaOculta(false);
-                  setConfirmCategoria(null);
-                  setShowCreate(true);
-                }}
+                onClick={abrirAlta}
               >
                 Agregar un producto
               </BotonAccion>
@@ -2802,13 +2804,17 @@ export function GestionProductosScreen({
       </div>
 
       {cargandoProductos ? (
-        <p role="status" className="pn-nota">Cargando los productos…</p>
+        <EsqueletoTarjetas texto="Cargando los productos…" />
       ) : filtered.length === 0 ? (
-        <VacioEstado icono={Package} titulo="No encontramos ningún producto">
-          Revisa cómo lo escribiste, cambia el filtro o agrega uno nuevo.
-        </VacioEstado>
+        productos.length === 0 ? (
+          <VacioEstado icono={Package} titulo="Todavía no hay productos" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirAlta}>Agregar un producto</BotonAccion>}>
+            Agrega el primero para mostrarlo en el menú.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Package} busqueda={search} sinTexto="No hay productos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroTipo("Todos"); setFiltroEstado("Todos"); setFiltroStockBajo(false); setSoloFueraMenu(false); setFiltroCategoria(""); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--productos">
           {paged.map((p) => {
             const est = estadoGloria(p);
             const rec = recetaGloria(p);

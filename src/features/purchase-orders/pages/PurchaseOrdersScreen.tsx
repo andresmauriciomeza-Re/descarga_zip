@@ -40,7 +40,7 @@ import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill"
 import { FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { usePurchaseOrders } from "@/features/purchase-orders/hooks/usePurchaseOrders";
 import { claveEstado, type OrdenCompra, type GestionCompra, type ProveedorRef, type EstadoOrden, type OrdenItem } from "@/features/purchase-orders/utils/purchase-orders";
 import { OrdenModal } from "@/features/purchase-orders/components/PurchaseOrderModal";
@@ -617,7 +617,7 @@ export function OrdenCompraScreen({
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las órdenes…</p>
+        <EsqueletoTarjetas texto="Cargando las órdenes…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar las órdenes"
@@ -626,9 +626,13 @@ export function OrdenCompraScreen({
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={ClipboardCheck} titulo="No encontramos ninguna orden">
-          Revisa cómo lo escribiste, cambia el filtro o haz un pedido nuevo.
-        </VacioEstado>
+        ordenes.length === 0 ? (
+          <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay órdenes de compra" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { onNuevaOrden(); }}>Hacer un pedido a un proveedor</BotonAccion>}>
+            Aquí quedan los pedidos que le hagas a tus proveedores.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay órdenes con ese filtro" onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }} />
+        )
       ) : (
         <div className="pn-lista pn-lista--compras">
           {paged.map(o => {

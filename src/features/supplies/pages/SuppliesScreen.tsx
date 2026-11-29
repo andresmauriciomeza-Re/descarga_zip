@@ -41,7 +41,7 @@ import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { FichaTecnicaDetalle, FichaTecnicaEditor } from "@/shared/components/TechnicalSheetEditor";
 import {
   copiarFicha,
@@ -953,7 +953,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los insumos…</p>
+        <EsqueletoTarjetas texto="Cargando los insumos…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar los insumos"
@@ -962,9 +962,13 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={Package} titulo="No encontramos ningún insumo">
-          Revisa cómo lo escribiste, cambia el filtro o agrega uno nuevo con «Agregar un insumo».
-        </VacioEstado>
+        insumos.length === 0 ? (
+          <VacioEstado icono={Package} titulo="Todavía no hay insumos" accion={<BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar un insumo</BotonAccion>}>
+            Agrega el primero para llevar la cuenta de la bodega.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Package} busqueda={search} sinTexto="No hay insumos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroEstado("todos"); setFiltroTipo("todos"); setFiltroStockBajo(false); setFiltroCategoria(""); setPage(1); }} />
+        )
       ) : (
         <div className="pn-lista pn-lista--insumos">
           {paged.map(insumo => {

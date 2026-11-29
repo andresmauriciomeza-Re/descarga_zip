@@ -12,7 +12,7 @@ import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill"
 import { FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import React, { useEffect, useLayoutEffect, useState, useMemo, useRef } from "react";
 import { formatearFechaHora, formatearHora } from "@/shared/utils/time";
 import { tiempoRestante, useRefrescarAlVencer } from "@/shared/hooks/useRefreshOnExpire";
@@ -1261,6 +1261,9 @@ const hoyFecha = () => {
 // ─────────────────────────── VENTAS SCREEN ───────────────────────────
 
 export function VentasScreen({
+  cargando = false,
+  errorCarga,
+  onReintentar,
   pedidos,
   setPedidos,
   productos,
@@ -1272,6 +1275,9 @@ export function VentasScreen({
   canEdit = true,
   canExportExcel = true,
 }: {
+  cargando?: boolean;
+  errorCarga?: string | null;
+  onReintentar?: () => void;
   pedidos: Venta[];
   setPedidos: React.Dispatch<React.SetStateAction<Venta[]>>;
   productos: ProductoMenu[];
@@ -1955,10 +1961,23 @@ export function VentasScreen({
         />
       </div>
 
-      {filtered.length === 0 ? (
-        <VacioEstado icono={IconoCarro} titulo="No encontramos ningún pedido">
-          Revisa cómo lo escribiste o cambia el filtro.
-        </VacioEstado>
+      {cargando && pedidos.length === 0 ? (
+        <EsqueletoTarjetas texto="Cargando los pedidos…" />
+      ) : errorCarga && pedidos.length === 0 ? (
+        <AvisoBanner
+          titulo="No pudimos cargar los pedidos"
+          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+        >
+          {errorCarga}
+        </AvisoBanner>
+      ) : filtered.length === 0 ? (
+        pedidos.length === 0 ? (
+          <VacioEstado icono={IconoCarro} titulo="Todavía no hay pedidos" accion={_canCreate && <BotonAccion variante="principal" icono={IconoMas} onClick={() => setShowCreate(true)}>Registrar venta del local</BotonAccion>}>
+            Los pedidos de la página y del local aparecerán aquí.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={IconoCarro} busqueda={search} sinTexto="No hay pedidos con ese estado" onLimpiar={() => { setSearch(""); setEstadoFiltro(""); setPage(1); }} />
+        )
       ) : (
         <div className="pn-lista pn-lista--ventas">
           {paged.map((p) => (

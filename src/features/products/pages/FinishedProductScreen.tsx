@@ -1,7 +1,8 @@
 import { formatearFechaHora, formatearHora } from "@/shared/utils/time";
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { PackageCheck, X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { Package, PackageCheck, X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { SearchInput } from "@/shared/components/SearchInput";
@@ -124,10 +125,9 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
 
       {/* Listado: la misma fila de los demás módulos */}
       {paged.length === 0 ? (
-        <div className="bg-card border border-border rounded-2xl px-4 py-14 text-center text-muted-foreground mb-4">
-          <p className="text-4xl mb-3">📦</p>
-          <p>No se encontraron productos</p>
-        </div>
+        <VacioEstado icono={Package} titulo="No se encontraron productos">
+          Aquí aparecen las pizzas del catálogo.
+        </VacioEstado>
       ) : (
         <div className="pn-lista">
           {paged.map(p => (

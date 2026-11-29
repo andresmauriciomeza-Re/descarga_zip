@@ -58,5 +58,5 @@ export function useUsers(canVer: boolean) {
   const paginaActual = Math.min(page, paginas);
   const paginados = filtrados.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
 
-  return { cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados };
+  return { total: usuarios.length, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados };
 }

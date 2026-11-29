@@ -16,7 +16,7 @@ import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { DOC_TIPOS, fmtDoc } from "@/features/users/utils/users";
 import type { Usuario } from "@/features/users/utils/users";
 import type { Rol } from "@/features/roles/utils/roles";
@@ -306,7 +306,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los clientes…</p>
+        <EsqueletoTarjetas texto="Cargando los clientes…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar los clientes"
@@ -315,9 +315,13 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={Users} titulo="No encontramos ningún cliente">
-          Revisa cómo lo escribiste o cambia el filtro.
-        </VacioEstado>
+        total === 0 ? (
+          <VacioEstado icono={Users} titulo="Todavía no hay clientes" accion={canCreate && <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>}>
+            Cuando se registre el primero aparecerá aquí.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Users} busqueda={search} sinTexto="No hay clientes con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
+        )
       ) : (
         <div className="pn-lista">
           {paged.map(c => (

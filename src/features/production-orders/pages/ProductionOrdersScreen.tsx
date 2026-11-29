@@ -10,7 +10,7 @@ import { FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { useState, useMemo, useEffect, useCallback, type Dispatch, type SetStateAction } from "react";
 import { tiempoRestante, useRefrescarAlVencer } from "@/shared/hooks/useRefreshOnExpire";
 import { motion, AnimatePresence } from "motion/react";
@@ -1311,6 +1311,22 @@ export function OrdenProduccionScreen({
       </section>
     );
 
+  const hayFiltro = search.trim() !== "" || filtroTipo !== "todos" || filtroEstado !== "todos";
+  const limpiarFiltros = () => { setSearch(""); setFiltroTipo("todos"); setFiltroEstado("todos"); setPage(1); };
+  const abrirNueva = async () => {
+    try {
+      const recargaExitosa = await recargarProduccion?.();
+      if (recargaExitosa === false) {
+        toast.warning("No se pudieron actualizar los productos y fichas. Se abrirá el formulario con los datos actuales.");
+      }
+    } catch {
+      toast.warning("No se pudieron actualizar los productos y fichas. Se abrirá el formulario con los datos actuales.");
+    } finally {
+      setForm(emptyForm());
+      setShowCreate(true);
+    }
+  };
+
   return (
     <div className="pn-contenido">
       <EncabezadoPagina
@@ -1324,19 +1340,7 @@ export function OrdenProduccionScreen({
               <BotonAccion
                 variante="principal"
                 icono={Plus}
-                onClick={async () => {
-                  try {
-                    const recargaExitosa = await recargarProduccion?.();
-                    if (recargaExitosa === false) {
-                      toast.warning("No se pudieron actualizar los productos y fichas. Se abrirá el formulario con los datos actuales.");
-                    }
-                  } catch {
-                    toast.warning("No se pudieron actualizar los productos y fichas. Se abrirá el formulario con los datos actuales.");
-                  } finally {
-                    setForm(emptyForm());
-                    setShowCreate(true);
-                  }
-                }}
+                onClick={abrirNueva}
               >
                 Mandar a preparar
               </BotonAccion>
@@ -1386,7 +1390,7 @@ export function OrdenProduccionScreen({
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las órdenes…</p>
+        <EsqueletoTarjetas texto="Cargando las órdenes…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar las órdenes"
@@ -1396,10 +1400,22 @@ export function OrdenProduccionScreen({
         </AvisoBanner>
       ) : (
         <>
-          {enCocina.length + porEmpezar.length + terminadasHoy.length === 0 && !verOtras && (
-            <VacioEstado icono={ChefHat} titulo="La cocina está tranquila">
-              No hay nada en la cocina ni por empezar. Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
-            </VacioEstado>
+          {enCocina.length + porEmpezar.length + terminadasHoy.length === 0 && (!verOtras || (hayFiltro && filtradas.length === 0)) && (
+            ordenes.length === 0 ? (
+              <VacioEstado icono={ChefHat} titulo="Todavía no hay órdenes de producción" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirNueva}>Mandar a preparar</BotonAccion>}>
+                Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
+              </VacioEstado>
+            ) : hayFiltro && filtradas.length === 0 ? (
+              <SinResultados icono={ChefHat} busqueda={search} sinTexto="No hay órdenes con ese filtro" onLimpiar={limpiarFiltros} />
+            ) : hayFiltro ? (
+              <VacioEstado icono={ChefHat} titulo="Nada de hoy coincide con lo que buscas" accion={<BotonAccion onClick={limpiarFiltros}>Limpiar búsqueda y filtros</BotonAccion>}>
+                Lo que coincide está en «Ver días anteriores y canceladas».
+              </VacioEstado>
+            ) : (
+              <VacioEstado icono={ChefHat} titulo="La cocina está tranquila">
+                No hay nada en la cocina ni por empezar. Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
+              </VacioEstado>
+            )
           )}
           {grupo("En la cocina ahora", enCocina)}
           {grupo("Por empezar", porEmpezar)}
@@ -1414,7 +1430,11 @@ export function OrdenProduccionScreen({
             <section>
               <h2 className="pn-h2" style={{ marginBottom: "0.75rem" }}>Días anteriores y canceladas</h2>
               {otras.length === 0 ? (
-                <p className="pn-nota">No hay más órdenes con estos filtros.</p>
+                hayFiltro && filtradas.length === 0 ? null : (
+                  <VacioEstado compacto icono={ChefHat} titulo="No hay órdenes de días anteriores">
+                    Aquí quedan las terminadas antes de hoy y las canceladas.
+                  </VacioEstado>
+                )
               ) : (
                 <div className="pn-lista pn-ordenes">{pagedOtras.map(tarjetaOrden)}</div>
               )}

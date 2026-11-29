@@ -12,7 +12,7 @@ import { FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoUsuario, eliminarUsuario } from "@/shared/services/authService";
 import { useUsers } from "@/features/users/hooks/useUsers";
 import type { UsuarioGestion } from "@/features/users/utils/users";
@@ -36,7 +36,7 @@ export function GestionUsuariosScreen({
   onIrAClientes?: () => void;
   onIrAEmpleados?: () => void;
 }) {
-  const { cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados } = useUsers(canVer);
+  const { total, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados } = useUsers(canVer);
   const [detail, setDetail] = useState<UsuarioGestion | null>(null);
   const [deleteItem, setDeleteItem] = useState<UsuarioGestion | null>(null);
   const [quitarItem, setQuitarItem] = useState<UsuarioGestion | null>(null);
@@ -193,7 +193,7 @@ export function GestionUsuariosScreen({
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando las personas…</p>
+        <EsqueletoTarjetas texto="Cargando las personas…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar a las personas"
@@ -202,11 +202,15 @@ export function GestionUsuariosScreen({
           {errorCarga}
         </AvisoBanner>
       ) : paginados.length === 0 ? (
-        <VacioEstado icono={Users} titulo="No encontramos a nadie con eso">
-          Revisa cómo lo escribiste o prueba con otro nombre, cédula o correo.
-        </VacioEstado>
+        total === 0 ? (
+          <VacioEstado icono={Users} titulo="Todavía no hay personas">
+            Cuando alguien tenga cuenta aparecerá aquí.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={Users} busqueda={search} sinTexto="No hay personas con ese filtro" onLimpiar={() => { setSearch(""); setFilterRol("todos"); setFilterEstado("todos"); setPage(1); }} />
+        )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--usuarios">
           {paginados.map(u => (
             <TarjetaFila
               key={u.id_usuario}

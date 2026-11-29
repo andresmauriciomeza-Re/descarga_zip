@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { SearchInput } from "@/shared/components/SearchInput";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
+import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
@@ -15,7 +16,7 @@ import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { normalizarTexto } from "@/shared/utils/names";
 import { limiteStockDe, productoDisponible, type Product, SECCIONES_MENU, verImagenCompleta } from "@/shared/utils/catalog";
 import type { CategoriaProducto } from "@/features/product-categories/utils/product-categories";
@@ -89,6 +90,9 @@ const nuevaDevolucion = (dev: Venta): EstadoDevolucion => ({
 });
 
 export function DevolucionesScreen({
+  cargando = false,
+  errorCarga,
+  onReintentar,
   pedidos,
   setPedidos,
   productos,
@@ -105,6 +109,9 @@ export function DevolucionesScreen({
   onRecargarNoConformes,
   onRecargarInventario,
 }: {
+  cargando?: boolean;
+  errorCarga?: string | null;
+  onReintentar?: () => void;
   pedidos: Venta[];
   setPedidos: React.Dispatch<React.SetStateAction<Venta[]>>;
   /** Catálogo de Productos terminados: la devolución mueve su stock (el sabor
@@ -695,11 +702,20 @@ export function DevolucionesScreen({
         descripcion="Cuando un cliente devuelve algo: cambia el producto o devuelve la plata"
       />
 
-      {devoluciones.length === 0 && (
+      {devoluciones.length === 0 && (cargando ? (
+        <EsqueletoTarjetas texto="Cargando las devoluciones…" />
+      ) : errorCarga && pedidos.length === 0 ? (
+        <AvisoBanner
+          titulo="No pudimos cargar las devoluciones"
+          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+        >
+          {errorCarga}
+        </AvisoBanner>
+      ) : (
         <VacioEstado icono={RefreshCw} titulo="Sin devoluciones">
           Cuando una venta se marque como «Devolución» aparecerá aquí.
         </VacioEstado>
-      )}
+      ))}
 
       {devoluciones.length > 0 && (
         <>
@@ -722,12 +738,15 @@ export function DevolucionesScreen({
           </div>
 
           {visibles.length === 0 ? (
-            <VacioEstado icono={RefreshCw} titulo="No encontramos devoluciones">
-              Revisa cómo lo escribiste o cambia el filtro.
-            </VacioEstado>
+            <SinResultados
+              icono={RefreshCw}
+              busqueda={search}
+              sinTexto={chipDev === "resueltas" ? "No hay devoluciones resueltas" : "No hay devoluciones sin resolver"}
+              onLimpiar={() => { setSearch(""); setChipDev("todas"); }}
+            />
           ) : (
             <>
-            <div className="pn-lista">
+            <div className="pn-lista pn-lista--devoluciones">
               {paged.map((dev) => {
                 const { totalDev, pendiente } = datosDev(dev);
                 const resumenDinero =

@@ -21,7 +21,7 @@ import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
-import { VacioEstado } from "@/shared/components/panel/EmptyState";
+import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { SearchInput } from "@/shared/components/SearchInput";
 import { VisorImagen } from "@/shared/components/ImageViewer";
 import { Paginador } from "@/shared/components/Paginator";
@@ -804,7 +804,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
       </div>
 
       {cargando ? (
-        <p role="status" className="pn-nota">Cargando los reportes…</p>
+        <EsqueletoTarjetas texto="Cargando los reportes…" />
       ) : errorCarga ? (
         <AvisoBanner
           titulo="No pudimos cargar los reportes"
@@ -813,9 +813,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           {errorCarga}
         </AvisoBanner>
       ) : paged.length === 0 ? (
-        <VacioEstado icono={ClipboardCheck} titulo="No encontramos ningún reporte">
-          Revisa cómo lo escribiste, cambia el filtro o reporta algo nuevo.
-        </VacioEstado>
+        allItems.length === 0 ? (
+          <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay reportes" accion={_canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptyForm()); setShowCreate(true); }}>Reportar algo que salió mal</BotonAccion>}>
+            Aquí quedan las cosas que salieron mal.
+          </VacioEstado>
+        ) : (
+          <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay reportes con ese filtro" onLimpiar={() => { setSearch(""); setFilterEst(""); setFiltroOrigen(""); setPage(1); }} />
+        )
       ) : (
         <div className="pn-lista">
           {paged.map((item) => {
