@@ -348,7 +348,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="clientes" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       {dialogoDesactivar}
 
       {/* Formulario: Agregar un cliente */}

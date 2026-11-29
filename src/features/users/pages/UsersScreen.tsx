@@ -250,7 +250,7 @@ export function GestionUsuariosScreen({
         </div>
       )}
 
-      <PaginadorGrande pagina={paginaActual} total={filtrados.length} porPagina={porPagina} onCambiar={setPage} />
+      <PaginadorGrande clave="usuarios" pagina={paginaActual} total={filtrados.length} porPagina={porPagina} onCambiar={setPage} />
 
       <section className="pn-aviso" style={{ marginTop: "1.75rem", background: "#fff", borderColor: "var(--borde-suave)", color: "var(--texto)" }}>
         <div className="pn-aviso__texto">

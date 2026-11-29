@@ -43,7 +43,7 @@ import {
   mensajeErrorNoConformes,
 } from "@/features/non-conforming-products/services/nonConformingApi";
 import { useNonConformingProducts } from "@/features/non-conforming-products/hooks/useNonConformingProducts";
-import { type Tipo, PER_PAGE, type NoConformidad } from "@/features/non-conforming-products/utils/non-conforming-products";
+import { type Tipo, type NoConformidad } from "@/features/non-conforming-products/utils/non-conforming-products";
 
 const SERIF = "var(--font-titulo)";
 const SOLUCION_TXT: Record<string, string> = {
@@ -205,7 +205,7 @@ interface Props {
 
 export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos, ordenesProduccion, noConformidades, setNoConformidades, cargando = false, errorCarga, onReintentar, onInventarioCambiado, canCreate: _canCreate = true, canEdit = true, canDelete = true, canExportExcel = true }: Props) {
 
-  const { search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged } = useNonConformingProducts(noConformidades);
+  const { PER_PAGE, search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged } = useNonConformingProducts(noConformidades);
   const [viewItem, setViewItem] = useState<NoConformidad | null>(null);
   const [visorFoto, setVisorFoto] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -868,7 +868,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="no-conformes" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       <p className="pn-nota">
         Lo que se daña en la cocina queda cerrado de una vez. Lo que viene de una devolución queda en «Falta completar» hasta que escribas qué se hizo.
       </p>

@@ -66,7 +66,7 @@ import {
   fmtCant,
 } from "@/shared/utils/availability";
 import { useSupplies } from "@/features/supplies/hooks/useSupplies";
-import { estadoStock, PER_PAGE, type Insumo, type ProductoInsumoInsumo } from "@/features/supplies/utils/supplies";
+import { estadoStock, type Insumo, type ProductoInsumoInsumo } from "@/features/supplies/utils/supplies";
 import { type CategoriaInsumo, CATEGORIAS_INSUMO } from "@/features/supplies/utils/supplies";
 
 const formatoCantidad = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
@@ -163,7 +163,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     const ins = insumos.find((i) => normalizarTexto(i.nombre) === clave);
     return ins ? idInsumoApiDesdeFront(ins.id) : null;
   };
-  const { search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo } = useSupplies(insumos, categoriaNombre);
+  const { PER_PAGE, search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo } = useSupplies(insumos, categoriaNombre);
   const [showModal, setShowModal] = useState(false);
   const [showDetalleModal, setShowDetalleModal] = useState(false);
   const [detalleItem, setDetalleItem] = useState<Insumo | ProductoInsumo | null>(null);
@@ -1014,7 +1014,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="insumos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
 
       {/* ───────────── Formulario crear / cambiar (el mismo para los dos) ───────────── */}
       {showModal && (

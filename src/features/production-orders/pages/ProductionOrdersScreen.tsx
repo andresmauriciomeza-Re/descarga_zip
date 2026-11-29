@@ -7,7 +7,7 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -63,7 +63,7 @@ import {
   type ParametrosCostos,
 } from "@/shared/utils/costs";
 import { useProductionOrders } from "@/features/production-orders/hooks/useProductionOrders";
-import { type TipoOrden, type EstadoOrden, PER_PAGE, type OrdenProduccion, type LineaOrden, type InsumoRequerido } from "@/features/production-orders/utils/production-orders";
+import { type TipoOrden, type EstadoOrden, type OrdenProduccion, type LineaOrden, type InsumoRequerido } from "@/features/production-orders/utils/production-orders";
 import { EstimacionPedido, EditarTiempoPedido } from "@/features/production-orders/components/OrderTime";
 import { AvisoFaltantes } from "@/features/production-orders/components/ShortageNotice";
 import { TablaInsumosRequeridos } from "@/features/production-orders/components/RequiredSuppliesTable";
@@ -1217,8 +1217,9 @@ export function OrdenProduccionScreen({
   const terminadasHoy = filtradas.filter((o) => o.estadoOrden === "completada" && esHoy(ultimoCambio(o)));
   const idsAgrupadas = new Set([...enCocina, ...porEmpezar, ...terminadasHoy].map((o) => o.id));
   const otras = filtradas.filter((o) => !idsAgrupadas.has(o.id));
-  const totalPagesOtras = Math.ceil(otras.length / PER_PAGE);
-  const pagedOtras = otras.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const PER_PAGE = usePorPagina("produccion");
+  const paginaOtras = usePaginaValida(page, setPage, otras.length, PER_PAGE);
+  const pagedOtras = otras.slice((paginaOtras - 1) * PER_PAGE, paginaOtras * PER_PAGE);
   const ESTADO_GLORIA: Record<EstadoOrden, string> = {
     pendiente: "Por empezar",
     "en-proceso": "En la cocina",
@@ -1438,7 +1439,7 @@ export function OrdenProduccionScreen({
               ) : (
                 <div className="pn-lista pn-ordenes">{pagedOtras.map(tarjetaOrden)}</div>
               )}
-              <PaginadorGrande pagina={page} total={otras.length} porPagina={PER_PAGE} onCambiar={setPage} />
+              <PaginadorGrande clave="produccion" pagina={paginaOtras} total={otras.length} porPagina={PER_PAGE} onCambiar={setPage} />
             </section>
           )}
         </>

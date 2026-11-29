@@ -512,7 +512,7 @@ export function GestionCompraScreen({
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="compras" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       {dialogoAnular}
     </div>
   );

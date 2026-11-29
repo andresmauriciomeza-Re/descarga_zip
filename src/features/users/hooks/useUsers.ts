@@ -4,6 +4,7 @@ import { listarUsuarios } from "@/shared/services/authService";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import type { UsuarioListadoApi } from "@/shared/services/authService";
 import { type UsuarioGestion, normalizar } from "@/features/users/utils/users";
+import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
 
 function adaptarUsuarioApi(u: UsuarioListadoApi, index: number): UsuarioGestion {
   const nombre = u.nombre ?? "";
@@ -53,9 +54,8 @@ export function useUsers(canVer: boolean) {
       return coincideTexto && coincideRol && coincideEstado;
     }), (usuario) => usuario.id_usuario), search, (u) => u.nombre);
   }, [usuarios, search, filterRol, filterEstado]);
-  const porPagina = 10;
-  const paginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
-  const paginaActual = Math.min(page, paginas);
+  const porPagina = usePorPagina("usuarios");
+  const paginaActual = usePaginaValida(page, setPage, filtrados.length, porPagina);
   const paginados = filtrados.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
 
   return { total: usuarios.length, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados };

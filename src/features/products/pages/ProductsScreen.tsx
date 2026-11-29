@@ -9,7 +9,7 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
@@ -928,7 +928,7 @@ export function GestionProductosScreen({
   };
 
   const [page, setPage] = useState(1);
-  const PER_PAGE = 10;
+  const PER_PAGE = usePorPagina("productos");
 
   const filtered = useMemo(() => {
     const q = normalizarTexto(search);
@@ -2850,7 +2850,7 @@ export function GestionProductosScreen({
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="productos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
 
       {/* Sacar del menú / volver a poner */}
       <DialogoConfirmacion

@@ -573,7 +573,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
             </div>
           )}
 
-          <PaginadorGrande pagina={Math.min(page, Math.max(1, totalPages))} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          <PaginadorGrande clave="categorias" pagina={Math.min(page, Math.max(1, totalPages))} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
           <p className="pn-nota">Si apagas una categoría, sus productos se esconden del menú de la página. No se borra nada.</p>
         </>
       )}

@@ -18,7 +18,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -195,16 +195,16 @@ export function GestionEmpleadosScreen({
     return ordenarPorRelevancia(sortBy === "id" ? ordenarPorIdDescendente(r, (empleado) => empleado.id) : r, search, (e) => e.nombre);
   }, [empleados, roles, search, filterEstado, sortBy]);
 
-  // 5 empleados por página (unificado con el resto de listados): la tabla
+  // Mismo tamaño de página que el resto de listados: la tabla
   // nunca lleva scroll interno, la navegación es solo por el paginador.
-  const PER_PAGE = 10;
+  const PER_PAGE = usePorPagina("empleados");
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   // La página efectiva nunca puede pasar de totalPages: si el conjunto filtrado
   // se reduce (p. ej. al apagar un switch con un filtro de estado activo) `page`
   // quedaría fuera de rango, la tabla saldría vacía y la paginación se ocultaría,
   // dejando al usuario sin forma de volver.
-  const pageActual = Math.min(page, totalPages);
+  const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
   const paged      = filtered.slice((pageActual-1)*PER_PAGE, pageActual*PER_PAGE);
 
   const toggleEstado = async (id: string) => {
@@ -936,7 +936,7 @@ export function GestionEmpleadosScreen({
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="empleados" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
       {dialogos}
       {formularios}
     </div>

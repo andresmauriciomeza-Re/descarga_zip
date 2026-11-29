@@ -127,7 +127,6 @@ export interface OrdenProduccion {
   notasFaltantes?: string;
 }
 
-export const PER_PAGE = 10;
 
 export const INPUT_LINEA_CLS = "w-full h-[2.875rem] px-3 bg-muted border border-border text-base text-foreground rounded-[0.875rem] focus:outline-none focus:ring-2 focus:ring-primary/30";
 

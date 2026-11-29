@@ -2030,7 +2030,7 @@ export function VentasScreen({
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="ventas" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
 
       <section className="pn-seccion" style={{ marginTop: "1.75rem" }}>
         <h2>Qué significa cada estado</h2>

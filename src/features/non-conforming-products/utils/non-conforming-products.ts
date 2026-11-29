@@ -1,4 +1,3 @@
-export const PER_PAGE = 10;
 
 export type Tipo = "Producto" | "Producto insumo" | "Venta";
 

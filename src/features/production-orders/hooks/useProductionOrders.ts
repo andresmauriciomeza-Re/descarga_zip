@@ -1,7 +1,7 @@
 import { normalizarTexto, ordenarPorRelevancia, consultaNumero } from "@/shared/utils/names";
 import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
-import { type TipoOrden, type EstadoOrden, PER_PAGE } from "@/features/production-orders/utils/production-orders";
+import { type TipoOrden, type EstadoOrden } from "@/features/production-orders/utils/production-orders";
 import type { OrdenProduccion } from "@/features/production-orders/utils/production-orders";
 
 /** Búsqueda, filtros y paginación de órdenes de producción. */
@@ -25,8 +25,6 @@ export function useProductionOrders(ordenes: OrdenProduccion[]) {
       // Orden de producción (OP-0046 se encuentra con «46») y número del pedido.
       (o) => [o.id, o.id.replace("OP-", ""), o.id.replace(/^OP-0*/, ""), o.ventaNumero]),
     [ordenes, search, filtroTipo, filtroEstado]);
-  const totalPages = Math.ceil(filtradas.length / PER_PAGE);
-  const paged = filtradas.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   return { search, setSearch, filtroTipo, setFiltroTipo, filtroEstado, setFiltroEstado, page, setPage, filtradas };
 }

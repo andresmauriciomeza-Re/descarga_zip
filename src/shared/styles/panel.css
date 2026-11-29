@@ -1098,3 +1098,10 @@ body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"], but
 @keyframes pn-latido { 50% { opacity: .5; } }
 @media (max-width: 820px) { .pn-esqueleto__dato { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .pn-esqueleto span { animation: none; } }
+
+/* ═══════════ Paginación compacta ═══════════ */
+.pn-paginador .pn-boton { min-height: 2.75rem; }
+.pn-paginador__tamano { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.875rem; background: #fff; border: 2px solid var(--pn-borde-campo); border-radius: 0.875rem; font-size: 1.125rem; color: var(--texto); cursor: pointer; white-space: nowrap; }
+.pn-paginador__tamano:focus-visible { outline: 3px solid var(--azul-texto); outline-offset: 2px; }
+/* Al cambiar de página la lista queda a la vista, sin pegarse al borde. */
+.pn-lista { scroll-margin-top: 6rem; }

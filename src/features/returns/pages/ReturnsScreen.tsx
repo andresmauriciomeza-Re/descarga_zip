@@ -168,7 +168,7 @@ export function DevolucionesScreen({
   const [buscaCanje, setBuscaCanje] = useState("");
 
 
-  const { search, setSearch, chipDev, setChipDev, visibles, paged, pageActual, setPage } = useReturnsFilter(pendientes, resueltas);
+  const { porPagina, search, setSearch, chipDev, setChipDev, visibles, paged, pageActual, setPage } = useReturnsFilter(pendientes, resueltas);
   // Al llegar desde la tabla de ventas con "Gestionar", se abre sola la
   // devolución indicada: el modal de gestión si sigue pendiente, o la vista de
   // solo lectura si ya se resolvió. Se limpia el id para no reabrirla al
@@ -779,7 +779,7 @@ export function DevolucionesScreen({
                 );
               })}
             </div>
-            <PaginadorGrande pagina={pageActual} total={visibles.length} onCambiar={setPage} />
+            <PaginadorGrande clave="devoluciones" pagina={pageActual} total={visibles.length} porPagina={porPagina} onCambiar={setPage} />
             </>
           )}
         </>

@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect } from "react";
 import { listarClientes, type ClienteListadoApi } from "@/shared/services/authService";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { type Cliente, AVATAR_COLORS } from "@/features/customers/utils/customers";
+import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
 
 function adaptarClienteApi(c: ClienteListadoApi, index: number): Cliente {
   const nombre = c.nombre ?? "";
@@ -59,13 +60,13 @@ export function useCustomers() {
   }, [clientes, search, filterEstado, sortBy]);
   // 5 clientes por página (unificado con el resto de listados): la tabla
   // nunca lleva scroll interno, la navegación es solo por el paginador.
-  const PER_PAGE = 10;
+  const PER_PAGE = usePorPagina("clientes");
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   // La página efectiva nunca puede pasar de totalPages: si el conjunto filtrado
   // se reduce (p. ej. al apagar un switch con un filtro de estado activo) `page`
   // quedaría fuera de rango, la tabla saldría vacía y la paginación se ocultaría,
   // dejando al usuario sin forma de volver.
-  const pageActual = Math.min(page, totalPages);
+  const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
   const paged      = filtered.slice((pageActual-1)*PER_PAGE, pageActual*PER_PAGE);
 
   return { clientes, cargando, errorCarga, cargarClientes, search, setSearch, filterEstado, setFiltro, sortBy, setSortBy, setPage, total, inact, filtered, PER_PAGE, pageActual, paged };

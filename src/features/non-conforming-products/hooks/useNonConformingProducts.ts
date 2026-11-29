@@ -1,8 +1,9 @@
 import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
-import { type EstadoNC, type Tipo, PER_PAGE } from "@/features/non-conforming-products/utils/non-conforming-products";
+import { type EstadoNC, type Tipo } from "@/features/non-conforming-products/utils/non-conforming-products";
 import type { NoConformidad } from "@/features/non-conforming-products/utils/non-conforming-products";
+import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
 
 /** Búsqueda, filtros y paginación de productos no conformes. */
 export function useNonConformingProducts(noConformidades: NoConformidad[]) {
@@ -32,8 +33,9 @@ export function useNonConformingProducts(noConformidades: NoConformidad[]) {
       return matchQ && matchEst && (!filtroOrigen || i.tipo === filtroOrigen);
     }), (item) => item.id), search, (i) => i.nombre),
   [allItems, search, filterEst, filtroOrigen]);
-  const totalPages = Math.ceil(filtered.length / PER_PAGE);
-  const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const PER_PAGE = usePorPagina("no-conformes");
+  const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
+  const paged = filtered.slice((pageActual - 1) * PER_PAGE, pageActual * PER_PAGE);
 
-  return { search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged };
+  return { PER_PAGE, search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged };
 }

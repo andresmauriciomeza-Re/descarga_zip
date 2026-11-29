@@ -703,7 +703,7 @@ export function OrdenCompraScreen({
         </div>
       )}
 
-      <PaginadorGrande pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande clave="ordenes-compra" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
 
       <AnimatePresence>
         {modal && (
