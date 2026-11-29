@@ -880,3 +880,58 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-lista-buscador [cmdk-item] svg { color: var(--rojo); }
 .pn-lista-buscador [cmdk-item][data-selected="true"] { background: rgba(153, 27, 27, .08); color: var(--texto); }
 .pn-lista-buscador [cmdk-root]:focus-visible { outline: 3px solid #1a1a1a; outline-offset: -3px; }
+.pn-lista-buscador [cmdk-input-wrapper] { background: #FDFBF8; border-bottom-color: var(--borde-suave); }
+.pn-lista-buscador [cmdk-input]::placeholder { color: var(--gris-texto); }
+/* Las demás listas desplegables del panel (unidades, estados, proveedores) se ven igual. */
+body:has(.panel-admin) [data-radix-popper-content-wrapper] > [role="listbox"] { background: #fff; color: var(--texto); border-color: var(--borde-suave); border-radius: 0.75rem; box-shadow: var(--pn-sombra-2); }
+body:has(.panel-admin) [data-radix-popper-content-wrapper] [role="option"][data-highlighted] { background: rgba(153, 27, 27, .08); color: var(--texto); }
+
+/* ═══════════ Botones, campos y chips (rediseño) ═══════════
+   El foco del panel se dibuja con `outline`, así que estas sombras no lo tapan. */
+.pn-boton { box-shadow: var(--pn-sombra-1); }
+.pn-boton:hover:not(:disabled):not([aria-disabled="true"]) { box-shadow: var(--pn-sombra-2); }
+.pn-boton:disabled, .pn-boton[aria-disabled="true"] { box-shadow: none; }
+.pn-boton--principal { background-image: var(--pn-degradado-marca); }
+/* Verde: se queda en tonos donde el texto blanco pasa de 4.5:1. */
+.pn-boton--bien { background-image: linear-gradient(135deg, #2E7D32, #1B5E20); }
+.pn-icono--relleno:not([aria-disabled="true"]) { box-shadow: var(--pn-sombra-1); }
+
+/* Campos Tailwind con fondo gris pasan a blanco; error, deshabilitado y solo lectura no. */
+body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"], button.border-\[var\(--pn-borde-campo\)\]).bg-muted:not(:disabled, [readonly], .border-red-300, .border-red-400, .border-destructive) { background-color: #fff; }
+
+.pn-chip, .pn-opcion { box-shadow: var(--pn-sombra-1); }
+.pn-chip[aria-pressed="true"], .pn-opcion[aria-pressed="true"] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), var(--pn-sombra-2); }
+.pn-opcion:disabled { box-shadow: none; }
+.pn-pill { box-shadow: var(--pn-realce); }
+
+/* ═══════════ Filas y tablas (rediseño) ═══════════ */
+/* Solo sombra: sin transform ni transiciones, que en listas largas pesan. */
+.pn-fila { box-shadow: var(--pn-sombra-1); }
+@media (hover: hover) { .pn-fila:hover { box-shadow: var(--pn-sombra-2); } }
+.pn-matriz-caja { box-shadow: var(--pn-sombra-1); }
+/* Encabezados con fondo opaco (algunos quedan fijos al desplazar). */
+:is(.panel-admin, .pn-modal, .pn-dialogo) thead th { background: linear-gradient(180deg, #F7F3ED, var(--gris-suave)); color: var(--gris-texto); }
+
+/* ═══════════ Navegación (rediseño) ═══════════ */
+.pn-sidebar { background: radial-gradient(20rem 16rem at 0 0, rgba(255, 255, 255, .08), transparent 70%), linear-gradient(175deg, #A31C1C 0%, #991B1B 38%, #7F1D1D 76%, #651414 100%); box-shadow: 4px 0 18px rgba(60, 10, 10, .22); }
+.pn-sidebar__logo { box-shadow: 0 4px 14px rgba(40, 0, 0, .28); }
+.pn-sidebar__sep { border-top-color: rgba(255, 255, 255, .2); }
+/* Activo: píldora blanca elevada con una marca roja al borde izquierdo. */
+.pn-sidebar__opcion[aria-current="page"] { box-shadow: inset 0.3rem 0 0 var(--rojo), 0 4px 12px rgba(40, 0, 0, .28); }
+.pn-sidebar .pn-sidebar__sub .pn-sidebar__opcion--hija[aria-current="page"] { box-shadow: inset 0.2rem 0 0 var(--rojo), 0 4px 12px rgba(40, 0, 0, .28); }
+.pn-sidebar__icono[aria-current] { box-shadow: 0 4px 12px rgba(40, 0, 0, .28); }
+
+.pn-header { box-shadow: 0 2px 12px rgba(60, 40, 25, .08); }
+.pn-header__btn { box-shadow: var(--pn-sombra-1); }
+.pn-header__btn:hover { box-shadow: var(--pn-sombra-2); }
+.pn-header__avatar { background-image: var(--pn-degradado-marca); }
+/* Cristal solo desde 821px: en celular el menú de rol del encabezado es `fixed`
+   y el filtro lo encerraría. Sin soporte queda el blanco sólido. */
+@media (min-width: 821px) {
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .pn-header { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  }
+}
+
+.pn-tira { background: linear-gradient(100deg, #A31C1C 0%, #991B1B 45%, #7F1D1D 100%); box-shadow: 0 3px 12px rgba(60, 10, 10, .28); }
+.pn-tira__logo, .pn-tira__btn { box-shadow: 0 3px 8px rgba(40, 0, 0, .25); }
