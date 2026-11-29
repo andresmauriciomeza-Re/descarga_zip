@@ -762,7 +762,7 @@ export function DevolucionesScreen({
                     key={dev.id}
                     resaltada={pendiente ? "ambar" : undefined}
                     pre={`Pedido #${dev.id} · ${dev.fecha}`}
-                    nombre={<span style={{ fontSize: "1.3125rem" }}>{dev.usuario}</span>}
+                    nombre={<span style={{ fontSize: "var(--pn-texto-seccion)" }}>{dev.usuario}</span>}
                     detalle={
                       <>
                         {dev.productos || "—"}
@@ -1144,6 +1144,7 @@ export function DevolucionesScreen({
                                           <div className="flex items-center justify-between mt-0.5">
                                             <button
                                               type="button"
+                                              aria-label={`Quitar ${esPizza ? "una porción" : "una unidad"} de ${prod.name}`}
                                               onClick={() => setReemplazo(prod, v.label ? v : null, -1)}
                                               disabled={cant === 0}
                                               className="w-5 h-5 max-md:w-11 max-md:h-11 rounded bg-card border border-border flex items-center justify-center hover:bg-muted disabled:opacity-30 cursor-pointer"
@@ -1156,6 +1157,7 @@ export function DevolucionesScreen({
                                             </span>
                                             <button
                                               type="button"
+                                              aria-label={`Agregar ${esPizza ? "una porción" : "una unidad"} de ${prod.name}`}
                                               onClick={() => setReemplazo(prod, v.label ? v : null, 1)}
                                               disabled={totalDevueltos === 0 || lleno}
                                               className="w-5 h-5 max-md:w-11 max-md:h-11 rounded bg-card border border-border flex items-center justify-center hover:bg-muted disabled:opacity-30 cursor-pointer"
@@ -1337,7 +1339,8 @@ export function DevolucionesScreen({
                       type="button"
                       disabled={!puedeConfirmar}
                       onClick={confirmarDevolucion}
-                      className="w-full flex items-center justify-center gap-2 py-2 min-h-[2.875rem] bg-foreground text-background text-base font-semibold rounded-2xl hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="pn-boton pn-boton--principal w-full"
+                      style={{ minHeight: "2.875rem", fontSize: "1rem" }}
                     >
                       <Check className="w-4 h-4" strokeWidth={3} />
                       Listo, cerrar la devolución
@@ -1377,6 +1380,7 @@ export function DevolucionesScreen({
                           </div>
                           <button
                             type="button"
+                            aria-label="Cerrar"
                             onClick={() =>
                               setActiva((p) => (p ? { ...p, editandoMotivo: null } : p))
                             }
@@ -1458,7 +1462,8 @@ export function DevolucionesScreen({
                               }
                               setActiva((p) => (p ? { ...p, editandoMotivo: null } : p));
                             }}
-                            className="w-full py-2.5 max-md:min-h-11 bg-foreground text-background text-sm font-semibold rounded-xl hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                            className="pn-boton pn-boton--principal w-full"
+                            style={{ minHeight: "2.875rem", fontSize: "1rem" }}
                           >
                             Listo
                           </button>

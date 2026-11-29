@@ -15,7 +15,7 @@ import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoUsuario, eliminarUsuario } from "@/shared/services/authService";
 import { useUsers } from "@/features/users/hooks/useUsers";
-import type { UsuarioGestion } from "@/features/users/utils/users";
+import { rolesDeUsuario, type UsuarioGestion } from "@/features/users/utils/users";
 import { Avatar, RolesPills, EstadoEntrada } from "@/features/users/components/UserCells";
 
 const SERIF = "var(--font-titulo)";
@@ -219,12 +219,8 @@ export function GestionUsuariosScreen({
               avatar={<Avatar u={u} tam={56} />}
               nombre={u.nombre}
               detalle={`${documentoLegible(u.tipo_documento, String(u.id_usuario))}${u.correo ? ` · ${u.correo}` : ""}`}
-              estado={
-                <div className="grid gap-2 justify-items-start">
-                  <RolesPills usuario={u} />
-                  <EstadoEntrada activo={u.estado} />
-                </div>
-              }
+              datos={[{ etiqueta: "Tipo", valor: rolesDeUsuario(u).join(" · ") || "Sin cargo" }]}
+              estado={<EstadoEntrada activo={u.estado} />}
               acciones={
                 <div className="pn-acciones-icono">
                   <BotonIcono accion="ver" texto="verDatos" onClick={() => setDetail(u)} />

@@ -1,6 +1,7 @@
 import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useIdioma } from "@/shared/i18n";
-import { Download, Package } from "lucide-react";
+import { ArrowLeft, Download, Package } from "lucide-react";
+import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
@@ -1794,7 +1795,7 @@ export function GestionProductosScreen({
          dentro, nunca la página. */
       <div
         ref={raizCrearRef}
-        className="crear-producto-vista h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.5rem-7.25rem)] xl:h-[calc(100dvh-3.5rem-4.3125rem)] bg-muted/30 flex flex-col overflow-hidden pn-prod"
+        className="crear-producto-vista h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.5rem-7.25rem)] min-[51.3125rem]:h-[calc(100dvh-4.75rem)] bg-muted/30 flex flex-col overflow-hidden pn-prod"
       >
         {/* CSS local de ESTA vista: quita las flechas (spinners) de todos sus
             inputs numéricos —Precio de venta, Contenido y los de la ficha
@@ -2033,9 +2034,12 @@ export function GestionProductosScreen({
          AdminTopBar (h-14) y el footer del admin; fondo bg-muted/30 y cada
          columna con sus tarjetas, scrolleando por dentro solo como respaldo.
          La página NUNCA desplaza. */
-      <div className="h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.5rem-7.25rem)] xl:h-[calc(100dvh-3.5rem-4.3125rem)] bg-muted/30 flex flex-col overflow-hidden pn-prod">
-        <div className="shrink-0 bg-card border-b-2 border-border px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.5rem-7.25rem)] min-[51.3125rem]:h-[calc(100dvh-4.75rem)] bg-muted/30 flex flex-col overflow-hidden pn-prod">
+        <div className="shrink-0 bg-card border-b-2 border-border px-4 sm:px-6 py-4 min-[51.3125rem]:py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="min-w-0">
+            <BotonRuta>
+              <BotonAccion icono={ArrowLeft} onClick={() => setDetailItem(null)}>Volver a la lista</BotonAccion>
+            </BotonRuta>
             <div className="flex flex-wrap items-center gap-3">
               <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>
                 {tipoDe(detailItem, catName(detailItem.idCategoria)) === TIPOS_PRODUCTO[1]
@@ -2049,9 +2053,6 @@ export function GestionProductosScreen({
             <p style={{ fontSize: "1.125rem", color: "var(--gris-texto)", margin: "0.375rem 0 0" }}>
               {catName(detailItem.idCategoria)} · {llevaFichaDetalle ? "La hacemos aquí" : "La compramos hecha"}
             </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <BotonAccion variante="oscuro" onClick={() => setDetailItem(null)}>Volver a la lista</BotonAccion>
           </div>
         </div>
 
@@ -2295,7 +2296,7 @@ export function GestionProductosScreen({
       /* Misma estructura que Crear Producto: alto fijo sobre el viewport
          (AdminTopBar h-14 + footer del admin), fondo bg-muted/30 y cada
          columna scrollea por dentro; la página nunca scrollea. */
-      <div className="h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.5rem-7.25rem)] xl:h-[calc(100dvh-3.5rem-4.3125rem)] bg-muted/30 flex flex-col overflow-hidden pn-prod">
+      <div className="h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.5rem-7.25rem)] min-[51.3125rem]:h-[calc(100dvh-4.75rem)] bg-muted/30 flex flex-col overflow-hidden pn-prod">
         {/* Cabecera fija: no crece ni genera scroll */}
         <div className="shrink-0 bg-card border-b border-border px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">

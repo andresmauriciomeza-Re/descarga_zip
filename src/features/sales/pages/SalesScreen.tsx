@@ -2053,10 +2053,12 @@ export function VentasScreen({
             transition={{ duration: 0.18 }}
             className="fixed inset-0 z-40 bg-background overflow-y-auto"
           >
+            {/* Sin `onCerrar`: Escape no cierra, para no perder lo escrito. */}
+            <VentanaAccesible>
             <div className="max-w-4xl mx-auto px-6 py-6">
               {/* Volver + estado */}
               <div className="flex flex-wrap items-center gap-3 mb-4">
-                <BotonAccion icono={IconoVolver} onClick={cerrarDetalle}>Volver a la lista</BotonAccion>
+                <BotonAccion data-foco-inicial icono={IconoVolver} onClick={cerrarDetalle}>Volver a la lista</BotonAccion>
                 <EstadoPill tono={TONO_VENTA[detailItem.estado]}>{etiquetaEstadoVenta(detailItem)}</EstadoPill>
               </div>
               {detailItem.ventaLocal && detailItem.estado === "Por entregar" && detailItem.finVentaLocalMs != null && (
@@ -2089,7 +2091,7 @@ export function VentasScreen({
                             </div>
                           ))}
                         </div>
-                        <p style={{ font: "700 1.625rem var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
+                        <p style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
                           Total: {fmtCOP(detailItem.detalle.reduce((s, d) => s + d.precio * d.cantidad, 0))}
                         </p>
                       </>
@@ -2365,6 +2367,7 @@ export function VentasScreen({
                 </div>
               </div>
             </div>
+            </VentanaAccesible>
           </motion.div>
         )}
       </AnimatePresence>

@@ -232,7 +232,7 @@ export function SelectorProductoInsumo({
             bottom: pos.bottom,
             maxHeight: `min(var(--pn-lista-alto), ${pos.maxHeight}px)`,
           }}
-          className="pn-desplegable z-[60] overflow-y-auto overscroll-contain bg-card border border-border rounded-2xl shadow-2xl p-2 text-foreground"
+          className="pn-desplegable z-[60] overflow-y-auto overscroll-contain bg-card border border-border rounded-xl shadow-[var(--pn-sombra-2)] p-2 text-foreground"
         >
           {gruposVisibles.length === 0 ? (
             <p className="px-3.5 py-3 text-lg text-muted-foreground">

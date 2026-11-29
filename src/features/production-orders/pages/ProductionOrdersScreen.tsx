@@ -1513,7 +1513,7 @@ export function OrdenProduccionScreen({
             <div className="space-y-6">
               {/* Solo se crean Preparaciones en lote: los pedidos los crea el
                   backend al aceptar una venta. */}
-              <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>1 · ¿Qué hay que preparar?</h3>
+              <h3 className="pn-h2">1 · ¿Qué hay que preparar?</h3>
               <div className="space-y-4">
                 {form.lineas.map((l, idx) => (
                   <LineaPreparacion
@@ -1536,7 +1536,7 @@ export function OrdenProduccionScreen({
 
               {/* Bloque 4: mientras falten insumos el botón Crear viene
                   deshabilitado y aquí se ven el mensaje y la lista. */}
-              <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>2 · ¿Alcanza lo de la bodega?</h3>
+              <h3 className="pn-h2">2 · ¿Alcanza lo de la bodega?</h3>
               {faltantesForm.length === 0 && (
                 <p className="flex items-center gap-3 text-lg" style={{ margin: 0 }}>
                   <EstadoPill tono="verde">✓ Alcanza</EstadoPill>
@@ -1551,7 +1551,7 @@ export function OrdenProduccionScreen({
                 onPreparar={(f) => prepararFaltante(f, true)}
               />
 
-              <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>3 · Detalles</h3>
+              <h3 className="pn-h2">3 · Detalles</h3>
               <div>
                 <label className="pn-etiqueta">Nota para la cocina</label>
                 <textarea value={form.observacion} onChange={e => setForm(p => ({ ...p, observacion: e.target.value }))}
@@ -1632,7 +1632,7 @@ export function OrdenProduccionScreen({
 
               {/* Bloque 4: ídem Crear — mensaje y lista mientras falten
                   insumos; el botón Guardar queda deshabilitado. */}
-              <h3 className="text-xl font-bold" style={{ fontFamily: SERIF }}>¿Alcanza lo de la bodega?</h3>
+              <h3 className="pn-h2">¿Alcanza lo de la bodega?</h3>
               {faltantesForm.length === 0 && (
                 <p className="flex items-center gap-3 text-lg" style={{ margin: 0 }}>
                   <EstadoPill tono="verde">✓ Alcanza</EstadoPill>
@@ -1659,7 +1659,7 @@ export function OrdenProduccionScreen({
               exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
               className="bg-card rounded-2xl w-full max-w-2xl shadow-2xl border border-border max-h-[90vh] flex flex-col my-4">
               <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-border">
-                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: SERIF }}>
+                <h3 className="pn-modal__titulo text-foreground">
                   Terminar la orden OP-{completarItem.id.replace("OP-", "")}
                 </h3>
                 <button aria-label="Cerrar" onClick={() => { setCompletarItem(null); setReales({}); setCalculosDebidos({}); }} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
@@ -1949,7 +1949,7 @@ export function OrdenProduccionScreen({
               exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
               className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border max-h-[90vh] flex flex-col my-4">
               <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-border">
-                <h3 className="text-lg font-bold text-foreground flex items-center gap-2" style={{ fontFamily: SERIF }}>
+                <h3 className="pn-modal__titulo text-foreground flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-red-600 shrink-0" /> No alcanza para empezar
                 </h3>
                 <button aria-label="Cerrar" onClick={() => setFaltantesIniciar(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
@@ -2486,7 +2486,7 @@ export function OrdenProduccionScreen({
                 exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
                 className="bg-card rounded-2xl w-full max-w-2xl shadow-2xl border border-border flex flex-col max-h-[90vh]">
                 <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
-                  <h3 className="text-lg font-bold text-foreground min-w-0 truncate" style={{ fontFamily: SERIF }}>Ficha técnica — {linea.nombre}</h3>
+                  <h3 className="pn-modal__titulo text-foreground min-w-0 truncate">Ficha técnica — {linea.nombre}</h3>
                   <button aria-label="Cerrar" onClick={() => setVerFicha(null)} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"><X className="w-4 h-4" /></button>
                 </div>
                 <div className="flex-1 min-h-0 flex flex-col px-5 py-4 space-y-3">
@@ -2573,7 +2573,7 @@ export function OrdenProduccionScreen({
                 exit={{ scale: .95, opacity: 0 }} transition={{ duration: .15 }}
                 className="bg-card rounded-2xl w-full max-w-lg shadow-2xl border border-border my-4">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-                  <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>Dar de baja la orden OP-{darBajaItem.id.replace("OP-", "")}</h3>
+                  <h3 className="pn-modal__titulo text-foreground">Dar de baja la orden OP-{darBajaItem.id.replace("OP-", "")}</h3>
                   <button aria-label="Cerrar" onClick={() => { setDarBajaItem(null); setDarBajaForm(null); }}
                     className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
                 </div>

@@ -1,15 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 
 /**
- * Pone un botón a la derecha de la franja «Estás en: …» (RutaPagina) del panel,
- * desde cualquier pantalla: <BotonRuta><BotonAccion>Volver a la lista</BotonAccion></BotonRuta>.
- * Si la franja no está en pantalla, no pinta nada.
+ * Botón de salida de una pantalla («Volver a la lista», «Salir sin guardar»):
+ * va arriba del título, alineado a la izquierda. Ponlo antes del encabezado:
+ * <BotonRuta><BotonAccion>Volver a la lista</BotonAccion></BotonRuta>.
  */
 export function BotonRuta({ children }: { children: ReactNode }) {
-  const [destino, setDestino] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    setDestino(document.getElementById("pn-ruta-boton"));
-  }, []);
-  return destino ? createPortal(children, destino) : null;
+  return <div className="pn-volver">{children}</div>;
 }

@@ -54,7 +54,6 @@ import type { CategoriaProducto } from "@/features/product-categories/utils/prod
 import { UnidadSelect, type OpcionUnidad } from "@/features/purchases/components/UnitSelect";
 import { SegmentadoButtons } from "@/shared/components/buttons/SegmentedButtons";
 import { CalendarDropdown } from "@/shared/components/CalendarDropdown";
-import { ActionIcons } from "@/shared/components/buttons/ActionIcons";
 import { limpiarNumeroInput, numeroDeInput } from "@/shared/utils/numberInput";
 import { insumoDeAlta } from "@/features/purchase-orders/pages/PurchaseOrdersScreen";
 import { ConfirmModal } from "@/features/purchase-orders/components/ConfirmModal";
@@ -1800,16 +1799,19 @@ export function RecepcionCompraScreen({
                                 {fmtCOP(linea.subtotalConIva)}
                               </td>
                               <td className="px-1 py-2">
-                                <ActionIcons
-                                  onEdit={() => startEditExtra(item)}
-                                  editTitle="Editar insumo"
-                                  onDelete={() => {
-                                    if (editExtraId === item.rowId) limpiarFormularioExtra();
-                                    setItemsExtra((prev) =>
-                                      prev.filter((x) => x.rowId !== item.rowId)
-                                    );
-                                  }}
-                                />
+                                <div className="pn-acciones-icono">
+                                  <BotonIcono accion="editar" texto="cambiarItem" onClick={() => startEditExtra(item)} />
+                                  <BotonIcono
+                                    accion="quitar"
+                                    texto="quitarInsumo"
+                                    onClick={() => {
+                                      if (editExtraId === item.rowId) limpiarFormularioExtra();
+                                      setItemsExtra((prev) =>
+                                        prev.filter((x) => x.rowId !== item.rowId)
+                                      );
+                                    }}
+                                  />
+                                </div>
                               </td>
                             </tr>
                           );

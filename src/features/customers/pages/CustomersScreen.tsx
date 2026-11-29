@@ -260,7 +260,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           </SeccionFormulario>
           <SeccionFormulario titulo="Resumen">
             <DatosDetalle datos={[
-              { etiqueta: "Pedidos hechos", valor: <span style={{ font: "700 1.625rem var(--font-titulo)" }}>{c.pedidos}</span> },
+              { etiqueta: "Pedidos hechos", valor: <span style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
             ]} />
           </SeccionFormulario>
         </div>
@@ -325,7 +325,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           <SinResultados icono={Users} busqueda={search} sinTexto="No hay clientes con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
         )
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--clientes">
           {paged.map(c => (
             <TarjetaFila
               key={c.id}
@@ -337,7 +337,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                   <br />{c.correo || "Sin correo"}
                 </>
               }
-              datos={[{ etiqueta: "Pedidos", valor: <span style={{ font: "700 1.625rem var(--font-titulo)" }}>{c.pedidos}</span> }]}
+              datos={[{ etiqueta: "Pedidos", valor: <span style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> }]}
               estado={<EstadoCompra activo={c.activo} />}
               acciones={
                 <div className="pn-acciones-icono">

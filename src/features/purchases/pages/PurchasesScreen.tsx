@@ -413,9 +413,6 @@ export function GestionCompraScreen({
         <SeccionFormulario titulo="Qué llegó">
           <TablaItemsFactura items={itemsDetalle} soloLectura onEdit={() => {}} onRemove={() => {}} />
         </SeccionFormulario>
-        <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-          <BotonAccion variante="oscuro" onClick={() => setDetail(null)}>Volver a la lista</BotonAccion>
-        </div>
         {dialogoAnular}
       </div>
     );

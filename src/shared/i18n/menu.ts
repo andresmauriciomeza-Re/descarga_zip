@@ -40,7 +40,7 @@ export default {
     "menu.miPerfil": "Mi perfil: {nombre}",
     "menu.cambiarRol": "Cambiar de rol",
     "menu.rolActual": "{rol} (actual)",
-    "menu.dondeEstas": "Dónde estás",
+    "menu.dondeEstas": "Ruta",
     "menu.estasEn": "Estás en:",
 
     "menu.p.gestionProductos": "Gestión de productos",
@@ -100,7 +100,7 @@ export default {
     "menu.miPerfil": "My profile: {nombre}",
     "menu.cambiarRol": "Switch role",
     "menu.rolActual": "{rol} (current)",
-    "menu.dondeEstas": "Where you are",
+    "menu.dondeEstas": "Breadcrumb",
     "menu.estasEn": "You are in:",
 
     "menu.p.gestionProductos": "Product management",
