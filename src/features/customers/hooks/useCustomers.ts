@@ -1,3 +1,4 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo, useEffect } from "react";
 import { listarClientes, type ClienteListadoApi } from "@/shared/services/authService";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
@@ -39,12 +40,12 @@ export function useCustomers() {
   const inact   = clientes.filter(c => !c.activo).length;
   const filtered = useMemo(() => {
     let r = clientes.filter(c => {
-      const q = search.toLowerCase();
+      const q = normalizarTexto(search);
       const matchQ = !q ||
-        c.nombre.toLowerCase().includes(q) ||
-        c.correo.toLowerCase().includes(q) ||
-        c.numeroDocumento.toLowerCase().includes(q) ||
-        `${c.tipoDocumento} ${c.numeroDocumento}`.toLowerCase().includes(q);
+        normalizarTexto(c.nombre).includes(q) ||
+        normalizarTexto(c.correo).includes(q) ||
+        normalizarTexto(c.numeroDocumento).includes(q) ||
+        normalizarTexto(`${c.tipoDocumento} ${c.numeroDocumento}`).includes(q);
       const matchE = filterEstado === "todos" || (filterEstado === "activo" ? c.activo : !c.activo);
       return matchQ && matchE;
     });
@@ -54,7 +55,7 @@ export function useCustomers() {
     // tienen los mismos pedidos.
     if (sortBy === "pedidos") r = [...r].sort((a,b) => b.pedidos - a.pedidos || a.nombre.localeCompare(b.nombre));
     else if (sortBy === "nombre") r = [...r].sort((a,b) => a.nombre.localeCompare(b.nombre));
-    return sortBy === "id" ? ordenarPorIdDescendente(r, (cliente) => cliente.id) : r;
+    return ordenarPorRelevancia(sortBy === "id" ? ordenarPorIdDescendente(r, (cliente) => cliente.id) : r, search, (c) => c.nombre);
   }, [clientes, search, filterEstado, sortBy]);
   // 5 clientes por página (unificado con el resto de listados): la tabla
   // nunca lleva scroll interno, la navegación es solo por el paginador.

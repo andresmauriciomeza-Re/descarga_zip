@@ -1,3 +1,4 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import type { ProductoTerminado } from "@/features/products/utils/products";
@@ -17,10 +18,10 @@ export function useFinishedProducts() {
   const [search,    setSearch]    = useState("");
   const [page,      setPage]      = useState(1);
   const filtered = useMemo(() =>
-    ordenarPorIdDescendente(productos.filter(p =>
-      p.id.toLowerCase().includes(search.toLowerCase()) ||
-      p.nombreReceta.toLowerCase().includes(search.toLowerCase())
-    ), (producto) => producto.id), [productos, search]);
+    ordenarPorRelevancia(ordenarPorIdDescendente(productos.filter(p =>
+      normalizarTexto(p.id).includes(normalizarTexto(search)) ||
+      normalizarTexto(p.nombreReceta).includes(normalizarTexto(search))
+    ), (producto) => producto.id), search, (p) => p.nombreReceta), [productos, search]);
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const paged = filtered.slice((page-1)*PER_PAGE, page*PER_PAGE);
   const listos    = productos.filter(p => p.estadoEntrega === "listo").length;

@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import React, { useState, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -464,11 +465,21 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 {(p) => fijo
                   ? <div className="pn-lectura">{f.nombre}</div>
                   : (
-                    <select
+                    <SelectorBuscable
                       {...p}
                       value={idSeleccionado}
-                      onChange={e => {
-                        const sel = opcionesProducto.find(o => o.id === e.target.value);
+                      placeholder="Escoge el producto…"
+                      permiteVaciar
+                      opciones={opcionesProducto.map(o => ({
+                        value: o.id,
+                        label: o.pizza
+                          ? `${o.nombre} · medianas ${o.stockMediana ?? 0} · grandes ${o.stockGrande ?? 0}`
+                          : o.stock === null ? o.nombre : `${o.nombre} · hay ${o.stock} ${o.unidad}`,
+                        nombre: o.nombre,
+                        buscar: o.id,
+                      }))}
+                      onChange={id => {
+                        const sel = opcionesProducto.find(o => o.id === id);
                         const ids = f.tipo === "Producto insumo"
                           ? { idInsumo: sel?.id, idProducto: undefined }
                           : { idProducto: sel?.id, idInsumo: undefined };
@@ -480,16 +491,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                         });
                         else set({ ...ids, nombre: "", unidadMedida: f.tipo === "Producto" ? "und" : "", tamano: undefined });
                       }}
-                    >
-                      <option value="">Escoge el producto…</option>
-                      {opcionesProducto.map(o => (
-                        <option key={o.id} value={o.id}>
-                          {o.pizza
-                            ? `${o.nombre} · medianas ${o.stockMediana ?? 0} · grandes ${o.stockGrande ?? 0}`
-                            : o.stock === null ? o.nombre : `${o.nombre} · hay ${o.stock} ${o.unidad}`}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   )}
               </CampoFormulario>
 

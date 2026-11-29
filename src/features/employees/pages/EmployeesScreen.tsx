@@ -1,3 +1,5 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useState, useMemo, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, Briefcase, Lock, UserPlus, Users } from "lucide-react";
@@ -166,15 +168,15 @@ export function GestionEmpleadosScreen({
 
   const filtered = useMemo(() => {
     let r = empleados.filter(e => {
-      const q = search.toLowerCase();
+      const q = normalizarTexto(search);
       const est = e.activo ? "activo" : "inactivo";
-      const cargos = cargosMostrados(e.rolIds).join(" ").toLowerCase();
+      const cargos = normalizarTexto(cargosMostrados(e.rolIds).join(" "));
       const matchQ =
         !q ||
-        e.nombre.toLowerCase().includes(q) ||
-        e.correo.toLowerCase().includes(q) ||
-        e.numeroDocumento.toLowerCase().includes(q) ||
-        `${e.tipoDocumento} ${e.numeroDocumento}`.toLowerCase().includes(q) ||
+        normalizarTexto(e.nombre).includes(q) ||
+        normalizarTexto(e.correo).includes(q) ||
+        normalizarTexto(e.numeroDocumento).includes(q) ||
+        normalizarTexto(`${e.tipoDocumento} ${e.numeroDocumento}`).includes(q) ||
         cargos.includes(q) ||
         est.includes(q);
       const matchE = filterEstado === "todos" || (filterEstado === "activo" ? e.activo : !e.activo);
@@ -190,7 +192,7 @@ export function GestionEmpleadosScreen({
     // anterior.
     if (sortBy === "cargo") r = [...r].sort((a,b) => primerCargo(a.rolIds).localeCompare(primerCargo(b.rolIds)));
     else if (sortBy === "nombre") r = [...r].sort((a,b) => a.nombre.localeCompare(b.nombre));
-    return sortBy === "id" ? ordenarPorIdDescendente(r, (empleado) => empleado.id) : r;
+    return ordenarPorRelevancia(sortBy === "id" ? ordenarPorIdDescendente(r, (empleado) => empleado.id) : r, search, (e) => e.nombre);
   }, [empleados, roles, search, filterEstado, sortBy]);
 
   // 5 empleados por página (unificado con el resto de listados): la tabla
@@ -709,16 +711,19 @@ export function GestionEmpleadosScreen({
                   <div className="pn-grilla">
                     <CampoFormulario etiqueta="¿A quién?" error={ctrErrors.empleado}>
                       {(p) => (
-                        <select {...p} value={ctrEmpleadoId}
-                          onChange={e => {
-                            setCtrEmpleadoId(e.target.value);
-                            const empSel = empleados.find(x => x.id === e.target.value);
+                        <SelectorBuscable
+                          {...p}
+                          value={ctrEmpleadoId}
+                          placeholder="Escoge a la persona…"
+                          permiteVaciar
+                          opciones={empleados.map(e => ({ value: e.id, label: e.nombre, buscar: String(e.numeroDocumento ?? "") }))}
+                          onChange={id => {
+                            setCtrEmpleadoId(id);
+                            const empSel = empleados.find(x => x.id === id);
                             if (empSel && esSuperAdmin(empSel)) setCtrActivo(true);
                             if (ctrErrors.empleado) setCtrErrors(prev => ({ ...prev, empleado: undefined }));
-                          }}>
-                          <option value="">Escoge a la persona…</option>
-                          {empleados.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-                        </select>
+                          }}
+                        />
                       )}
                     </CampoFormulario>
                     <div>

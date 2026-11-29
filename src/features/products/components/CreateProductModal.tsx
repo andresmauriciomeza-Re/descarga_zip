@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
@@ -224,10 +225,14 @@ export function CrearProductoModal({
             <label className="pn-etiqueta">
               Categoría *
             </label>
-            <select
+            <SelectorBuscable
+              aria-label="Categoría"
               value={idCategoria}
-              onChange={(e) => {
-                setIdCategoria(e.target.value);
+              placeholder="Seleccionar"
+              permiteVaciar
+              opciones={categoriasTerminadas.map((c) => ({ value: c.id, label: c.nombre }))}
+              onChange={(id) => {
+                setIdCategoria(id);
                 marcarTocado("categoria");
               }}
               onBlur={() => marcarTocado("categoria")}
@@ -236,14 +241,7 @@ export function CrearProductoModal({
                   ? "border-red-400 focus:ring-red-300"
                   : ""
               }`}
-            >
-              <option value="">Seleccionar</option>
-              {categoriasTerminadas.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
+            />
             {(tocado.categoria || intentoGuardar) && errorCategoria && (
               <p style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--rojo-texto)", margin: "0.375rem 0 0" }}>{errorCategoria}</p>
             )}

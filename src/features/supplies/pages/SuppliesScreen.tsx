@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useIdioma } from "@/shared/i18n";
 import React, { useState, useMemo, useEffect } from "react";
 import { AnimatePresence } from "motion/react";
@@ -1056,19 +1057,17 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
 
                     <CampoFormulario etiqueta="Categoría" error={errorDe("categoria", errores.categoria)}>
                       {(p) => (
-                        <select
+                        <SelectorBuscable
                           {...p}
                           data-producto-insumo-campo="categoria"
                           value={categoriaId}
-                          onChange={e => { setCategoriaId(e.target.value); tocar("categoria"); }}
+                          placeholder="Escoge una categoría"
+                          permiteVaciar
+                          opciones={categoriasActivas.map(c => ({ value: c.id, label: c.nombre }))}
+                          onChange={id => { setCategoriaId(id); tocar("categoria"); }}
                           onBlur={() => tocar("categoria")}
                           disabled={!!editingId}
-                        >
-                          <option value="">Escoge una categoría</option>
-                          {categoriasActivas.map(c => (
-                            <option key={c.id} value={c.id}>{c.nombre}</option>
-                          ))}
-                        </select>
+                        />
                       )}
                     </CampoFormulario>
 

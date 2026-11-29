@@ -1,3 +1,4 @@
+import { normalizarTexto } from "@/shared/utils/names";
 import type { ProveedorRef, GestionCompra, OrdenCompra } from "@/features/purchase-orders/utils/purchase-orders";
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import type { Insumo } from "@/features/supplies/utils/supplies";
@@ -232,13 +233,13 @@ export function CompraForm({
     }`;
 
   const provSugs = useMemo(() => {
-    const q = provQuery.trim().toLowerCase();
+    const q = normalizarTexto(provQuery);
     const base = q
       ? proveedores.filter((p) =>
-          p.nombre.toLowerCase().includes(q) ||
-          p.nit.toLowerCase().includes(q) ||
-          p.asesorComercial.toLowerCase().includes(q) ||
-          p.email.toLowerCase().includes(q)
+          normalizarTexto(p.nombre).includes(q) ||
+          normalizarTexto(p.nit).includes(q) ||
+          normalizarTexto(p.asesorComercial).includes(q) ||
+          normalizarTexto(p.email).includes(q)
         )
       : proveedores;
     return base.slice(0, 3);

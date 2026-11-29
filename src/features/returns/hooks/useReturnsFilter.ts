@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
-import { normalizarTexto } from "@/shared/utils/names";
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { compararIdsDesc } from "@/shared/utils/sortById";
 import { etiquetaEstadoDev } from "@/features/returns/utils/returns";
 import type { Venta } from "@/features/sales/utils/sales";
@@ -19,7 +19,7 @@ export function useReturnsFilter(pendientes: Venta[], resueltas: Venta[]) {
   const setSearch = (valor: string) => { setSearchValor(valor); setPage(1); };
   const setChipDev = (valor: string) => { setChipValor(valor); setPage(1); };
   const busqueda = normalizarTexto(search);
-  const visibles = (() => {
+  const visibles = ordenarPorRelevancia((() => {
     const ordenadas = chipDev === "pendientes" ? pendientes : chipDev === "resueltas" ? resueltas : [...pendientes, ...resueltas];
     if (!busqueda) return ordenadas;
     return ordenadas.filter((dev) =>
@@ -42,7 +42,7 @@ export function useReturnsFilter(pendientes: Venta[], resueltas: Venta[]) {
     }
     const porFecha = (b.devolucionFecha ?? b.fecha).localeCompare(a.devolucionFecha ?? a.fecha);
     return porFecha || compararIdsDesc(a.idDevolucion ?? 0, b.idDevolucion ?? 0);
-  });
+  }), search, (dev) => dev.usuario, (dev) => [dev.id]);
 
   // Si la lista se acorta (al resolver una), no queda en una página vacía.
   const pageActual = Math.min(page, Math.max(1, Math.ceil(visibles.length / REGISTROS_POR_PAGINA)));

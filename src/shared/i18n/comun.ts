@@ -3,6 +3,8 @@ export default {
   es: {
     "comun.idioma.cambiar": "Cambiar idioma. Idioma actual: {idioma}",
     "comun.paginacion": "Paginación",
+    "comun.buscar": "Buscar…",
+    "comun.sinResultados": "No se encontró nada",
     "comun.anteriores": "Anteriores",
     "comun.siguientes": "Siguientes",
     "comun.pagina": "Página {pagina} de {paginas} · {porPagina} por página",
@@ -102,6 +104,8 @@ export default {
   en: {
     "comun.idioma.cambiar": "Change language. Current language: {idioma}",
     "comun.paginacion": "Pagination",
+    "comun.buscar": "Search…",
+    "comun.sinResultados": "Nothing found",
     "comun.anteriores": "Previous",
     "comun.siguientes": "Next",
     "comun.pagina": "Page {pagina} of {paginas} · {porPagina} per page",

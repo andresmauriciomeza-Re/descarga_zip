@@ -1,3 +1,4 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useEffect, useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { INITIAL_SUPPLIERS, type Supplier } from "@/features/suppliers/utils/suppliers";
@@ -20,16 +21,16 @@ export function useSuppliers(proveedoresProp: ProveedorRef[] | undefined, setPro
   // el proveedor, tenga o no compras u órdenes asociadas.
 
   const filtered = useMemo(
-    () => ordenarPorIdDescendente(suppliers.filter(s =>
-      s.nombre.toLowerCase().includes(search.toLowerCase()) ||
-      s.nit.toLowerCase().includes(search.toLowerCase()) ||
+    () => ordenarPorRelevancia(ordenarPorIdDescendente(suppliers.filter(s =>
+      normalizarTexto(s.nombre).includes(normalizarTexto(search)) ||
+      normalizarTexto(s.nit).includes(normalizarTexto(search)) ||
       // Los campos de contacto son opcionales en el modelo (Persona Natural no
       // los pide): se buscan sobre "" para no romper con un registro sin ellos.
-      (s.telefono ?? "").toLowerCase().includes(search.toLowerCase()) ||
-      (s.email ?? "").toLowerCase().includes(search.toLowerCase()) ||
-      (s.asesorComercial ?? "").toLowerCase().includes(search.toLowerCase()) ||
-      s.estado.toLowerCase().includes(search.toLowerCase())
-    ), (supplier) => supplier.id),
+      normalizarTexto(s.telefono ?? "").includes(normalizarTexto(search)) ||
+      normalizarTexto(s.email ?? "").includes(normalizarTexto(search)) ||
+      normalizarTexto(s.asesorComercial ?? "").includes(normalizarTexto(search)) ||
+      normalizarTexto(s.estado).includes(normalizarTexto(search))
+    ), (supplier) => supplier.id), search, (s) => s.nombre),
     [suppliers, search],
   );
   const totalPages = Math.ceil(filtered.length / PER_PAGE);

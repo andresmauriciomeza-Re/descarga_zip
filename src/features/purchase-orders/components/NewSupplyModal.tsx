@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { CATEGORIAS_INSUMO, type CategoriaInsumo } from "@/features/supplies/utils/supplies";
 import { type NuevoInsumoCreado, SERIF, iCls } from "@/features/purchase-orders/utils/purchase-orders";
 import { useState } from "react";
@@ -135,18 +136,17 @@ export function NuevoInsumoModal({
               sin clasificar en el catálogo. */}
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Categoría *</label>
-            <select
+            <SelectorBuscable
+              aria-label="Categoría"
               value={categoriaId}
-              onChange={e => { setCategoriaId(e.target.value); marcarTocado("categoria"); }}
+              placeholder="Seleccionar"
+              permiteVaciar
+              // Solo categorías activas (las de la API traen estado).
+              opciones={categoriasInsumo.filter(c => c.estado !== false).map(c => ({ value: c.id, label: c.nombre }))}
+              onChange={id => { setCategoriaId(id); marcarTocado("categoria"); }}
               onBlur={() => marcarTocado("categoria")}
               className={`${iCls} transition-colors ${(tocado.categoria || intentoGuardar) && errorCategoria ? "border-red-400 focus:ring-red-300" : ""}`}
-            >
-              <option value="">Seleccionar</option>
-              {/* Solo categorías activas (las de la API traen `estado`). */}
-              {categoriasInsumo.filter(c => c.estado !== false).map(c => (
-                <option key={c.id} value={c.id}>{c.nombre}</option>
-              ))}
-            </select>
+            />
             {(tocado.categoria || intentoGuardar) && errorCategoria && (
               <p className="text-xs text-red-500 mt-1 ml-0.5">{errorCategoria}</p>
             )}

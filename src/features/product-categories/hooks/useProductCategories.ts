@@ -1,3 +1,4 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useEffect, useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import type { CategoriaProducto } from "@/features/product-categories/utils/product-categories";
@@ -9,11 +10,11 @@ export function useProductCategories(categorias: CategoriaProducto[]) {
   const PER_PAGE = 10;
   const filtered = useMemo(
     () =>
-      ordenarPorIdDescendente(categorias.filter(
+      ordenarPorRelevancia(ordenarPorIdDescendente(categorias.filter(
         (c) =>
-          c.id.toLowerCase().includes(search.toLowerCase()) ||
-          c.nombre.toLowerCase().includes(search.toLowerCase()),
-      ), (categoria) => categoria.id),
+          normalizarTexto(c.id).includes(normalizarTexto(search)) ||
+          normalizarTexto(c.nombre).includes(normalizarTexto(search)),
+      ), (categoria) => categoria.id), search, (c) => c.nombre),
     [categorias, search],
   );
   const totalPages = Math.ceil(filtered.length / PER_PAGE);

@@ -1,3 +1,4 @@
+import { normalizarTexto, ordenarPorRelevancia, consultaNumero } from "@/shared/utils/names";
 import { useEffect, useState, useMemo } from "react";
 import { etiquetaEstadoVenta } from "@/features/sales/utils/sales";
 import type { Venta } from "@/features/sales/utils/sales";
@@ -9,13 +10,15 @@ export function useSales(pedidos: Venta[]) {
   const [page, setPage] = useState(1);
   const PER_PAGE = 10;
   const filtered = useMemo(() => {
-    const termino = search.toLowerCase();
-    return pedidos.filter((p) =>
+    const termino = normalizarTexto(search);
+    const numero = consultaNumero(termino);
+    return ordenarPorRelevancia(pedidos.filter((p) =>
       (!estadoFiltro || p.estado === estadoFiltro) &&
-      [p.id, p.usuario, p.productos, etiquetaEstadoVenta(p)].some(
-        (valor) => valor.toLowerCase().includes(termino),
-      ),
-    );
+      (normalizarTexto(p.id).includes(numero) ||
+        [p.usuario, p.productos, etiquetaEstadoVenta(p)].some(
+          (valor) => normalizarTexto(valor).includes(termino),
+        )),
+    ), search, (p) => p.usuario, (p) => [p.id]);
   }, [pedidos, search, estadoFiltro]);
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const paged = filtered.slice(

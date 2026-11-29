@@ -1,3 +1,4 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { type EstadoNC, type Tipo, PER_PAGE } from "@/features/non-conforming-products/utils/non-conforming-products";
@@ -20,16 +21,16 @@ export function useNonConformingProducts(noConformidades: NoConformidad[]) {
       }),
   [noConformidades]);
   const filtered = useMemo(() =>
-    ordenarPorIdDescendente(allItems.filter(i => {
-      const q = search.toLowerCase();
+    ordenarPorRelevancia(ordenarPorIdDescendente(allItems.filter(i => {
+      const q = normalizarTexto(search);
       const matchQ = !q ||
-        i.id.toLowerCase().includes(q) ||
-        i.nombre.toLowerCase().includes(q) ||
-        i.responsable.toLowerCase().includes(q) ||
-        i.tipoNoConformidad.toLowerCase().includes(q);
+        normalizarTexto(i.id).includes(q) ||
+        normalizarTexto(i.nombre).includes(q) ||
+        normalizarTexto(i.responsable).includes(q) ||
+        normalizarTexto(i.tipoNoConformidad).includes(q);
       const matchEst = !filterEst || i.estado === filterEst;
       return matchQ && matchEst && (!filtroOrigen || i.tipo === filtroOrigen);
-    }), (item) => item.id),
+    }), (item) => item.id), search, (i) => i.nombre),
   [allItems, search, filterEst, filtroOrigen]);
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);

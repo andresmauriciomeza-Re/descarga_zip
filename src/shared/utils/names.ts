@@ -47,3 +47,42 @@ export const nombreParaGuardar = (s: string): string => {
   const limpio = nombreLimpio(s);
   return limpio ? limpio.charAt(0).toUpperCase() + limpio.slice(1) : "";
 };
+
+
+/** Lo escrito, para compararlo con un número: «#46» se busca como «46». Un «#»
+ *  que no va seguido de un dígito se deja igual. */
+export const consultaNumero = (consulta: string): string => consulta.replace(/^#\s*(?=\d)/, "");
+
+/** Reordena resultados de una búsqueda por lo cerca que está el NOMBRE de lo
+ *  escrito: igual, empieza así, alguna palabra empieza así, lo contiene y, al
+ *  final, los que coinciden solo por otros datos. No quita ni agrega nada; en
+ *  cada grupo se conserva el orden recibido. Si se escribe exactamente el número
+ *  de pedido, orden o factura (con o sin «#»), ese registro va antes que todos. */
+export const ordenarPorRelevancia = <T>(
+  lista: T[],
+  consulta: string,
+  nombre: (item: T) => string | string[],
+  numeros?: (item: T) => (string | number | null | undefined)[],
+): T[] => {
+  const q = normalizarTexto(consulta);
+  if (!q) return lista;
+  const sinGato = (s: string) => s.replace(/^#/, "");
+  const esElNumero = (item: T) =>
+    (numeros?.(item) ?? []).some((n) => n != null && n !== "" && sinGato(normalizarTexto(String(n))) === sinGato(q));
+  const palabras = (s: string) => " " + s.replace(/[-_/().,·]+/g, " ").replace(/ +/g, " ");
+  const grupo = (texto: string): number => {
+    const n = normalizarTexto(texto);
+    if (n === q) return 0;
+    if (n.startsWith(q)) return 1;
+    if (palabras(n).includes(" " + q)) return 2;
+    return n.includes(q) ? 3 : 4;
+  };
+  return lista
+    .map((item, indice) => {
+      const nombres = nombre(item);
+      const porNombre = Math.min(4, ...(Array.isArray(nombres) ? nombres : [nombres]).map(grupo));
+      return { item, indice, puesto: esElNumero(item) ? -1 : porNombre };
+    })
+    .sort((a, b) => a.puesto - b.puesto || a.indice - b.indice)
+    .map((x) => x.item);
+};

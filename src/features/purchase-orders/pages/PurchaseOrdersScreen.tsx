@@ -667,41 +667,29 @@ export function OrdenCompraScreen({
                   </div>
                 }
                 acciones={
-                  <div className="pn-acciones-icono pn-acciones-icono--ranuras">
-                    <span className="pn-ranura">
-                      {o.estado === "Borrador" && (
-                        <BotonIcono accion="enviar" onClick={() => setEstadoConfirm({ id: o.id, from: o.estado, next: "Enviado" })} />
-                      )}
-                      {puedeRecibir && (
-                        <BotonIcono accion="recibir" onClick={() => onAbrirRecepcion?.(o)} />
-                      )}
-                    </span>
-                    <span className="pn-ranura">
-                      <EstadoHistorialTooltip historial={o.historialEstados ?? []} estadoColors={ESTADO_CONFIG}>
-                        <BotonIcono accion="historial" sinTooltip={(o.historialEstados ?? []).length > 0} />
-                      </EstadoHistorialTooltip>
-                    </span>
-                    <span className="pn-ranura">
-                      {o.estado === "Completado" && (
-                        <BotonIcono accion="factura" onClick={() => onVerDetalle(o)} />
-                      )}
-                      {o.estado === "Anulado" && (
-                        <BotonIcono accion="motivo" onClick={() => onVerDetalle(o)} />
-                      )}
-                    </span>
-                    <span className="pn-ranura">
-                      <BotonIcono accion="ver" texto="verOrden" onClick={() => onVerDetalle(o)} />
-                    </span>
-                    <span className="pn-ranura">
-                      {esBorrador(o.estado) && (
-                        <BotonIcono accion="editar" onClick={() => onEditarOrden(o)} />
-                      )}
-                    </span>
-                    <span className="pn-ranura">
-                      {!finalizada && (
-                        <BotonIcono accion="anular" onClick={() => { setMotivoAnulacion(""); setAnularConfirm(o); }} />
-                      )}
-                    </span>
+                  <div className="pn-acciones-icono">
+                    {o.estado === "Borrador" && (
+                      <BotonIcono accion="enviar" onClick={() => setEstadoConfirm({ id: o.id, from: o.estado, next: "Enviado" })} />
+                    )}
+                    {puedeRecibir && (
+                      <BotonIcono accion="recibir" onClick={() => onAbrirRecepcion?.(o)} />
+                    )}
+                    <EstadoHistorialTooltip historial={o.historialEstados ?? []} estadoColors={ESTADO_CONFIG}>
+                      <BotonIcono accion="historial" sinTooltip={(o.historialEstados ?? []).length > 0} />
+                    </EstadoHistorialTooltip>
+                    {o.estado === "Completado" && (
+                      <BotonIcono accion="factura" onClick={() => onVerDetalle(o)} />
+                    )}
+                    {o.estado === "Anulado" && (
+                      <BotonIcono accion="motivo" onClick={() => onVerDetalle(o)} />
+                    )}
+                    <BotonIcono accion="ver" texto="verOrden" onClick={() => onVerDetalle(o)} />
+                    {esBorrador(o.estado) && (
+                      <BotonIcono accion="editar" onClick={() => onEditarOrden(o)} />
+                    )}
+                    {!finalizada && (
+                      <BotonIcono accion="anular" onClick={() => { setMotivoAnulacion(""); setAnularConfirm(o); }} />
+                    )}
                   </div>
                 }
               />

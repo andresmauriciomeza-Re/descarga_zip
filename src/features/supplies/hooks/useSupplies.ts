@@ -1,3 +1,4 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { estadoStock, PER_PAGE } from "@/features/supplies/utils/supplies";
@@ -21,7 +22,7 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
   /** Filtro por categoría (botones de la lista). "" = todas. */
   const [filtroCategoria, setFiltroCategoria] = useState("");
   const filtered = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = normalizarTexto(search);
     let result = insumos;
     if (filtroEstado === "activos") result = result.filter(i => i.estado === "activo");
     if (filtroEstado === "inactivos") result = result.filter(i => i.estado === "inactivo");
@@ -33,13 +34,13 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
     if (filtroCategoria) result = result.filter(i => i.categoriaId === filtroCategoria);
     if (q) {
       result = result.filter(i =>
-        i.nombre.toLowerCase().includes(q) ||
-        i.id.toLowerCase().includes(q) ||
-        formatearId(i.id).includes(q) ||
-        categoriaNombre(i.categoriaId).toLowerCase().includes(q)
+        normalizarTexto(i.nombre).includes(q) ||
+        normalizarTexto(i.id).includes(q) ||
+        normalizarTexto(formatearId(i.id)).includes(q) ||
+        normalizarTexto(categoriaNombre(i.categoriaId)).includes(q)
       );
     }
-    return ordenarPorIdDescendente(result, (insumo) => insumo.id);
+    return ordenarPorRelevancia(ordenarPorIdDescendente(result, (insumo) => insumo.id), search, (i) => i.nombre);
   }, [insumos, search, filtroEstado, filtroTipo, filtroStockBajo, filtroCategoria]);
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);

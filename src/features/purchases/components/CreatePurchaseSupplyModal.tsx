@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useMemo, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { Check, X } from "lucide-react";
@@ -174,21 +175,20 @@ export function CrearInsumoCompraModal({
                 <label className="block text-base font-semibold text-muted-foreground mb-1.5">
                   Categoría *
                 </label>
-                <select
+                <SelectorBuscable
+                  aria-label="Categoría"
                   value={categoriaId}
-                  onChange={(event) => {
-                    setCategoriaId(event.target.value);
+                  placeholder="Selecciona una categoría"
+                  permiteVaciar
+                  opciones={categoriasInsumo.filter((categoria) => categoria.estado !== false).map((categoria) => ({ value: categoria.id, label: categoria.nombre }))}
+                  onChange={(id) => {
+                    setCategoriaId(id);
                     tocar("categoria");
                   }}
                   onBlur={() => tocar("categoria")}
                   disabled={guardando}
-                  className={`${campoConError(errorDe("categoria", errores.categoria))} cursor-pointer`}
-                >
-                  <option value="">Selecciona una categoría</option>
-                  {categoriasInsumo.filter((categoria) => categoria.estado !== false).map((categoria) => (
-                    <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
-                  ))}
-                </select>
+                  className={campoConError(errorDe("categoria", errores.categoria))}
+                />
                 {errorDe("categoria", errores.categoria) && (
                   <p className="text-base text-red-500 dark:text-red-400 mt-1 leading-tight">
                     {errores.categoria}

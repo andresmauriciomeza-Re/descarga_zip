@@ -1,3 +1,4 @@
+import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo, useEffect } from "react";
 import { listarPermisosRoles, listarRoles as listarRolesApi } from "@/shared/services/authService";
 import { toast } from "sonner";
@@ -37,12 +38,12 @@ export function useRoles(canVer: boolean) {
     if (canVer) void cargarRoles();
   }, [canVer]);
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
+    const q = normalizarTexto(search);
     const filtrados = !q ? roles : roles.filter(r =>
-      r.nombre.toLowerCase().includes(q) ||
-      (r.descripcion ?? "").toLowerCase().includes(q)
+      normalizarTexto(r.nombre).includes(q) ||
+      normalizarTexto(r.descripcion ?? "").includes(q)
     );
-    return ordenarPorIdDescendente(filtrados, (rol) => rol.id);
+    return ordenarPorRelevancia(ordenarPorIdDescendente(filtrados, (rol) => rol.id), search, (r) => r.nombre);
   }, [roles, search]);
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const paged = filtered.slice((page-1)*PER_PAGE, page*PER_PAGE);

@@ -1,3 +1,4 @@
+import { normalizarTexto } from "@/shared/utils/names";
 import { type OrdenCompra, type ProveedorRef, type OrdenFormData, type OrdenItem, type EstadoOrden, iPaginaCls, iCls, FORM_MAXW_PAGINA, FORM_MAXW, SERIF, opcionesEstado, fmtCOP } from "@/features/purchase-orders/utils/purchase-orders";
 import type { Insumo } from "@/features/supplies/utils/supplies";
 import type { Producto } from "@/features/products/utils/products";
@@ -100,13 +101,13 @@ export function OrdenModal({
   };
 
   const provSugs = useMemo(() => {
-    const q = provQuery.trim().toLowerCase();
+    const q = normalizarTexto(provQuery);
     const base = q
       ? proveedores.filter(p =>
-          p.nombre.toLowerCase().includes(q) ||
-          p.nit.toLowerCase().includes(q) ||
-          p.asesorComercial.toLowerCase().includes(q) ||
-          p.email.toLowerCase().includes(q)
+          normalizarTexto(p.nombre).includes(q) ||
+          normalizarTexto(p.nit).includes(q) ||
+          normalizarTexto(p.asesorComercial).includes(q) ||
+          normalizarTexto(p.email).includes(q)
         )
       : proveedores;
     return base.slice(0, 3);

@@ -1,3 +1,4 @@
+import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useIdioma } from "@/shared/i18n";
 import { Download, Package } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
@@ -71,7 +72,7 @@ import {
 import { nombreBuscable, presentacionDe } from "@/shared/utils/presentation";
 // Bloque 1.1: una sola función para comparar nombres (sin tildes, mayúsculas
 // ni espacios de más) compartida con Insumos y Compras.
-import { mismoNombre, nombreLimpio, normalizarTexto } from "@/shared/utils/names";
+import { mismoNombre, nombreLimpio, normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import {
   mensajeErrorProductos,
   type EstadoProductoManual,
@@ -930,7 +931,7 @@ export function GestionProductosScreen({
   const PER_PAGE = 10;
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = normalizarTexto(search);
     // El buscador busca por nombre (con su presentación: bebidas →
     // "Coca-Cola · 1.5 L · Paca x12" y "Coca-Cola 1.5 L"), categoría y
     // tipo; NO por id (el id es interno y ya no se muestra).
@@ -943,12 +944,12 @@ export function GestionProductosScreen({
         (filtroEstado === "Todos" || p.estado === filtroEstado) &&
         (!soloFueraMenu || p.estado !== "Disponible") &&
         (!filtroCategoria || p.idCategoria === filtroCategoria) &&
-        (presentacionDe(p).toLowerCase().includes(q) ||
-          nombreBuscable(p).toLowerCase().includes(q) ||
-          catName(p.idCategoria).toLowerCase().includes(q) ||
-          tipoDe(p, catName(p.idCategoria)).toLowerCase().includes(q)),
+        (normalizarTexto(presentacionDe(p)).includes(q) ||
+          normalizarTexto(nombreBuscable(p)).includes(q) ||
+          normalizarTexto(catName(p.idCategoria)).includes(q) ||
+          normalizarTexto(tipoDe(p, catName(p.idCategoria))).includes(q)),
     );
-    return ordenarPorIdDescendente(filtrados, (producto) => producto.id);
+    return ordenarPorRelevancia(ordenarPorIdDescendente(filtrados, (producto) => producto.id), search, (p) => [p.nombre, presentacionDe(p)]);
   }, [productos, search, filtroTipo, filtroEstado, filtroStockBajo, soloFueraMenu, filtroCategoria]);
 
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
@@ -1461,17 +1462,15 @@ export function GestionProductosScreen({
           <label className="pn-etiqueta">
             Categoría
           </label>
-          <select
+          <SelectorBuscable
+            aria-label="Categoría"
             value={values.idCategoria}
-            onChange={(e) => onChange("idCategoria", e.target.value)}
+            placeholder="Selecciona una categoría"
+            opciones={opcionesCategoria(values.idCategoria).map((c) => ({ value: c.id, label: c.nombre }))}
+            onChange={(id) => onChange("idCategoria", id)}
             disabled={readOnly}
-            className={readOnly ? roCls : inputCls + " cursor-pointer"}
-          >
-            <option value="" disabled>Selecciona una categoría</option>
-            {opcionesCategoria(values.idCategoria).map((c) => (
-              <option key={c.id} value={c.id}>{c.nombre}</option>
-            ))}
-          </select>
+            className={readOnly ? roCls : inputCls}
+          />
           {!readOnly && !onElegirTipo && values.idCategoria && configDeCategoria(values.idCategoria, catName(values.idCategoria)) && (
             <p style={{ fontSize: "1rem", color: "var(--gris-texto)", margin: "0.375rem 0 0" }}>
               Esta categoría ya dice si se hace aquí o se compra hecha.
