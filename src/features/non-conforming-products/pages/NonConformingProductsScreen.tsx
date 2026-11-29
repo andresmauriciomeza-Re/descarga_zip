@@ -409,12 +409,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
     const sugerencias = (lista: { id: string; label: string }[], mostrar: boolean, elegir: (id: string) => void, cerrar: () => void) =>
       mostrar && lista.length > 0 ? (
-        <ul className="absolute z-30 top-full mt-1 w-full bg-card border-2 border-border rounded-xl shadow-lg max-h-56 overflow-y-auto">
+        <ul className="pn-lista absolute z-30 top-full mt-1 w-full bg-card border-2 border-border rounded-xl shadow-lg max-h-56 overflow-y-auto">
           {lista.map(s => (
             <li key={s.id}>
               <button
                 type="button"
                 onMouseDown={() => { elegir(s.id); cerrar(); }}
+                title={`${s.id} ${s.label.split("·").slice(1).join("·").trim()}`}
                 className="w-full text-left px-4 py-3 text-lg hover:bg-muted transition-colors cursor-pointer"
               >
                 <strong>{s.id}</strong>

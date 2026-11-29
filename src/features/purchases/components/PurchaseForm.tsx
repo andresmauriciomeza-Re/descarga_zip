@@ -973,7 +973,7 @@ export function CompraForm({
                         />
                         {/* Punto 6: el desplegable va por encima de todo el formulario. */}
                         {provSugAbierto && (
-                          <div className="absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden">
+                          <div className="pn-lista pn-lista--doble absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50">
                             {/* Opción "+ Crear proveedor" PRIMERA */}
                             <button
                               type="button"
@@ -994,6 +994,7 @@ export function CompraForm({
                                 key={p.nit}
                                 type="button"
                                 onMouseDown={() => seleccionarProveedor(p)}
+                                title={`${p.nombre} · NIT ${p.nit}`}
                                 className="w-full text-left px-3 py-2.5 text-base hover:bg-muted cursor-pointer border-b border-border last:border-0"
                               >
                                 <p className="font-semibold text-foreground">{p.nombre}</p>

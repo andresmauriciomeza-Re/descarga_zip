@@ -874,9 +874,10 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 /* Lista en portal. 130: por encima de los modales (hasta 120). */
 .pn-lista-buscador { z-index: 130; width: var(--radix-popover-trigger-width); min-width: 12rem; max-width: calc(100vw - 1rem); padding: 0; overflow: hidden; border: 1px solid var(--borde-suave); border-radius: 0.75rem; background: #fff; color: var(--texto); box-shadow: var(--pn-sombra-2); font-family: var(--font-texto); }
 .pn-lista-buscador [cmdk-input] { font-size: 1rem; }
-.pn-lista-buscador [cmdk-list] { max-height: min(18rem, calc(var(--radix-popover-content-available-height) - 3rem)); overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem; }
+/* La caja de búsqueda queda fuera de este bloque: no se desplaza. */
+.pn-lista-buscador [cmdk-list] { max-height: min(var(--pn-lista-alto), max(var(--radix-popover-content-available-height) - 3rem, var(--pn-lista-fila) * 3)); overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem; }
 .pn-lista-buscador [cmdk-empty] { padding: 0.75rem; font-size: 1rem; color: var(--gris-texto); }
-.pn-lista-buscador [cmdk-item] { min-height: 2.5rem; gap: 0.5rem; font-size: 1rem; color: var(--texto); background: transparent; cursor: pointer; }
+.pn-lista-buscador [cmdk-item] { gap: 0.5rem; font-size: 1rem; color: var(--texto); background: transparent; cursor: pointer; }
 .pn-lista-buscador [cmdk-item] svg { color: var(--rojo); }
 .pn-lista-buscador [cmdk-item][data-selected="true"] { background: rgba(153, 27, 27, .08); color: var(--texto); }
 .pn-lista-buscador [cmdk-root]:focus-visible { outline: 3px solid #1a1a1a; outline-offset: -3px; }
@@ -885,6 +886,37 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 /* Las demás listas desplegables del panel (unidades, estados, proveedores) se ven igual. */
 body:has(.panel-admin) [data-radix-popper-content-wrapper] > [role="listbox"] { background: #fff; color: var(--texto); border-color: var(--borde-suave); border-radius: 0.75rem; box-shadow: var(--pn-sombra-2); }
 body:has(.panel-admin) [data-radix-popper-content-wrapper] [role="option"][data-highlighted] { background: rgba(153, 27, 27, .08); color: var(--texto); }
+
+/* ═══════════ Listas desplegables compactas (.pn-lista) ═══════════
+   Solo estilo: cada desplegable conserva su componente y su lógica.
+   Caben unas 5 opciones y asoma media más (las barras de desplazamiento están
+   ocultas). --pn-lista-fila es el alto de una opción; --doble, las de dos líneas. */
+.pn-lista, .pn-lista-buscador { --pn-lista-fila: 2.25rem; --pn-lista-alto: calc(var(--pn-lista-fila) * 5.4); }
+.pn-lista--doble { --pn-lista-fila: 3.2rem; }
+/* Barra delgada solo en las listas: App.tsx las oculta en toda la aplicación y
+   Radix en sus ventanas; estas reglas ganan por especificidad. En Chrome,
+   `scrollbar-width` debe quedar en `auto` o ignora el ancho de 6px. */
+@supports selector(::-webkit-scrollbar) {
+  :is(.pn-lista, .pn-lista [data-radix-select-viewport], .pn-lista-buscador [cmdk-list]) { scrollbar-width: auto; scrollbar-color: auto; }
+  :is(.pn-lista, .pn-lista [data-radix-select-viewport], .pn-lista-buscador [cmdk-list])::-webkit-scrollbar { display: block; width: 6px; }
+  :is(.pn-lista, .pn-lista [data-radix-select-viewport], .pn-lista-buscador [cmdk-list])::-webkit-scrollbar-track { background: transparent; }
+  :is(.pn-lista, .pn-lista [data-radix-select-viewport], .pn-lista-buscador [cmdk-list])::-webkit-scrollbar-thumb { background: #BFB3A6; border-radius: 3px; }
+  :is(.pn-lista, .pn-lista [data-radix-select-viewport], .pn-lista-buscador [cmdk-list])::-webkit-scrollbar-thumb:hover { background: #8F8275; }
+}
+/* Firefox no admite lo anterior: usa su barra delgada. */
+@supports not selector(::-webkit-scrollbar) {
+  :is(.pn-lista, .pn-lista [data-radix-select-viewport], .pn-lista-buscador [cmdk-list]) { scrollbar-width: thin; scrollbar-color: #BFB3A6 transparent; }
+  :is(.pn-lista, .pn-lista [data-radix-select-viewport], .pn-lista-buscador [cmdk-list]):hover { scrollbar-color: #8F8275 transparent; }
+}
+/* Listado dentro de un formulario: nunca más alto que antes. */
+.pn-lista.pn-lista--baja { max-height: 12rem; }
+.pn-lista { max-height: var(--pn-lista-alto); overflow-y: auto; overscroll-behavior: contain; min-width: 12rem; }
+/* Listas de Radix: se desplaza su ventana interior; con poco sitio bajan hasta 3 opciones. */
+.pn-lista.pn-lista--radix { width: var(--radix-select-trigger-width); max-width: calc(100vw - 1rem); max-height: min(var(--pn-lista-alto), max(var(--radix-select-content-available-height), var(--pn-lista-fila) * 3)); overflow: hidden; }
+/* Opciones: menos aire, al menos 2rem para tocarlas, una línea con «…». */
+.pn-lista :is(button, [role="option"]), .pn-lista-buscador [cmdk-item] { min-height: 2rem; padding-block: 0.25rem; line-height: 1.35; }
+.pn-lista button { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pn-lista button :is(p, span.block), .pn-lista [role="option"] > span:first-child, .pn-lista__texto { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* ═══════════ Botones, campos y chips (rediseño) ═══════════
    El foco del panel se dibuja con `outline`, así que estas sombras no lo tapan. */

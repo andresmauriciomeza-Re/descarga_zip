@@ -88,6 +88,15 @@ export function InsumoSearchField({
     return () => document.removeEventListener("mousedown", onClickFuera);
   }, [abierto]);
 
+  // Solo al moverse con las flechas (no con el mouse) se trae a la vista la
+  // opción resaltada.
+  const porFlecha = useRef(false);
+  useEffect(() => {
+    if (!porFlecha.current) return;
+    porFlecha.current = false;
+    contenedorRef.current?.querySelector('[role="option"][aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [indiceActivo]);
+
   const elegir = (insumo: Insumo) => {
     onSelect(insumo);
     setAbierto(false);
@@ -125,10 +134,12 @@ export function InsumoSearchField({
             if (e.key === "ArrowDown" && sugerencias.length > 0) {
               e.preventDefault();
               setAbierto(true);
+              porFlecha.current = true;
               setIndiceActivo((actual) => (actual + 1) % sugerencias.length);
             } else if (e.key === "ArrowUp" && sugerencias.length > 0) {
               e.preventDefault();
               setAbierto(true);
+              porFlecha.current = true;
               setIndiceActivo((actual) => (actual <= 0 ? sugerencias.length - 1 : actual - 1));
             } else if (e.key === "Enter" && abierto && indiceActivo >= 0 && sugerencias[indiceActivo]) {
               e.preventDefault();
@@ -147,7 +158,7 @@ export function InsumoSearchField({
       {abierto && (
         <div
           id="insumo-resultados"
-          className={`absolute left-0 w-full max-h-60 overflow-y-auto overscroll-contain no-scrollbar bg-card border border-border rounded-xl shadow-xl z-[70] ${
+          className={`pn-lista absolute left-0 w-full max-h-60 overflow-y-auto overscroll-contain no-scrollbar bg-card border border-border rounded-xl shadow-xl z-[70] ${
             direction === "down" ? "top-full mt-2" : "bottom-full mb-2"
           }`}
           role="listbox"
@@ -160,6 +171,7 @@ export function InsumoSearchField({
                 id={`insumo-sugerencia-${ins.id}`}
                 type="button"
                 role="option"
+                title={`${ins.nombre} · ${ins.unidadMedida}`}
                 aria-selected={index === indiceActivo}
                 onMouseEnter={() => setIndiceActivo(index)}
                 // onMouseDown corre antes que el blur del input: evita que la

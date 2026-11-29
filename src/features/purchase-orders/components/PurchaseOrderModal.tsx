@@ -689,7 +689,7 @@ export function OrdenModal({
                               formulario (z-50), para que el badge de Estado no
                               se monte sobre la lista. */}
                           {showProvSug && (
-                            <div className="absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden">
+                            <div className="pn-lista pn-lista--doble absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50">
                               {/* Opción "+ Crear proveedor" PRIMERA */}
                               <button
                                 type="button"
@@ -706,6 +706,7 @@ export function OrdenModal({
                                   key={p.nit}
                                   type="button"
                                   onMouseDown={() => selectProv(p)}
+                                  title={`${p.nombre} · NIT ${p.nit}`}
                                   className={`w-full text-left px-3 py-2.5 text-base hover:bg-muted cursor-pointer border-b border-border last:border-0 ${form.proveedor === p.nombre ? "bg-muted/60" : ""}`}
                                 >
                                   <p className="font-semibold text-foreground flex items-center gap-1.5">

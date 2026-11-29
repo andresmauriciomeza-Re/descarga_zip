@@ -138,6 +138,7 @@ export function SelectorBuscable({
       <PopoverContent
         id={idLista}
         align="start"
+        collisionPadding={8}
         className="pn-lista-buscador"
         // Los diálogos bloquean la rueda y el arrastre fuera de su caja: al no
         // dejar subir el evento, la lista (en portal) se puede recorrer.
@@ -173,6 +174,7 @@ export function SelectorBuscable({
               <CommandItem
                 key={clave(o.value)}
                 value={clave(o.value)}
+                title={o.label}
                 onSelect={() => {
                   // Igual que un `<select>`: elegir lo mismo no avisa un cambio.
                   if (o.value !== value) onChange(o.value);
@@ -180,7 +182,7 @@ export function SelectorBuscable({
                 }}
               >
                 <Check className={o.value === value ? "" : "invisible"} aria-hidden="true" />
-                <span>{o.label}</span>
+                <span className="pn-lista__texto">{o.label}</span>
               </CommandItem>
             ))}
           </CommandList>

@@ -229,9 +229,9 @@ export function SelectorProductoInsumo({
             width: pos.width,
             top: pos.top,
             bottom: pos.bottom,
-            maxHeight: pos.maxHeight,
+            maxHeight: `min(var(--pn-lista-alto), ${pos.maxHeight}px)`,
           }}
-          className="z-[60] overflow-y-auto overscroll-contain bg-card border border-border rounded-2xl shadow-2xl p-2 text-foreground"
+          className="pn-lista z-[60] overflow-y-auto overscroll-contain bg-card border border-border rounded-2xl shadow-2xl p-2 text-foreground"
         >
           {gruposVisibles.length === 0 ? (
             <p className="px-3.5 py-3 text-lg text-muted-foreground">
@@ -256,6 +256,7 @@ export function SelectorProductoInsumo({
                       if (!opcion.disabled) setActiveId(opcion.id);
                     }}
                     onClick={() => seleccionar(opcion.id)}
+                    title={opcion.label}
                     className={`w-full text-left px-3.5 py-3 min-h-[3rem] text-lg rounded-[0.625rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                       opcion.disabled
                         ? "text-muted-foreground cursor-not-allowed"

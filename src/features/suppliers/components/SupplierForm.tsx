@@ -198,7 +198,8 @@ function SelectCampo({
           <RadixSelect.Content
             position="popper"
             sideOffset={6}
-            className="z-[100] min-w-[var(--radix-select-trigger-width)] rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden"
+            collisionPadding={8}
+            className="pn-lista pn-lista--radix z-[100] rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden"
           >
             <RadixSelect.Viewport className="p-1">
               <RadixSelect.Item value={SELECT_VACIO} className={itemCls}>
@@ -207,7 +208,7 @@ function SelectCampo({
               {opciones.map((op) => {
                 const seleccionada = op === valor;
                 return (
-                  <RadixSelect.Item key={op} value={op} className={itemCls}>
+                  <RadixSelect.Item key={op} value={op} className={itemCls} title={etiquetaDe(op)}>
                     <RadixSelect.ItemText>{etiquetaDe(op)}</RadixSelect.ItemText>
                     {seleccionada && (
                       <Check className="w-5 h-5 ml-auto shrink-0 text-primary" />

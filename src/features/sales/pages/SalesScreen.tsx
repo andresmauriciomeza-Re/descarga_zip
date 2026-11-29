@@ -798,12 +798,13 @@ const hoyFecha = () => {
                   ) : estadoCargaClientes === "sin-permiso" && estadoAlternativo === "esperando" ? (
                     <p className="px-3 py-2 text-sm text-muted-foreground">Escribe más caracteres para buscar.</p>
                   ) : resultados.length > 0 ? (
-                    <div id="resultados-clientes-venta" role="listbox">
+                    <div id="resultados-clientes-venta" role="listbox" className="pn-lista pn-lista--doble">
                       {resultados.map((cliente, indice) => (
                         <button key={String(cliente.documento)} type="button" role="option"
                           aria-selected={indice === indiceNombreActivo}
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => elegirClientePorNombre(cliente)}
+                          title={`${cliente.nombre} · ${cliente.tipoDocumento} ${cliente.documento}`}
                           className={`w-full min-w-0 px-3 py-2 text-left text-sm hover:bg-muted ${indice === indiceNombreActivo ? "bg-muted" : ""}`}>
                           <span className="block break-words text-foreground">{cliente.nombre}</span>
                           <span className="block break-words text-base text-muted-foreground">{cliente.tipoDocumento} {cliente.documento}{!cliente.estado && " · Inactivo"}</span>

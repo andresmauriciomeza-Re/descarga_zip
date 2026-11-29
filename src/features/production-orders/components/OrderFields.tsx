@@ -55,7 +55,7 @@ export function CamposPedido({
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por número de venta, cliente o producto..."
             className="w-full pl-10 pr-4 py-2.5 bg-muted rounded-xl border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30" />
         </div>
-        <div className="max-h-48 overflow-y-auto rounded-xl border border-border divide-y divide-border">
+        <div className="pn-lista pn-lista--doble pn-lista--baja overflow-y-auto rounded-xl border border-border divide-y divide-border">
           {lista.length === 0 ? (
             <p className="px-3 py-3 text-sm text-muted-foreground">
               No hay ventas pagadas sin orden de producción.
@@ -63,6 +63,7 @@ export function CamposPedido({
           ) : lista.map(v => (
             <button key={v.id} type="button"
               onClick={() => set({ ...form, ventaId: v.id })}
+              title={`Venta ${v.id} · ${v.usuario}`}
               className={`w-full text-left px-3 py-2.5 transition-colors cursor-pointer ${
                 form.ventaId === v.id ? "bg-primary/10 border-l-2 border-primary" : "hover:bg-muted/60"
               }`}>
