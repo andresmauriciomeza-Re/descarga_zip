@@ -692,7 +692,7 @@ export function DevolucionesScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Devoluciones"
-        descripcion="Cuando un cliente devuelve algo. Aquí decides si le cambias el producto o le devuelves la plata"
+        descripcion="Cuando un cliente devuelve algo: cambia el producto o devuelve la plata"
       />
 
       {devoluciones.length === 0 && (

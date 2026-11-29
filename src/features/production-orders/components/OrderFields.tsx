@@ -55,7 +55,7 @@ export function CamposPedido({
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por número de venta, cliente o producto..."
             className="w-full pl-10 pr-4 py-2.5 bg-muted rounded-xl border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30" />
         </div>
-        <div className="pn-lista pn-lista--doble pn-lista--baja overflow-y-auto rounded-xl border border-border divide-y divide-border">
+        <div className="pn-desplegable pn-desplegable--doble pn-desplegable--baja overflow-y-auto rounded-xl border border-border divide-y divide-border">
           {lista.length === 0 ? (
             <p className="px-3 py-3 text-sm text-muted-foreground">
               No hay ventas pagadas sin orden de producción.

@@ -134,7 +134,7 @@ export function GestionUsuariosScreen({
         <div className="flex flex-wrap items-center gap-5 mb-6">
           <Avatar u={u} tam={80} />
           <div className="min-w-0">
-            <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{u.nombre}</h1>
+            <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{u.nombre}</h1>
             <div className="mt-2"><EstadoEntrada activo={u.estado} /></div>
           </div>
         </div>
@@ -170,7 +170,7 @@ export function GestionUsuariosScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Usuarios"
-        descripcion="Todas las personas que tienen una cuenta en el sistema: clientes, empleados y administrador"
+        descripcion="Todas las cuentas: clientes, empleados y administrador"
       />
 
       <div className="grid gap-4 mb-6">

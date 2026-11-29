@@ -1,3 +1,4 @@
+import { TextoRecortado } from "@/shared/components/panel/RowCard";
 import { formatearFechaHora } from "@/shared/utils/time";
 import React, { useState, useEffect } from "react";
 // Bloque 3: el "+ Crear insumo" comparte el mismo catálogo de categorías
@@ -573,7 +574,7 @@ export function OrdenCompraScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Orden de Compra"
-        descripcion="Los pedidos que La Sirena le hace a sus proveedores y si ya llegó la mercancía"
+        descripcion="Pedidos a proveedores y si ya llegó la mercancía"
         acciones={
           <>
             {canExportExcel && <BotonAccion icono={Download} onClick={handleDownload}>Descargar en Excel</BotonAccion>}
@@ -648,15 +649,15 @@ export function OrdenCompraScreen({
                 detalle={
                   <>
                     {nit ? `NIT ${nit}` : "Sin NIT"}
-                    <br />Pidió: {resumenPedido(o) || "—"}
+                    <br /><TextoRecortado texto={`Se pidió: ${resumenPedido(o) || "—"}`} completo={o.items.length > 3 ? `Se pidió: ${o.items.map((i) => i.nombre).join(", ")}` : undefined} />
                   </>
                 }
                 datos={[
-                  { etiqueta: "Total", valor: <span style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(totalOrden)}</span> },
+                  { etiqueta: "Total", valor: <span className="pn-cifra" style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(totalOrden)}</span> },
                   {
                     etiqueta: "Factura",
                     valor: numerosFactura.length > 0
-                      ? <>Factura {numerosFactura.join(", ")}{porFacturar > 0 && <><br /><span style={{ color: "var(--ambar-texto)" }}>Por facturar {fmtCOP(porFacturar)}</span></>}</>
+                      ? <>Factura {numerosFactura.map((n, i) => <span key={n}>{i > 0 && ", "}<span className="pn-cifra">{n}</span></span>)}{porFacturar > 0 && <><br /><span style={{ color: "var(--ambar-texto)" }}>Por facturar <span className="pn-cifra">{fmtCOP(porFacturar)}</span></span></>}</>
                       : o.estado === "Borrador" || o.estado === "Anulado" ? "—" : "Falta la factura",
                   },
                 ]}

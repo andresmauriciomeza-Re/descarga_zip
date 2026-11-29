@@ -143,7 +143,7 @@ interface Props {
   /** "Ver orden" del toast: navega a Orden de Producción con el detalle de
       esa orden ya abierto. */
   verOrdenProduccion?: (idOrden: string) => void;
-  /** Lleva a Orden de Compra (botón «Hacer el pedido al proveedor»). */
+  /** Lleva a Orden de Compra (botón «Pedir al proveedor»). */
   abrirOrdenCompra?: () => void;
 }
 
@@ -923,7 +923,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         <div style={{ marginBottom: "1.25rem" }}>
           <AvisoBanner
             titulo={`Hay que comprar ${insumosStockBajo.length} ${insumosStockBajo.length === 1 ? "insumo" : "insumos"}`}
-            boton={abrirOrdenCompra ? <BotonAccion onClick={abrirOrdenCompra}>Hacer el pedido al proveedor</BotonAccion> : undefined}
+            boton={abrirOrdenCompra ? <BotonAccion onClick={abrirOrdenCompra}>Pedir al proveedor</BotonAccion> : undefined}
           >
             {nombresAComprar}
           </AvisoBanner>

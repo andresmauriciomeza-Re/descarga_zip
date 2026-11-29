@@ -529,7 +529,7 @@ export function SuppliersScreen({
           <div className="pn-recuadro">
 
             <div className="flex flex-wrap items-center gap-3 mb-6">
-              <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{s.nombre}</h1>
+              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{s.nombre}</h1>
               <EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Apagado" : "Activo"}</EstadoPill>
               <TipoPersonaSelector comoEtiqueta valor={s.tipoPersona ?? ""} />
             </div>

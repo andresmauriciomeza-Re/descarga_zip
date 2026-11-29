@@ -241,7 +241,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         <div className="flex flex-wrap items-center gap-5 mb-6">
           <Avatar c={c} tam={80} />
           <div className="min-w-0">
-            <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
+            <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
             <div className="mt-2"><EstadoCompra activo={c.activo} /></div>
           </div>
         </div>
@@ -272,7 +272,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Clientes"
-        descripcion="Las personas que compran en La Sirena. Sus datos los cambia cada cliente desde su perfil"
+        descripcion="Quienes compran aquí. Cada cliente cambia sus datos en su perfil"
         acciones={canCreate && (
           <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>
         )}

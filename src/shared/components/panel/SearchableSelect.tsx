@@ -182,7 +182,7 @@ export function SelectorBuscable({
                 }}
               >
                 <Check className={o.value === value ? "" : "invisible"} aria-hidden="true" />
-                <span className="pn-lista__texto">{o.label}</span>
+                <span className="pn-desplegable__texto">{o.label}</span>
               </CommandItem>
             ))}
           </CommandList>

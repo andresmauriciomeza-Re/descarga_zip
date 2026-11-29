@@ -788,7 +788,7 @@ export function GestionEmpleadosScreen({
           <Avatar e={d} tam={80} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
+              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
               <EstadoTrabajo activo={d.activo} />
             </div>
             <p className="pn-seccion__ayuda" style={{ margin: "0.375rem 0 0" }}>{cargoTexto(d.rolIds)} · {contratoTexto(d).toLowerCase()}</p>
@@ -851,7 +851,7 @@ export function GestionEmpleadosScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Empleados"
-        descripcion="Las personas que trabajan en La Sirena, su cargo y hasta cuándo va su contrato"
+        descripcion="Quién trabaja, su cargo y hasta cuándo va su contrato"
         acciones={
           <>
             <BotonAccion icono={Briefcase} onClick={() => { resetContratacion(); setShowContrat(true); }}>
@@ -906,7 +906,7 @@ export function GestionEmpleadosScreen({
           Revisa cómo lo escribiste, cambia el filtro o agrega uno nuevo.
         </VacioEstado>
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--empleados">
           {paged.map(e => (
             <TarjetaFila
               key={e.id}
@@ -922,7 +922,7 @@ export function GestionEmpleadosScreen({
                 <div className="grid gap-2 justify-items-start">
                   <EstadoTrabajo activo={e.activo} />
                   {e.invitacionPendiente
-                    ? <EstadoPill tono="ambar">No ha abierto el correo de invitación</EstadoPill>
+                    ? <EstadoPill tono="ambar">Invitación sin abrir</EstadoPill>
                     : <span style={{ fontSize: "1.0625rem", color: "var(--verde-texto)", fontWeight: 600 }}>✓ Ya entró al sistema</span>}
                 </div>
               }

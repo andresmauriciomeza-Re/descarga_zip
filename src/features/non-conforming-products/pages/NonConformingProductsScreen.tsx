@@ -409,7 +409,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
     const sugerencias = (lista: { id: string; label: string }[], mostrar: boolean, elegir: (id: string) => void, cerrar: () => void) =>
       mostrar && lista.length > 0 ? (
-        <ul className="pn-lista absolute z-30 top-full mt-1 w-full bg-card border-2 border-border rounded-xl shadow-lg max-h-56 overflow-y-auto">
+        <ul className="pn-desplegable absolute z-30 top-full mt-1 w-full bg-card border-2 border-border rounded-xl shadow-lg max-h-56 overflow-y-auto">
           {lista.map(s => (
             <li key={s.id}>
               <button
@@ -770,7 +770,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Productos no conformes"
-        descripcion="Lo que salió mal: pizzas que se dañaron en la cocina, insumos vencidos o pedidos que el cliente reclamó"
+        descripcion="Pizzas dañadas, insumos vencidos y reclamos de clientes"
         acciones={
           <>
             {canExportExcel && <BotonAccion icono={Download} onClick={() => downloadXLSX(allItems)}>Descargar en Excel</BotonAccion>}

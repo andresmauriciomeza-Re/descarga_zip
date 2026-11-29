@@ -199,7 +199,7 @@ function SelectCampo({
             position="popper"
             sideOffset={6}
             collisionPadding={8}
-            className="pn-lista pn-lista--radix z-[100] rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden"
+            className="pn-desplegable pn-desplegable--radix z-[100] rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden"
           >
             <RadixSelect.Viewport className="p-1">
               <RadixSelect.Item value={SELECT_VACIO} className={itemCls}>

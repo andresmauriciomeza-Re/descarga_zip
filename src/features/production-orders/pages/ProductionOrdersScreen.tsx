@@ -1,3 +1,4 @@
+import { TextoRecortado } from "@/shared/components/panel/RowCard";
 import { ChefHat, Download } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
@@ -1260,7 +1261,7 @@ export function OrdenProduccionScreen({
             <EstadoPill tono={esPedido ? "azul" : "ambar"}>{esPedido ? "Pedido de cliente" : "Para tener listo"}</EstadoPill>
           </span>
         }
-        nombre={productosTxt}
+        nombre={<TextoRecortado texto={productosTxt} />}
         detalle={paraQuien}
         datos={[{ etiqueta: "Tiempo", valor: <span style={{ color: o.estadoOrden === "en-proceso" ? "var(--azul-texto)" : o.estadoOrden === "completada" ? "var(--verde-texto)" : undefined }}>{tiempo}</span> }]}
         estado={
@@ -1314,7 +1315,7 @@ export function OrdenProduccionScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Orden de Producción"
-        descripcion="Lo que la cocina tiene que preparar: los pedidos de los clientes y lo que se hace para tener listo"
+        descripcion="Pedidos de clientes y lo que se prepara para tener listo"
         acciones={
           <>
             <BotonAccion icono={Calculator} onClick={() => setMostrarParametrosCostos(true)}>Costos de preparación</BotonAccion>
@@ -1406,7 +1407,7 @@ export function OrdenProduccionScreen({
 
           <div style={{ margin: "0.5rem 0 1.25rem" }}>
             <BotonAccion variante="normal" onClick={() => { setVerOtras((v) => !v); setPage(1); }}>
-              {verOtras ? "Esconder las órdenes de días anteriores" : "Ver órdenes de días anteriores y canceladas"}
+              {verOtras ? "Ocultar días anteriores" : "Ver días anteriores y canceladas"}
             </BotonAccion>
           </div>
           {verOtras && (

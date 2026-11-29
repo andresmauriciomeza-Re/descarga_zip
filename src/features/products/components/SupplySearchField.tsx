@@ -158,7 +158,7 @@ export function InsumoSearchField({
       {abierto && (
         <div
           id="insumo-resultados"
-          className={`pn-lista absolute left-0 w-full max-h-60 overflow-y-auto overscroll-contain no-scrollbar bg-card border border-border rounded-xl shadow-xl z-[70] ${
+          className={`pn-desplegable absolute left-0 w-full max-h-60 overflow-y-auto overscroll-contain no-scrollbar bg-card border border-border rounded-xl shadow-xl z-[70] ${
             direction === "down" ? "top-full mt-2" : "bottom-full mb-2"
           }`}
           role="listbox"

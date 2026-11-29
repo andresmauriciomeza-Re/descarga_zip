@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import type { TonoPill } from "@/shared/components/panel/StatusPill";
 
 const COLOR_TONO: Record<TonoPill, string> = {
@@ -9,6 +10,33 @@ const COLOR_TONO: Record<TonoPill, string> = {
   gris: "var(--gris-texto)",
   morado: "var(--morado-texto)",
 };
+
+/** Texto largo y no crítico (listas de productos): dos líneas y, si queda algo
+ *  sin ver, el texto completo en un tooltip con mouse y teclado. No usar con
+ *  cifras, fechas, documentos, estados ni advertencias. */
+export function TextoRecortado({ texto, completo = texto }: { texto: string; completo?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [cortado, setCortado] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const medir = () => setCortado(el.scrollHeight > el.clientHeight + 1);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [texto]);
+  const falta = cortado || completo !== texto;
+  return (
+    <Tooltip open={falta && abierto} onOpenChange={setAbierto}>
+      <TooltipTrigger asChild>
+        <span ref={ref} className="pn-recorte" tabIndex={falta ? 0 : undefined}>{texto}</span>
+      </TooltipTrigger>
+      <TooltipContent className="pn-tooltip" sideOffset={6}>{completo}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 /** Reemplaza una fila de tabla: identificación, 1 a 3 datos, estado y acciones. */
 export function TarjetaFila({

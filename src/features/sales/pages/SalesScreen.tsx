@@ -1,3 +1,4 @@
+import { TextoRecortado } from "@/shared/components/panel/RowCard";
 import { ArrowLeft as IconoVolver, Download as IconoBajar, Plus as IconoMas, ShoppingCart as IconoCarro } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
@@ -798,7 +799,7 @@ const hoyFecha = () => {
                   ) : estadoCargaClientes === "sin-permiso" && estadoAlternativo === "esperando" ? (
                     <p className="px-3 py-2 text-sm text-muted-foreground">Escribe más caracteres para buscar.</p>
                   ) : resultados.length > 0 ? (
-                    <div id="resultados-clientes-venta" role="listbox" className="pn-lista pn-lista--doble">
+                    <div id="resultados-clientes-venta" role="listbox" className="pn-desplegable pn-desplegable--doble">
                       {resultados.map((cliente, indice) => (
                         <button key={String(cliente.documento)} type="button" role="option"
                           aria-selected={indice === indiceNombreActivo}
@@ -1959,7 +1960,7 @@ export function VentasScreen({
           Revisa cómo lo escribiste o cambia el filtro.
         </VacioEstado>
       ) : (
-        <div className="pn-lista">
+        <div className="pn-lista pn-lista--ventas">
           {paged.map((p) => (
             <TarjetaFila
               key={p.id}
@@ -1971,11 +1972,11 @@ export function VentasScreen({
                 </span>
               }
               nombre={p.usuario}
-              detalle={ventaTexto(p)}
+              detalle={<TextoRecortado texto={ventaTexto(p)} />}
               datos={[
                 { etiqueta: "Recoge", valor: p.horaRecogida ? formatearHora(p.horaRecogida) : "—" },
                 { etiqueta: "Pago", valor: p.metodoPago ? `Pagó con ${p.metodoPago}` : "—" },
-                { etiqueta: "Total", valor: <span style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(p.total)}</span> },
+                { etiqueta: "Total", valor: <span className="pn-cifra" style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(p.total)}</span> },
               ]}
               estado={
                 <div className="grid gap-1 justify-items-start" style={{ maxWidth: "16.25rem" }}>
@@ -2037,14 +2038,14 @@ export function VentasScreen({
             <div className="max-w-4xl mx-auto px-6 py-6">
               {/* Volver + estado */}
               <div className="flex flex-wrap items-center gap-3 mb-4">
-                <BotonAccion icono={IconoVolver} onClick={cerrarDetalle}>Volver a ventas</BotonAccion>
+                <BotonAccion icono={IconoVolver} onClick={cerrarDetalle}>Volver a la lista</BotonAccion>
                 <EstadoPill tono={TONO_VENTA[detailItem.estado]}>{etiquetaEstadoVenta(detailItem)}</EstadoPill>
               </div>
               {detailItem.ventaLocal && detailItem.estado === "Por entregar" && detailItem.finVentaLocalMs != null && (
                 <p className="mb-2 tabular-nums" style={{ fontSize: "1.125rem" }}>⏱ {tiempoRestante(detailItem.finVentaLocalMs, ahora)}</p>
               )}
 
-              <h1 className="mb-1" style={{ font: "700 2.125rem/1.15 var(--font-titulo)" }}>
+              <h1 className="mb-1" style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)" }}>
                 Pedido #{detailItem.id} · {detailItem.usuario}
               </h1>
               <p className="pn-seccion__ayuda" style={{ marginBottom: "1rem" }}>

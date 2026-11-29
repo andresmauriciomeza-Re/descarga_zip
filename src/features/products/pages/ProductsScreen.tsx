@@ -376,7 +376,7 @@ export function GestionProductosScreen({
   onDescontinuarEnServidor?: (id: string) => Promise<Producto>;
   recargarProduccion?: () => Promise<boolean | void>;
   verOrdenProduccion?: (idOrden: string) => void;
-  /** Lleva a Orden de Compra (botón «Pedirlas al proveedor»). */
+  /** Lleva a Orden de Compra (botón «Pedir al proveedor»). */
   abrirOrdenCompra?: () => void;
   canCreate?: boolean;
   canEdit?: boolean;
@@ -2021,7 +2021,7 @@ export function GestionProductosScreen({
         <div className="shrink-0 bg-card border-b-2 border-border px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 style={{ font: "700 2rem/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>
+              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>
                 {tipoDe(detailItem, catName(detailItem.idCategoria)) === TIPOS_PRODUCTO[1]
                   ? presentacionDe(detailItem)
                   : detailItem.nombre}
@@ -2775,7 +2775,7 @@ export function GestionProductosScreen({
         <div style={{ marginBottom: "1.25rem" }}>
           <AvisoBanner
             titulo={`Se están acabando ${bebidasStockBajo.length} ${bebidasStockBajo.length === 1 ? "bebida" : "bebidas"}`}
-            boton={abrirOrdenCompra ? <BotonAccion onClick={abrirOrdenCompra}>Pedirlas al proveedor</BotonAccion> : undefined}
+            boton={abrirOrdenCompra ? <BotonAccion onClick={abrirOrdenCompra}>Pedir al proveedor</BotonAccion> : undefined}
           >
             {nombresAcabando}
           </AvisoBanner>

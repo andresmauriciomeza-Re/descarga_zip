@@ -973,7 +973,7 @@ export function CompraForm({
                         />
                         {/* Punto 6: el desplegable va por encima de todo el formulario. */}
                         {provSugAbierto && (
-                          <div className="pn-lista pn-lista--doble absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50">
+                          <div className="pn-desplegable pn-desplegable--doble absolute top-full left-0 mt-1 w-full bg-card border border-border rounded-xl shadow-xl z-50">
                             {/* Opción "+ Crear proveedor" PRIMERA */}
                             <button
                               type="button"

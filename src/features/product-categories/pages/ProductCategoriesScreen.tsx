@@ -494,7 +494,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
         </BotonRuta>
         <div className="flex flex-wrap items-center gap-4 mb-2">
           <span aria-hidden="true" style={{ fontSize: "4rem", lineHeight: 1 }}>{c.icono}</span>
-          <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0 }}>Categoría: {c.nombre}</h1>
+          <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0 }}>Categoría: {c.nombre}</h1>
           <PillEstado c={c} />
         </div>
         <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>{c.descripcion?.trim() || "Todavía no tiene descripción"}</p>

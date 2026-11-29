@@ -123,7 +123,7 @@ export function UnidadSelect({
           avoidCollisions
           collisionPadding={8}
           onWheel={(event) => event.stopPropagation()}
-          className="pn-lista pn-lista--radix z-[100] bg-popover text-popover-foreground rounded-md shadow-lg border border-border overflow-hidden"
+          className="pn-desplegable pn-desplegable--radix z-[100] bg-popover text-popover-foreground rounded-md shadow-lg border border-border overflow-hidden"
         >
           <Select.Viewport
             ref={viewportRef}

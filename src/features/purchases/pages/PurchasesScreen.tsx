@@ -397,7 +397,7 @@ export function GestionCompraScreen({
           <BotonAccion icono={ArrowLeft} onClick={() => setDetail(null)}>Volver a la lista</BotonAccion>
         </BotonRuta>
         <div className="flex flex-wrap items-center gap-3 mb-1">
-          <h1 style={{ font: "700 2.125rem/1.15 var(--font-titulo)", margin: 0 }}>Factura {det.numeroFactura || "sin número"}</h1>
+          <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0 }}>Factura {det.numeroFactura || "sin número"}</h1>
           <EstadoPill tono={det.estado === "Recibido" ? "verde" : "rojo"}>{det.estado === "Recibido" ? "Recibida" : "Anulada"}</EstadoPill>
         </div>
         <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>
@@ -425,7 +425,7 @@ export function GestionCompraScreen({
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Compra"
-        descripcion="Las facturas de lo que llegó. Al guardarlas, lo comprado se suma solo a la bodega"
+        descripcion="Facturas de lo que llegó. Al guardarlas se suman a la bodega"
         acciones={
           <>
             {canExportExcel && <BotonAccion icono={Download} onClick={handleDownload}>Descargar en Excel</BotonAccion>}
@@ -482,7 +482,7 @@ export function GestionCompraScreen({
                 etiqueta: "Total pagado",
                 valor: g.valorTotal > 0 ? (
                   <>
-                    <span style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(g.valorTotal)}</span>
+                    <span className="pn-cifra" style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(g.valorTotal)}</span>
                     <br /><span style={{ fontSize: "1.0625rem", fontWeight: 400 }}>Incluye IVA de {fmtCOP(g.totalIva ?? 0)}</span>
                   </>
                 ) : "—",
