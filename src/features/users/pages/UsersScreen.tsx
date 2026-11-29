@@ -11,7 +11,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoUsuario, eliminarUsuario } from "@/shared/services/authService";
 import { useUsers } from "@/features/users/hooks/useUsers";
@@ -194,26 +194,28 @@ export function GestionUsuariosScreen({
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando las personas…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar a las personas"
-          boton={<BotonAccion onClick={() => void cargarUsuarios()}>Intentar de nuevo</BotonAccion>}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paginados.length === 0 ? (
-        total === 0 ? (
-          <VacioEstado icono={Users} titulo="Todavía no hay personas">
-            Cuando alguien tenga cuenta aparecerá aquí.
-          </VacioEstado>
+      <HojaListado listado="usuarios" className="pn-lista--usuarios"
+        paginacion={<PaginadorGrande clave="usuarios" pagina={paginaActual} total={filtrados.length} porPagina={porPagina} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando las personas…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar a las personas"
+            boton={<BotonAccion onClick={() => void cargarUsuarios()}>Intentar de nuevo</BotonAccion>}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paginados.length === 0 ? (
+          total === 0 ? (
+            <VacioEstado icono={Users} titulo="Todavía no hay personas">
+              Cuando alguien tenga cuenta aparecerá aquí.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Users} busqueda={search} sinTexto="No hay personas con ese filtro" onLimpiar={() => { setSearch(""); setFilterRol("todos"); setFilterEstado("todos"); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Users} busqueda={search} sinTexto="No hay personas con ese filtro" onLimpiar={() => { setSearch(""); setFilterRol("todos"); setFilterEstado("todos"); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--usuarios">
-          {paginados.map(u => (
+          paginados.map(u => (
             <TarjetaFila
               key={u.id_usuario}
               avatar={<Avatar u={u} tam={56} />}
@@ -244,11 +246,9 @@ export function GestionUsuariosScreen({
                 </div>
               }
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="usuarios" pagina={paginaActual} total={filtrados.length} porPagina={porPagina} onCambiar={setPage} />
+          ))
+        )}
+      </HojaListado>
 
       <section className="pn-aviso" style={{ marginTop: "1.75rem", background: "#fff", borderColor: "var(--borde-suave)", color: "var(--texto)" }}>
         <div className="pn-aviso__texto">

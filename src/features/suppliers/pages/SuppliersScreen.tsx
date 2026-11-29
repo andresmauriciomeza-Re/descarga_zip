@@ -33,7 +33,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 
 // ─────────────────────────── SUPPLIERS ───────────────────────────
@@ -582,26 +582,28 @@ export function SuppliersScreen({
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los proveedores…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los proveedores"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : filtered.length === 0 ? (
-        suppliers.length === 0 ? (
-          <VacioEstado icono={Truck} titulo="Todavía no hay proveedores" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptySupplier()); setShowCreate(true); }}>Agregar un proveedor</BotonAccion>}>
-            Agrega a quien le vende a la pizzería.
-          </VacioEstado>
+      <HojaListado listado="proveedores" className="pn-lista--proveedores"
+        paginacion={<PaginadorGrande clave="proveedores" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los proveedores…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los proveedores"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : filtered.length === 0 ? (
+          suppliers.length === 0 ? (
+            <VacioEstado icono={Truck} titulo="Todavía no hay proveedores" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptySupplier()); setShowCreate(true); }}>Agregar un proveedor</BotonAccion>}>
+              Agrega a quien le vende a la pizzería.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Truck} busqueda={search} sinTexto="No hay proveedores con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Truck} busqueda={search} sinTexto="No hay proveedores con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--proveedores">
-          {paged.map(s => {
+          paged.map(s => {
             const apagado = s.estado === "inactivo";
             return (
               <TarjetaFila
@@ -630,11 +632,9 @@ export function SuppliersScreen({
                 }
               />
             );
-          })}
-        </div>
-      )}
-
-      <PaginadorGrande clave="proveedores" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          })
+        )}
+      </HojaListado>
       {dialogos}
     </div>
   );

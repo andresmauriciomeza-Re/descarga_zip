@@ -20,7 +20,7 @@ import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChip
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { filtrarCorreo, filtrarDocumento, filtrarNombre, normalizarNombre, soloDigitos, validarCorreo, validarDocumento, validarTelefonoOpcional } from "@/shared/components/FormInputs";
 import { hoyISO } from "@/shared/utils/dates";
@@ -900,26 +900,28 @@ export function GestionEmpleadosScreen({
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los empleados…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar a los empleados"
-          boton={<BotonAccion onClick={() => void cargarEmpleados()}>Intentar de nuevo</BotonAccion>}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        empleados.length === 0 ? (
-          <VacioEstado icono={Users} titulo="Todavía no hay empleados" accion={<BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>Agregar un empleado</BotonAccion>}>
-            Agrega el primero para verlo aquí.
-          </VacioEstado>
+      <HojaListado listado="empleados" className="pn-lista--empleados"
+        paginacion={<PaginadorGrande clave="empleados" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los empleados…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar a los empleados"
+            boton={<BotonAccion onClick={() => void cargarEmpleados()}>Intentar de nuevo</BotonAccion>}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          empleados.length === 0 ? (
+            <VacioEstado icono={Users} titulo="Todavía no hay empleados" accion={<BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>Agregar un empleado</BotonAccion>}>
+              Agrega el primero para verlo aquí.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Users} busqueda={search} sinTexto="No hay empleados con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Users} busqueda={search} sinTexto="No hay empleados con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--empleados">
-          {paged.map(e => (
+          paged.map(e => (
             <TarjetaFila
               key={e.id}
               resaltada={e.invitacionPendiente ? "ambar" : undefined}
@@ -940,11 +942,9 @@ export function GestionEmpleadosScreen({
               }
               acciones={botonesEmpleado(e)}
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="empleados" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          ))
+        )}
+      </HojaListado>
       {dialogos}
       {formularios}
     </div>

@@ -9,7 +9,7 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoRol as cambiarEstadoRolApi, crearRol as crearRolApi, editarRol as editarRolApi, eliminarRol as eliminarRolApi, type RolPayloadApi } from "@/shared/services/authService";
 import { useRoles } from "@/features/roles/hooks/useRoles";
@@ -341,7 +341,11 @@ export function GestionConfigScreen({
         />
       </BarraFiltros>
 
-      <div>
+      <HojaListado listado="roles"
+        paginacion={!cargando && !errorCarga && paged.length > 0
+          ? <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          : undefined}
+      >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los cargos…" />
         ) : errorCarga ? (
@@ -362,26 +366,31 @@ export function GestionConfigScreen({
         ) : (
           <>
             {cargosSistema.length > 0 && (
-              <section style={{ marginBottom: "1.75rem" }}>
-                <h2 className="pn-h2">Cargos del sistema</h2>
-                <p className="pn-seccion__ayuda" style={{ margin: "0.25rem 0 0.875rem" }}>Vienen con el sistema y no se pueden cambiar.</p>
-                <div className="pn-lista">{cargosSistema.map(tarjetaCargo)}</div>
-              </section>
+              <>
+                <section className="pn-hoja__seccion">
+                  <h2 className="pn-h2">Cargos del sistema</h2>
+                  <p className="pn-seccion__ayuda">Vienen con el sistema y no se pueden cambiar.</p>
+                </section>
+                {cargosSistema.map(tarjetaCargo)}
+              </>
             )}
             {cargosPizzeria.length > 0 && (
-              <section>
-                <h2 className="pn-h2">Cargos de la pizzería</h2>
-                <p className="pn-seccion__ayuda" style={{ margin: "0.25rem 0 0.875rem" }}>Los que tú creaste. Para cambiarlos, primero apágalos.</p>
-                <div className="pn-lista">{cargosPizzeria.map(tarjetaCargo)}</div>
-              </section>
+              <>
+                <section className="pn-hoja__seccion">
+                  <h2 className="pn-h2">Cargos de la pizzería</h2>
+                  <p className="pn-seccion__ayuda">Los que tú creaste. Para cambiarlos, primero apágalos.</p>
+                </section>
+                {cargosPizzeria.map(tarjetaCargo)}
+              </>
             )}
-            <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
-            <p className="pn-nota">
-              Un cargo que tiene personas asignadas no se puede borrar. Primero cámbiales el cargo en Empleados.
-            </p>
           </>
         )}
-      </div>
+      </HojaListado>
+      {!cargando && !errorCarga && paged.length > 0 && (
+        <p className="pn-nota">
+          Un cargo que tiene personas asignadas no se puede borrar. Primero cámbiales el cargo en Empleados.
+        </p>
+      )}
 
       {showCreate && (
         <RolModal key="create" title="Crear un cargo nuevo"

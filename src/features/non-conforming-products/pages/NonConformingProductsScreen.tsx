@@ -20,7 +20,7 @@ import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChip
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { SearchInput } from "@/shared/components/SearchInput";
 import { VisorImagen } from "@/shared/components/ImageViewer";
@@ -806,26 +806,28 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los reportes…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los reportes"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        allItems.length === 0 ? (
-          <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay reportes" accion={_canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptyForm()); setShowCreate(true); }}>Reportar algo que salió mal</BotonAccion>}>
-            Aquí quedan las cosas que salieron mal.
-          </VacioEstado>
+      <HojaListado listado="noConformes"
+        paginacion={<PaginadorGrande clave="no-conformes" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los reportes…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los reportes"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          allItems.length === 0 ? (
+            <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay reportes" accion={_canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptyForm()); setShowCreate(true); }}>Reportar algo que salió mal</BotonAccion>}>
+              Aquí quedan las cosas que salieron mal.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay reportes con ese filtro" onLimpiar={() => { setSearch(""); setFilterEst(""); setFiltroOrigen(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay reportes con ese filtro" onLimpiar={() => { setSearch(""); setFilterEst(""); setFiltroOrigen(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista">
-          {paged.map((item) => {
+          paged.map((item) => {
             const pendiente = item.estado === "Pendiente";
             return (
               <TarjetaFila
@@ -867,11 +869,9 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 }
               />
             );
-          })}
-        </div>
-      )}
-
-      <PaginadorGrande clave="no-conformes" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          })
+        )}
+      </HojaListado>
       <p className="pn-nota">
         Lo que se daña en la cocina queda cerrado de una vez. Lo que viene de una devolución queda en «Falta completar» hasta que escribas qué se hizo.
       </p>

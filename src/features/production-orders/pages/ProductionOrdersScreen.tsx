@@ -1,4 +1,3 @@
-import { TextoRecortado } from "@/shared/components/panel/RowCard";
 import { ChefHat, Download } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
@@ -9,9 +8,9 @@ import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill"
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
-import { useState, useMemo, useEffect, useCallback, type Dispatch, type SetStateAction } from "react";
+import { Fragment, useState, useMemo, useEffect, useCallback, type Dispatch, type SetStateAction } from "react";
 import { tiempoRestante, useRefrescarAlVencer } from "@/shared/hooks/useRefreshOnExpire";
 import { motion, AnimatePresence } from "motion/react";
 import { Plus, Trash2, X, Play, CheckCircle2, Ban, Calculator, AlertCircle, AlertTriangle, Clock, Minus, Layers } from "lucide-react";
@@ -1311,10 +1310,10 @@ export function OrdenProduccionScreen({
 
   const grupo = (titulo: string, lista: OrdenProduccion[]) =>
     lista.length === 0 ? null : (
-      <section key={titulo} style={{ marginBottom: "1.75rem" }}>
-        <h2 className="pn-h2" style={{ marginBottom: "0.75rem" }}>{titulo}</h2>
-        <div className="pn-lista pn-ordenes">{lista.map(tarjetaOrden)}</div>
-      </section>
+      <Fragment key={titulo}>
+        <section className="pn-hoja__seccion"><h2 className="pn-h2">{titulo}</h2></section>
+        {lista.map(tarjetaOrden)}
+      </Fragment>
     );
 
   const hayFiltro = search.trim() !== "" || filtroTipo !== "todos" || filtroEstado !== "todos";
@@ -1395,60 +1394,65 @@ export function OrdenProduccionScreen({
         )}
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando las órdenes…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar las órdenes"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : (
-        <>
-          {enCocina.length + porEmpezar.length + terminadasHoy.length === 0 && (!verOtras || (hayFiltro && filtradas.length === 0)) && (
-            ordenes.length === 0 ? (
-              <VacioEstado icono={ChefHat} titulo="Todavía no hay órdenes de producción" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirNueva}>Mandar a preparar</BotonAccion>}>
-                Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
-              </VacioEstado>
-            ) : hayFiltro && filtradas.length === 0 ? (
-              <SinResultados icono={ChefHat} busqueda={search} sinTexto="No hay órdenes con ese filtro" onLimpiar={limpiarFiltros} />
-            ) : hayFiltro ? (
-              <VacioEstado icono={ChefHat} titulo="Nada de hoy coincide con lo que buscas" accion={<BotonAccion onClick={limpiarFiltros}>Limpiar búsqueda y filtros</BotonAccion>}>
-                Lo que coincide está en «Ver días anteriores y canceladas».
-              </VacioEstado>
-            ) : (
-              <VacioEstado icono={ChefHat} titulo="La cocina está tranquila">
-                No hay nada en la cocina ni por empezar. Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
-              </VacioEstado>
-            )
-          )}
-          {grupo("En la cocina ahora", enCocina)}
-          {grupo("Por empezar", porEmpezar)}
-          {grupo("Terminadas hoy", terminadasHoy)}
-
-          <div style={{ margin: "0.5rem 0 1.25rem" }}>
-            <BotonAccion variante="normal" onClick={() => { setVerOtras((v) => !v); setPage(1); }}>
-              {verOtras ? "Ocultar días anteriores" : "Ver días anteriores y canceladas"}
-            </BotonAccion>
-          </div>
-          {verOtras && (
-            <section>
-              <h2 className="pn-h2" style={{ marginBottom: "0.75rem" }}>Días anteriores y canceladas</h2>
-              {otras.length === 0 ? (
-                hayFiltro && filtradas.length === 0 ? null : (
-                  <VacioEstado compacto icono={ChefHat} titulo="No hay órdenes de días anteriores">
-                    Aquí quedan las terminadas antes de hoy y las canceladas.
-                  </VacioEstado>
-                )
+      <HojaListado listado="produccion" className="pn-ordenes"
+        paginacion={!cargando && !errorCarga && verOtras ? <PaginadorGrande clave="produccion" pagina={paginaOtras} total={otras.length} porPagina={PER_PAGE} onCambiar={setPage} /> : undefined}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando las órdenes…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar las órdenes"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : (
+          <>
+            {enCocina.length + porEmpezar.length + terminadasHoy.length === 0 && (!verOtras || (hayFiltro && filtradas.length === 0)) && (
+              ordenes.length === 0 ? (
+                <VacioEstado icono={ChefHat} titulo="Todavía no hay órdenes de producción" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirNueva}>Mandar a preparar</BotonAccion>}>
+                  Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
+                </VacioEstado>
+              ) : hayFiltro && filtradas.length === 0 ? (
+                <SinResultados icono={ChefHat} busqueda={search} sinTexto="No hay órdenes con ese filtro" onLimpiar={limpiarFiltros} />
+              ) : hayFiltro ? (
+                <VacioEstado icono={ChefHat} titulo="Nada de hoy coincide con lo que buscas" accion={<BotonAccion onClick={limpiarFiltros}>Limpiar búsqueda y filtros</BotonAccion>}>
+                  Lo que coincide está en «Ver días anteriores y canceladas».
+                </VacioEstado>
               ) : (
-                <div className="pn-lista pn-ordenes">{pagedOtras.map(tarjetaOrden)}</div>
-              )}
-              <PaginadorGrande clave="produccion" pagina={paginaOtras} total={otras.length} porPagina={PER_PAGE} onCambiar={setPage} />
-            </section>
-          )}
-        </>
-      )}
+                <VacioEstado icono={ChefHat} titulo="La cocina está tranquila">
+                  No hay nada en la cocina ni por empezar. Cuando llegue un pedido o mandes a preparar algo, aparecerá aquí.
+                </VacioEstado>
+              )
+            )}
+            {grupo("En la cocina ahora", enCocina)}
+            {grupo("Por empezar", porEmpezar)}
+            {grupo("Terminadas hoy", terminadasHoy)}
+
+            <div className="pn-hoja__seccion">
+              <BotonAccion variante="normal" onClick={() => { setVerOtras((v) => !v); setPage(1); }}>
+                {verOtras ? "Ocultar días anteriores" : "Ver días anteriores y canceladas"}
+              </BotonAccion>
+            </div>
+            {verOtras && (
+              <>
+                <section className="pn-hoja__seccion" data-paginador-inicio>
+                  <h2 className="pn-h2">Días anteriores y canceladas</h2>
+                </section>
+                {otras.length === 0 ? (
+                  hayFiltro && filtradas.length === 0 ? null : (
+                    <VacioEstado compacto icono={ChefHat} titulo="No hay órdenes de días anteriores">
+                      Aquí quedan las terminadas antes de hoy y las canceladas.
+                    </VacioEstado>
+                  )
+                ) : (
+                  pagedOtras.map(tarjetaOrden)
+                )}
+              </>
+            )}
+          </>
+        )}
+      </HojaListado>
 
       {/* Confirmaciones */}
       <DialogoConfirmacion

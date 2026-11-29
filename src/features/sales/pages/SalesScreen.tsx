@@ -1,4 +1,4 @@
-import { TextoRecortado } from "@/shared/components/panel/RowCard";
+import { HojaListado, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { ArrowLeft as IconoVolver, Download as IconoBajar, Plus as IconoMas, ShoppingCart as IconoCarro } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
@@ -1960,26 +1960,28 @@ export function VentasScreen({
         />
       </BarraFiltros>
 
-      {cargando && pedidos.length === 0 ? (
-        <EsqueletoTarjetas texto="Cargando los pedidos…" />
-      ) : errorCarga && pedidos.length === 0 ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los pedidos"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : filtered.length === 0 ? (
-        pedidos.length === 0 ? (
-          <VacioEstado icono={IconoCarro} titulo="Todavía no hay pedidos" accion={_canCreate && <BotonAccion variante="principal" icono={IconoMas} onClick={() => setShowCreate(true)}>Registrar venta del local</BotonAccion>}>
-            Los pedidos de la página y del local aparecerán aquí.
-          </VacioEstado>
+      <HojaListado listado="ventas" className="pn-lista--ventas"
+        paginacion={<PaginadorGrande clave="ventas" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+      >
+        {cargando && pedidos.length === 0 ? (
+          <EsqueletoTarjetas texto="Cargando los pedidos…" />
+        ) : errorCarga && pedidos.length === 0 ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los pedidos"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : filtered.length === 0 ? (
+          pedidos.length === 0 ? (
+            <VacioEstado icono={IconoCarro} titulo="Todavía no hay pedidos" accion={_canCreate && <BotonAccion variante="principal" icono={IconoMas} onClick={() => setShowCreate(true)}>Registrar venta del local</BotonAccion>}>
+              Los pedidos de la página y del local aparecerán aquí.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={IconoCarro} busqueda={search} sinTexto="No hay pedidos con ese estado" onLimpiar={() => { setSearch(""); setEstadoFiltro(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={IconoCarro} busqueda={search} sinTexto="No hay pedidos con ese estado" onLimpiar={() => { setSearch(""); setEstadoFiltro(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--ventas">
-          {paged.map((p) => (
+          paged.map((p) => (
             <TarjetaFila
               key={p.id}
               resaltada={p.estado === "Por verificar" ? "ambar" : p.estado === "En espera" ? "rojo" : undefined}
@@ -2025,11 +2027,9 @@ export function VentasScreen({
                 </div>
               }
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="ventas" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          ))
+        )}
+      </HojaListado>
 
       <section className="pn-seccion" style={{ marginTop: "1.75rem" }}>
         <h2>Qué significa cada estado</h2>

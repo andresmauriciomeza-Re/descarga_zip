@@ -21,7 +21,7 @@ import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { ConfirmModal } from "@/features/purchase-orders/components/ConfirmModal";
 import type { GestionCompra, OrdenItem, OrdenCompra, EstadoGestion, EstadoOrden, ProveedorRef } from "@/features/purchase-orders/utils/purchase-orders";
@@ -450,26 +450,28 @@ export function GestionCompraScreen({
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando las facturas…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar las facturas"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        gestiones.length === 0 ? (
-          <VacioEstado icono={Package} titulo="Todavía no hay facturas" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={onNuevaCompra}>Anotar una factura</BotonAccion>}>
-            Se anotan cuando llega mercancía: desde una orden de compra o con «Anotar una factura».
-          </VacioEstado>
+      <HojaListado listado="compras" className="pn-lista--facturas"
+        paginacion={<PaginadorGrande clave="compras" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando las facturas…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar las facturas"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          gestiones.length === 0 ? (
+            <VacioEstado icono={Package} titulo="Todavía no hay facturas" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={onNuevaCompra}>Anotar una factura</BotonAccion>}>
+              Se anotan cuando llega mercancía: desde una orden de compra o con «Anotar una factura».
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Package} busqueda={search} sinTexto="No hay facturas con ese filtro" onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Package} busqueda={search} sinTexto="No hay facturas con ese filtro" onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--facturas">
-          {paged.map(g => (
+          paged.map(g => (
             <TarjetaFila
               key={g.id}
               pre={`Factura ${g.numeroFactura || "sin número"} · ${g.fechaFactura || "sin fecha"}`}
@@ -506,11 +508,9 @@ export function GestionCompraScreen({
                 </div>
               }
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="compras" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          ))
+        )}
+      </HojaListado>
       {dialogoAnular}
     </div>
   );

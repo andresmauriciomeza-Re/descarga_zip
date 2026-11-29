@@ -40,7 +40,7 @@ import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChip
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { FichaTecnicaDetalle, FichaTecnicaEditor } from "@/shared/components/TechnicalSheetEditor";
 import {
@@ -953,26 +953,28 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los insumos…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los insumos"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        insumos.length === 0 ? (
-          <VacioEstado icono={Package} titulo="Todavía no hay insumos" accion={<BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar un insumo</BotonAccion>}>
-            Agrega el primero para llevar la cuenta de la bodega.
-          </VacioEstado>
+      <HojaListado listado="insumos" className="pn-lista--insumos"
+        paginacion={<PaginadorGrande clave="insumos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los insumos…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los insumos"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          insumos.length === 0 ? (
+            <VacioEstado icono={Package} titulo="Todavía no hay insumos" accion={<BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar un insumo</BotonAccion>}>
+              Agrega el primero para llevar la cuenta de la bodega.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Package} busqueda={search} sinTexto="No hay insumos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroEstado("todos"); setFiltroTipo("todos"); setFiltroStockBajo(false); setFiltroCategoria(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Package} busqueda={search} sinTexto="No hay insumos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroEstado("todos"); setFiltroTipo("todos"); setFiltroStockBajo(false); setFiltroCategoria(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--insumos">
-          {paged.map(insumo => {
+          paged.map(insumo => {
             const apagado = insumo.estado === "inactivo";
             return (
               <TarjetaFila
@@ -1011,11 +1013,9 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                 }
               />
             );
-          })}
-        </div>
-      )}
-
-      <PaginadorGrande clave="insumos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          })
+        )}
+      </HojaListado>
 
       {/* ───────────── Formulario crear / cambiar (el mismo para los dos) ───────────── */}
       {showModal && (

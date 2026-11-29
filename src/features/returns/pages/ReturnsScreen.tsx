@@ -14,7 +14,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { normalizarTexto } from "@/shared/utils/names";
@@ -705,20 +705,24 @@ export function DevolucionesScreen({
         descripcion="Cuando un cliente devuelve algo: cambia el producto o devuelve la plata"
       />
 
-      {devoluciones.length === 0 && (cargando ? (
-        <EsqueletoTarjetas texto="Cargando las devoluciones…" />
+      {devoluciones.length === 0 && (
+        <HojaListado listado="devoluciones" className="pn-lista--devoluciones">
+          {cargando ? (
+          <EsqueletoTarjetas texto="Cargando las devoluciones…" />
       ) : errorCarga && pedidos.length === 0 ? (
-        <AvisoBanner
-          titulo="No pudimos cargar las devoluciones"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
+          <AvisoBanner
+            titulo="No pudimos cargar las devoluciones"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
       ) : (
-        <VacioEstado icono={RefreshCw} titulo="Sin devoluciones">
-          Cuando una venta se marque como «Devolución» aparecerá aquí.
-        </VacioEstado>
-      ))}
+          <VacioEstado icono={RefreshCw} titulo="Sin devoluciones">
+            Cuando una venta se marque como «Devolución» aparecerá aquí.
+          </VacioEstado>
+          )}
+        </HojaListado>
+      )}
 
       {devoluciones.length > 0 && (
         <>
@@ -740,18 +744,19 @@ export function DevolucionesScreen({
             />
           </BarraFiltros>
 
-          {visibles.length === 0 ? (
-            <SinResultados
+          <HojaListado listado="devoluciones" className="pn-lista--devoluciones"
+            paginacion={<PaginadorGrande clave="devoluciones" pagina={pageActual} total={visibles.length} porPagina={porPagina} onCambiar={setPage} />}
+          >
+            {visibles.length === 0 ? (
+              <SinResultados
               icono={RefreshCw}
               busqueda={search}
               sinTexto={chipDev === "resueltas" ? "No hay devoluciones resueltas" : "No hay devoluciones sin resolver"}
               onLimpiar={() => { setSearch(""); setChipDev("todas"); }}
               textoBoton="Ver todas"
-            />
-          ) : (
-            <>
-            <div className="pn-lista pn-lista--devoluciones">
-              {paged.map((dev) => {
+              />
+            ) : (
+              paged.map((dev) => {
                 const { totalDev, pendiente } = datosDev(dev);
                 const resumenDinero =
                   !pendiente && dev.devolucionTipo === "dinero"
@@ -781,11 +786,9 @@ export function DevolucionesScreen({
                     }
                   />
                 );
-              })}
-            </div>
-            <PaginadorGrande clave="devoluciones" pagina={pageActual} total={visibles.length} porPagina={porPagina} onCambiar={setPage} />
-            </>
-          )}
+              })
+            )}
+          </HojaListado>
         </>
       )}
 

@@ -11,7 +11,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -2821,19 +2821,21 @@ export function GestionProductosScreen({
         />
       </BarraFiltros>
 
-      {cargandoProductos ? (
-        <EsqueletoTarjetas texto="Cargando los productos…" />
-      ) : filtered.length === 0 ? (
-        productos.length === 0 ? (
-          <VacioEstado icono={Package} titulo="Todavía no hay productos" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirAlta}>Agregar un producto</BotonAccion>}>
-            Agrega el primero para mostrarlo en el menú.
-          </VacioEstado>
+      <HojaListado listado="productos" className="pn-lista--productos"
+        paginacion={<PaginadorGrande clave="productos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+      >
+        {cargandoProductos ? (
+          <EsqueletoTarjetas texto="Cargando los productos…" />
+        ) : filtered.length === 0 ? (
+          productos.length === 0 ? (
+            <VacioEstado icono={Package} titulo="Todavía no hay productos" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirAlta}>Agregar un producto</BotonAccion>}>
+              Agrega el primero para mostrarlo en el menú.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Package} busqueda={search} sinTexto="No hay productos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroTipo("Todos"); setFiltroEstado("Todos"); setFiltroStockBajo(false); setSoloFueraMenu(false); setFiltroCategoria(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Package} busqueda={search} sinTexto="No hay productos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroTipo("Todos"); setFiltroEstado("Todos"); setFiltroStockBajo(false); setSoloFueraMenu(false); setFiltroCategoria(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--productos">
-          {paged.map((p) => {
+          paged.map((p) => {
             const est = estadoGloria(p);
             const rec = recetaGloria(p);
             const fuera = p.estado !== "Disponible";
@@ -2864,11 +2866,9 @@ export function GestionProductosScreen({
                 }
               />
             );
-          })}
-        </div>
-      )}
-
-      <PaginadorGrande clave="productos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          })
+        )}
+      </HojaListado>
 
       {/* Sacar del menú / volver a poner */}
       <DialogoConfirmacion

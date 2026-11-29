@@ -15,7 +15,7 @@ import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChip
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { DOC_TIPOS, fmtDoc } from "@/features/users/utils/users";
 import type { Usuario } from "@/features/users/utils/users";
@@ -307,26 +307,28 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los clientes…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los clientes"
-          boton={<BotonAccion onClick={() => void cargarClientes()}>Intentar de nuevo</BotonAccion>}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        total === 0 ? (
-          <VacioEstado icono={Users} titulo="Todavía no hay clientes" accion={canCreate && <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>}>
-            Cuando se registre el primero aparecerá aquí.
-          </VacioEstado>
+      <HojaListado listado="clientes" className="pn-lista--clientes"
+        paginacion={<PaginadorGrande clave="clientes" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los clientes…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los clientes"
+            boton={<BotonAccion onClick={() => void cargarClientes()}>Intentar de nuevo</BotonAccion>}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          total === 0 ? (
+            <VacioEstado icono={Users} titulo="Todavía no hay clientes" accion={canCreate && <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>}>
+              Cuando se registre el primero aparecerá aquí.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Users} busqueda={search} sinTexto="No hay clientes con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Users} busqueda={search} sinTexto="No hay clientes con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--clientes">
-          {paged.map(c => (
+          paged.map(c => (
             <TarjetaFila
               key={c.id}
               avatar={<Avatar c={c} tam={56} />}
@@ -346,11 +348,9 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                 </div>
               }
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="clientes" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          ))
+        )}
+      </HojaListado>
       {dialogoDesactivar}
 
       {/* Formulario: Agregar un cliente */}

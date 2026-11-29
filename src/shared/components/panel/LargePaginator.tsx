@@ -79,7 +79,9 @@ export function PaginadorGrande({
     onCambiar(destino);
     // El foco y la vista vuelven al comienzo de la lista.
     requestAnimationFrame(() => {
-      const lista = ref.current?.parentElement?.querySelector<HTMLElement>(".pn-lista");
+      const contenedor = ref.current?.parentElement;
+      const lista = contenedor?.querySelector<HTMLElement>("[data-paginador-inicio]")
+        ?? contenedor?.querySelector<HTMLElement>(".pn-lista");
       if (!lista) return;
       lista.tabIndex = -1;
       lista.focus({ preventScroll: true });
