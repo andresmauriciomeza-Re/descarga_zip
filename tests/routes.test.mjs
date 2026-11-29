@@ -54,3 +54,22 @@ test("la dirección anterior de licencias sigue funcionando y lo desconocido no"
   assert.equal(leerRuta("/licencias/").screen, "licencias");
   assert.equal(leerRuta("/no-existe"), null);
 });
+
+test("calcula el tiempo de comandas con UTC y offset de Bogotá", async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL("../src/features/dashboard/utils/dashboard.ts", import.meta.url))],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "node",
+  });
+  const { minutosTranscurridos } = await import(
+    `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
+  );
+  const ahora = Date.parse("2026-11-29T05:07:59Z");
+  assert.equal(minutosTranscurridos("2026-11-29T04:55:30Z", ahora), 12);
+  assert.equal(minutosTranscurridos("2026-11-28T23:55:30-05:00", ahora), 12);
+  assert.equal(minutosTranscurridos("2026-11-28T23:55:30", ahora), null);
+  assert.equal(minutosTranscurridos("2026-11-29", ahora), null);
+  assert.equal(minutosTranscurridos("2026-11-29T05:08:00Z", ahora), null);
+});

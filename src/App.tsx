@@ -234,6 +234,7 @@ function AppContent() {
   /** Venta cuya devolución se debe abrir ya lista. La pone el botón "Gestionar"
       de la tabla de ventas para no obligar a buscarla otra vez en el módulo. */
   const [devolucionAAbrir, setDevolucionAAbrir] = useState<string | null>(null);
+  const [ventaAAbrir, setVentaAAbrir] = useState<string | null>(null);
   const [ordenAAbrir, setOrdenAAbrir] = useState<string | null>(null);
   /** Orden de producción cuyo DETALLE hay que abrir (A2.3): la pone el toast
       "Ver orden" de Insumos tras crear la orden automática de un producto
@@ -256,6 +257,7 @@ function AppContent() {
   const [ventas, setVentas] = useState<Venta[]>([]);
   const [ventasCargando, setVentasCargando] = useState(true);
   const [ventasError, setVentasError] = useState<string | null>(null);
+  const [ventasAhora, setVentasAhora] = useState(() => Date.now());
   const ventasSolicitudIdRef = useRef(0);
   /** Ya hubo una carga correcta: Devoluciones no vuelve a pedirlas. */
   const ventasCargadasRef = useRef(false);
@@ -1114,6 +1116,7 @@ function AppContent() {
     let cargaEnCurso = false;
     setVentasCargando(true);
     setVentasError(null);
+    if (screen === "dashboard") setVentasAhora(Date.now());
 
     const cargarVentas = async (cargaInicial: boolean) => {
       if (cargaEnCurso) return;
@@ -1150,7 +1153,10 @@ function AppContent() {
     // cuando llega su hora de recogida; el refresco mantiene la lista al día.
     // Devoluciones solo hace la carga inicial.
     if (enDevoluciones) return;
-    const id = setInterval(() => void cargarVentas(false), 60_000);
+    const id = setInterval(() => {
+      if (screen === "dashboard") setVentasAhora(Date.now());
+      void cargarVentas(false);
+    }, 60_000);
     return () => clearInterval(id);
   }, [screen, puedeVerVentas]);
 
@@ -1243,6 +1249,15 @@ function AppContent() {
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
+
+  useEffect(() => {
+    if (screen !== "ventas-pedidos") setVentaAAbrir(null);
+  }, [screen]);
+
+  const abrirVentaDesdeDashboard = (id: string) => {
+    setVentaAAbrir(id);
+    navigate("ventas-pedidos");
   };
 
   /** Desde la tabla de ventas, "Gestionar" salta al módulo de devoluciones con el
@@ -2602,6 +2617,9 @@ function AppContent() {
                         ventas={ventas}
                         ventasCargando={ventasCargando}
                         ventasError={ventasError}
+                        ventasAhora={ventasAhora}
+                        onReintentarVentas={() => void reintentarVentas()}
+                        onAbrirVenta={abrirVentaDesdeDashboard}
                         puedeVerVentas={puedeVerVentas}
                         ordenesCompraCargando={ordenesCompraCargando || !ordenesCompraCargadas}
                         errorOrdenesCompra={errorOrdenesCompra}
@@ -2882,6 +2900,8 @@ function AppContent() {
                         .filter((producto) => producto.estado === "Disponible")
                         .map((producto) => productoACatalogo(producto, categoriasCatalogo))}
                       onGestionarDevolucion={abrirGestionDevolucion}
+                      abrirVentaId={ventaAAbrir}
+                      onVentaAbierta={() => setVentaAAbrir(null)}
                     />
                   )}
                   {screen === "devoluciones" && (

@@ -45,6 +45,7 @@ import { VacioEstado } from "@/shared/components/panel/EmptyState";
 import { SelectorMes } from "@/features/dashboard/components/MonthSelector";
 import { GrafTooltip, SinDatos } from "@/features/dashboard/components/ChartHelpers";
 import { GraficaVentasPeriodo, type ColumnaVentas, type Serie } from "@/features/dashboard/components/SalesChartParts";
+import { Comandas } from "@/features/dashboard/components/OrderTickets";
 import { EstadoVentas } from "@/features/dashboard/components/SalesStatus";
 import { TarjetaIndicador } from "@/features/dashboard/components/MetricCard";
 import type { MesDisponible } from "@/features/dashboard/utils/dashboard";
@@ -133,6 +134,9 @@ export function DashboardScreen({
   ventas,
   ventasCargando,
   ventasError,
+  ventasAhora,
+  onReintentarVentas,
+  onAbrirVenta,
   puedeVerVentas,
   ordenesCompraCargando,
   errorOrdenesCompra,
@@ -158,6 +162,9 @@ export function DashboardScreen({
   ventas: Venta[];
   ventasCargando: boolean;
   ventasError: string | null;
+  ventasAhora: number;
+  onReintentarVentas: () => void;
+  onAbrirVenta: (id: string) => void;
   puedeVerVentas: boolean;
   ordenesCompraCargando: boolean;
   errorOrdenesCompra: string | null;
@@ -972,6 +979,19 @@ export function DashboardScreen({
     <div className="pn-contenido">
       {/* Header */}
       <EncabezadoPagina titulo={t("dashboard.saludo", { saludo: greeting, nombre: firstName })} descripcion={dateStr} />
+
+      {puedeVerVentas && (
+        <Comandas
+          ventas={ventas}
+          ahora={ventasAhora}
+          cargando={ventasCargando}
+          error={ventasError}
+          tonos={ESTADO_VENTA_TONO}
+          onReintentar={onReintentarVentas}
+          onAbrir={onAbrirVenta}
+          onVerVentas={() => navigate("ventas-pedidos")}
+        />
+      )}
 
       {/* Tarjetas (exactamente 4) + filtro global */}
       <div className="mb-7">

@@ -69,6 +69,9 @@ export interface Venta {
   documento?: string;
   tipoDocumento?: string;
   fecha: string;
+  creadaEn?: string;
+  estadoEn?: string;
+  estadoLocalEn?: string;
   fechaCompletado?: string;
   horaCompletado?: string;
   productos: string;

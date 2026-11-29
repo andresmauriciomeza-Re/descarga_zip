@@ -1270,6 +1270,8 @@ export function VentasScreen({
   onVentaPanelCambiada,
   onPedidoListo,
   onGestionarDevolucion,
+  abrirVentaId,
+  onVentaAbierta,
   canCreate: _canCreate = true,
   canEdit = true,
   canExportExcel = true,
@@ -1285,6 +1287,8 @@ export function VentasScreen({
   onPedidoListo?: (orden: OrdenProduccion) => void;
   /** Lleva a la pantalla de devoluciones con esa venta ya seleccionada. */
   onGestionarDevolucion: (id: string) => void;
+  abrirVentaId?: string | null;
+  onVentaAbierta?: () => void;
   canCreate?: boolean;
   canEdit?: boolean;
   canExportExcel?: boolean;
@@ -1436,6 +1440,14 @@ export function VentasScreen({
     resetVerificacion();
     setDetailItem(v);
   };
+  useEffect(() => {
+    if (!abrirVentaId) return;
+    const venta = pedidos.find((pedido) => pedido.id === abrirVentaId);
+    if (!venta && cargando) return;
+    if (venta) abrirDetalle(venta);
+    onVentaAbierta?.();
+  }, [abrirVentaId, pedidos, cargando, onVentaAbierta, abrirDetalle]);
+
   const cerrarDetalle = () => {
     if (operacionPagoRef.current) return;
     resetVerificacion();
