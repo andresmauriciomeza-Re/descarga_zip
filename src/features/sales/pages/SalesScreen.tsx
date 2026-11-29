@@ -725,8 +725,8 @@ const hoyFecha = () => {
 
     return (
       <>
-        <div className="pn-dialogo-fondo" onClick={onClose} />
-        <VentanaAccesible onCerrar={onClose} etiquetadoPor="titulo-venta-local" className="pn-modal pn-modal--formulario pn-modal--alto-fijo pn-modal--ancho pn-venta">
+        <div className="pn-dialogo-fondo" />
+        <VentanaAccesible onCerrar={onClose} cerrarConEscape={false} etiquetadoPor="titulo-venta-local" className="pn-modal pn-modal--formulario pn-modal--alto-fijo pn-modal--ancho pn-venta">
           <div className="pn-modal__cab">
             <h2 id="titulo-venta-local" className="pn-modal__titulo">Registrar venta del local</h2>
             <p className="sr-only" role="status" aria-live="polite">{anuncio}</p>

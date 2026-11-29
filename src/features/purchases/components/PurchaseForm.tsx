@@ -25,7 +25,7 @@ import { esIdInsumo } from "@/shared/utils/technicalSheets";
 import { TablaItemsFactura } from "@/features/purchases/components/InvoiceItemsTable";
 import { CrearInsumoCompraModal } from "@/features/purchases/components/CreatePurchaseSupplyModal";
 import { CrearProductoModal } from "@/features/products/components/CreateProductModal";
-import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
+import { DialogoConfirmacion, VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 
 export function CompraForm({
   proveedores,
@@ -703,6 +703,7 @@ export function CompraForm({
 
   /** Pantalla de anotar: dos paneles, igual que «Hacer un pedido». */
   const dosPaneles = isPage && !isView;
+  const Contenedor = isPage ? "div" : VentanaAccesible;
   const botonesPagina = (
     <>
       <button onClick={salir} className="pn-boton pn-boton--normal flex-1">
@@ -735,7 +736,8 @@ export function CompraForm({
             : "fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-hidden"
         }
       >
-        <div
+        <Contenedor
+          {...(!isPage && { onCerrar: salir, cerrarConEscape: isView })}
           className={
             isPage
               ? CLASES_DOS_PANELES.interior
@@ -1489,7 +1491,7 @@ export function CompraForm({
               </div>
             )}
           </motion.div>
-        </div>
+        </Contenedor>
       </div>
 
       <AnimatePresence>

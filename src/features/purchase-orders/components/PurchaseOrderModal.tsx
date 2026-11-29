@@ -1,4 +1,5 @@
 import { normalizarTexto } from "@/shared/utils/names";
+import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
 import { type OrdenCompra, type ProveedorRef, type OrdenFormData, type OrdenItem, type EstadoOrden, iPaginaCls, iCls, FORM_MAXW_PAGINA, FORM_MAXW, SERIF, opcionesEstado, fmtCOP } from "@/features/purchase-orders/utils/purchase-orders";
 import type { Insumo } from "@/features/supplies/utils/supplies";
 import type { Producto } from "@/features/products/utils/products";
@@ -528,6 +529,7 @@ export function OrdenModal({
   /** Crear y cambiar a pantalla completa: formulario a la izquierda y lista a
    *  la derecha desde 1200px; por debajo se apilan. */
   const dosPaneles = isPage && !isView;
+  const Contenedor = isPage ? "div" : VentanaAccesible;
   const botonesPagina = (
     <>
       <button onClick={salir} className="pn-boton pn-boton--normal flex-1">
@@ -553,7 +555,8 @@ export function OrdenModal({
             : "fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-hidden"
         }
       >
-        <div
+        <Contenedor
+          {...(!isPage && { onCerrar: salir, cerrarConEscape: isView })}
           className={
             isPage
               ? CLASES_DOS_PANELES.interior
@@ -1169,7 +1172,7 @@ export function OrdenModal({
               </div>
             )}
           </motion.div>
-        </div>
+        </Contenedor>
       </div>
 
       <AnimatePresence>

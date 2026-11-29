@@ -1139,8 +1139,8 @@ export function OrdenProduccionScreen({
     children: React.ReactNode;
   }) => (
     <>
-      <div className="pn-dialogo-fondo" onClick={onClose} />
-      <VentanaAccesible onCerrar={onClose} className="pn-modal pn-modal--medio" style={{ width: "min(96vw, 56.25rem)" }}>
+      <div className="pn-dialogo-fondo" />
+      <VentanaAccesible onCerrar={onClose} cerrarConEscape={false} className="pn-modal pn-modal--medio" style={{ width: "min(96vw, 56.25rem)" }}>
         <div className="pn-modal__cab"><h2 className="pn-modal__titulo">{title}</h2></div>
         <div className="pn-campo">{children}</div>
         <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>

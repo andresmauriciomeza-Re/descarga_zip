@@ -41,6 +41,7 @@ export function DevolverFoco() {
  *  El foco inicial va a [data-foco-inicial] o, si no hay, al primer campo. */
 export function VentanaAccesible({
   onCerrar,
+  cerrarConEscape = true,
   rol = "dialog",
   etiquetadoPor,
   como: Caja = "div",
@@ -50,6 +51,7 @@ export function VentanaAccesible({
 }: {
   /** Lo mismo que hace su botón de cancelar. Sin él, Escape no cierra. */
   onCerrar?: () => void;
+  cerrarConEscape?: boolean;
   rol?: "dialog" | "alertdialog";
   /** Id del título; si falta se usa [data-titulo] o el primer encabezado. */
   etiquetadoPor?: string;
@@ -62,7 +64,7 @@ export function VentanaAccesible({
   const [abridor] = useState(() => document.activeElement);
   const idTitulo = useId();
   const cerrarRef = useRef(onCerrar);
-  cerrarRef.current = onCerrar;
+  cerrarRef.current = cerrarConEscape ? onCerrar : undefined;
 
   useEffect(() => {
     const caja = ref.current;

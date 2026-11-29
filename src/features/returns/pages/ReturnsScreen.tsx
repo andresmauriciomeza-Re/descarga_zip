@@ -793,7 +793,7 @@ export function DevolucionesScreen({
           canje y saldo— y en un modal encima quedaban demasiado apretadas. */}
       <AnimatePresence>
         {activa && devActiva && (
-          <VentanaAccesible onCerrar={() => setActiva(null)} className="fixed inset-0 z-50 bg-background flex flex-col">
+          <VentanaAccesible onCerrar={() => setActiva(null)} cerrarConEscape={false} className="fixed inset-0 z-50 bg-background flex flex-col">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
