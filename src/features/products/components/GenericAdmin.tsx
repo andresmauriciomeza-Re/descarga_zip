@@ -20,8 +20,8 @@ export function GenericAdmin({
           {meta?.icon ?? "🔧"}
         </div>
         <h1
-          className="text-3xl font-bold text-foreground mb-3"
-          style={{ fontFamily: SERIF }}
+          className="text-3xl font-semibold text-foreground mb-3"
+          style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
         >
           {meta?.title ?? screen}
         </h1>

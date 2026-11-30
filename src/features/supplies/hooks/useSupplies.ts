@@ -1,9 +1,9 @@
 import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
-import { estadoStock } from "@/features/supplies/utils/supplies";
+import { estadoStock, ordenarInsumosPorStock } from "@/features/supplies/utils/supplies";
 import type { Insumo } from "@/features/supplies/utils/supplies";
-import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 
 const formatearId = (id: string): string => {
   const match = id.match(/(\d+)$/);
@@ -41,9 +41,11 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
         normalizarTexto(categoriaNombre(i.categoriaId)).includes(q)
       );
     }
-    return ordenarPorRelevancia(ordenarPorIdDescendente(result, (insumo) => insumo.id), search, (i) => i.nombre);
+    return q
+      ? ordenarPorRelevancia(ordenarPorIdDescendente(result, (insumo) => insumo.id), search, (i) => i.nombre)
+      : ordenarInsumosPorStock(result);
   }, [insumos, search, filtroEstado, filtroTipo, filtroStockBajo, filtroCategoria]);
-  const PER_PAGE = usePorPagina("insumos");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
   const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
   const paged = filtered.slice((pageActual - 1) * PER_PAGE, pageActual * PER_PAGE);
   /** A5.5 — Insumos activos que hoy están en "Sin stock" o "Stock bajo":

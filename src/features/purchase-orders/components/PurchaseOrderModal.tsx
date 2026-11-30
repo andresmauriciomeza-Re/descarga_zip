@@ -589,8 +589,8 @@ export function OrdenModal({
                 )}
                 <div className="min-w-0">
                   <h3
-                    className={`${isPage ? "text-3xl" : "text-2xl"} font-bold text-foreground`}
-                    style={{ fontFamily: SERIF }}
+                    className={`${isPage ? "text-3xl" : "text-2xl"} font-semibold text-foreground`}
+                    style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
                   >
                     {mode === "create"
                       ? (isCompra ? "Nueva Compra" : "Hacer un pedido")

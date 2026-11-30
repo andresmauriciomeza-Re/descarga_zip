@@ -14,7 +14,7 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -108,7 +108,7 @@ const mensajeError = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
 
 export function CategoriaProductoScreen({ categorias, cargando = false, errorCarga, onReintentar, onCrear, onEditar, onCambiarEstado, onEliminar, canCreate = true, canEdit = true, canDelete = true }: Props) {
-  const { search, setSearch, page, setPage, PER_PAGE, filtered, totalPages, paged } = useProductCategories(categorias);
+  const { search, setSearch, page, setPage, filtered, totalPages, paged } = useProductCategories(categorias);
   // Evita el doble envío mientras una petición está en curso (sin cambio visual).
   const [guardando, setGuardando] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -500,7 +500,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
         </BotonRuta>
         <div className="flex flex-wrap items-center gap-4 mb-2">
           <span aria-hidden="true" style={{ fontSize: "4rem", lineHeight: 1 }}>{c.icono}</span>
-          <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0 }}>Categoría: {c.nombre}</h1>
+          <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0 }}>Categoría: {c.nombre}</h1>
           <PillEstado c={c} />
         </div>
         <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>{c.descripcion?.trim() || "Todavía no tiene descripción"}</p>
@@ -523,14 +523,18 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
       />
 
       {cargando ? (
-        <EsqueletoTarjetas texto="Cargando las categorías…" />
+        <HojaListado listado="categorias">
+          <EsqueletoTarjetas texto="Cargando las categorías…" />
+        </HojaListado>
       ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar las categorías"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
+        <HojaListado listado="categorias">
+          <AvisoBanner
+            titulo="No pudimos cargar las categorías"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        </HojaListado>
       ) : (
         <>
           <BarraFiltros activos={[search.trim() !== ""].filter(Boolean).length} onLimpiar={() => { setSearch(""); setPage(1); }}>
@@ -542,44 +546,42 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
             />
           </BarraFiltros>
 
-          {filtered.length === 0 ? (
-            categorias.length === 0 ? (
-              <VacioEstado icono={IconoTag} titulo="Todavía no hay categorías" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirCrear}>Agregar una categoría</BotonAccion>}>
-                Sirven para ordenar los productos del menú.
-              </VacioEstado>
+          <HojaListado listado="categorias" paginacion={<PaginadorGrande pagina={Math.min(page, Math.max(1, totalPages))} total={filtered.length} onCambiar={setPage} />}>
+            {filtered.length === 0 ? (
+              categorias.length === 0 ? (
+                <VacioEstado icono={IconoTag} titulo="Todavía no hay categorías" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirCrear}>Agregar una categoría</BotonAccion>}>
+                  Sirven para ordenar los productos del menú.
+                </VacioEstado>
+              ) : (
+                <SinResultados icono={IconoTag} busqueda={search} sinTexto="No hay categorías con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+              )
             ) : (
-              <SinResultados icono={IconoTag} busqueda={search} sinTexto="No hay categorías con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
-            )
-          ) : (
-            <div className="pn-lista">
-              {paged.map(c => (
-                <TarjetaFila
-                  key={c.id}
-                  avatar={<span aria-hidden="true" style={{ fontSize: "2.5rem", lineHeight: 1 }}>{c.icono}</span>}
-                  nombre={c.nombre}
-                  detalle={c.descripcion?.trim() || "Todavía no tiene descripción"}
-                  datos={[{ etiqueta: "En el menú", valor: cuentaMenu(c) }]}
-                  estado={<PillEstado c={c} />}
-                  acciones={
-                    <div className="pn-acciones-icono">
-                      <BotonIcono accion="ver" texto="verProductos" onClick={() => setDetailItem(c)} />
-                      {canEdit && <BotonIcono accion="editar" texto="cambiarNombreDibujo" onClick={() => abrirEditar(c)} />}
-                      {canEdit && (
-                        <BotonIcono
-                          accion={apagada(c) ? "activar" : "desactivar"}
-                          texto={apagada(c) ? "encender" : "apagarCategoria"}
-                          onClick={() => pedirCambioEstado(c)}
-                        />
-                      )}
-                      {canDelete && <BotonIcono accion="borrar" onClick={() => pedirEliminar(c)} />}
-                    </div>
-                  }
-                />
-              ))}
-            </div>
-          )}
-
-          <PaginadorGrande clave="categorias" pagina={Math.min(page, Math.max(1, totalPages))} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+                paged.map(c => (
+                  <TarjetaFila
+                    key={c.id}
+                    avatar={<span aria-hidden="true" style={{ fontSize: "2.5rem", lineHeight: 1 }}>{c.icono}</span>}
+                    nombre={c.nombre}
+                    detalle={<TextoRecortado texto={c.descripcion?.trim() || "Todavía no tiene descripción"} />}
+                    datos={[{ etiqueta: "En el menú", valor: cuentaMenu(c) }]}
+                    estado={<PillEstado c={c} />}
+                    acciones={
+                      <div className="pn-acciones-icono">
+                        <BotonIcono accion="ver" texto="verProductos" onClick={() => setDetailItem(c)} />
+                        {canEdit && <BotonIcono accion="editar" texto="cambiarNombreDibujo" onClick={() => abrirEditar(c)} />}
+                        {canEdit && (
+                          <BotonIcono
+                            accion={apagada(c) ? "activar" : "desactivar"}
+                            texto={apagada(c) ? "encender" : "apagarCategoria"}
+                            onClick={() => pedirCambioEstado(c)}
+                          />
+                        )}
+                        {canDelete && <BotonIcono accion="borrar" onClick={() => pedirEliminar(c)} />}
+                      </div>
+                    }
+                  />
+                ))
+            )}
+          </HojaListado>
           <p className="pn-nota">Si apagas una categoría, sus productos se esconden del menú de la página. No se borra nada.</p>
         </>
       )}

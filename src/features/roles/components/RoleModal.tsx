@@ -143,7 +143,7 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
           <div className="pn-cargo-form">
             <div className="pn-cargo-form__izq">
               {/* 1 · Nombre */}
-              <SeccionFormulario numero={1} titulo="¿Cómo se llama el cargo?">
+              <SeccionFormulario titulo="¿Cómo se llama el cargo?">
                 <div className="grid gap-4">
                   <CampoFormulario
                     etiqueta="Nombre del cargo"
@@ -202,7 +202,6 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
 
               {/* 2 · Matriz de permisos */}
               <SeccionFormulario
-                numero={2}
                 titulo={<>¿Qué puede hacer esta persona?<Asterisco /></>}
                 ayuda="Marca una casilla por cada cosa que podrá hacer. Lo que no marques, no podrá hacerlo."
               >

@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { type EstadoNC, type Tipo } from "@/features/non-conforming-products/utils/non-conforming-products";
 import type { NoConformidad } from "@/features/non-conforming-products/utils/non-conforming-products";
-import { usePaginaValida, usePorPagina } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 
 /** Búsqueda, filtros y paginación de productos no conformes. */
 export function useNonConformingProducts(noConformidades: NoConformidad[]) {
@@ -33,7 +33,7 @@ export function useNonConformingProducts(noConformidades: NoConformidad[]) {
       return matchQ && matchEst && (!filtroOrigen || i.tipo === filtroOrigen);
     }), (item) => item.id), search, (i) => i.nombre),
   [allItems, search, filterEst, filtroOrigen]);
-  const PER_PAGE = usePorPagina("no-conformes");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
   const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
   const paged = filtered.slice((pageActual - 1) * PER_PAGE, pageActual * PER_PAGE);
 

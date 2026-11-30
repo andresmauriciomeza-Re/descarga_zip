@@ -30,7 +30,7 @@ interface PizzaStock {
 
 export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[] }) {
 
-  const { productos, setProductos, search, setSearch, page, setPage, PER_PAGE, filtered, paged, listos, entregados } = useFinishedProducts();
+  const { productos, setProductos, search, setSearch, page, setPage, filtered, paged, listos, entregados } = useFinishedProducts();
   // Estado del modal de entrega
   const [confirmItem,  setConfirmItem]  = useState<ProductoTerminado | null>(null);
   const [recalentado,  setRecalentado]  = useState(false);
@@ -62,7 +62,7 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-foreground" style={{ fontFamily: SERIF }}>
+          <h1 className="text-3xl font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>
             Producto Terminado
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">
@@ -158,7 +158,7 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
         </div>
       )}
 
-      <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+      <PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />
 
       {/* ── Modal: Confirmar Entrega ── */}
       <AnimatePresence>
@@ -177,7 +177,7 @@ export function ProductoTerminadoScreen({ pizzas = [] }: { pizzas?: PizzaStock[]
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                     <PackageCheck className="w-4 h-4 text-primary" />
                   </div>
-                  <h3 className="text-base font-bold text-foreground" style={{ fontFamily: SERIF }}>
+                  <h3 className="text-base font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>
                     Confirmar Entrega
                   </h3>
                 </div>

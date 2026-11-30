@@ -4,7 +4,7 @@ import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { claveEstado } from "@/features/purchase-orders/utils/purchase-orders";
 import type React from "react";
 import type { GestionCompra, OrdenCompra, ProveedorRef } from "@/features/purchase-orders/utils/purchase-orders";
-import { usePorPagina } from "@/shared/components/panel/LargePaginator";
+import { REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 
 /** Búsqueda, filtro y paginación de órdenes de compra. */
 export function usePurchaseOrders(gestiones: GestionCompra[], ordenes: OrdenCompra[], proveedores: ProveedorRef[], page: number, setPage: React.Dispatch<React.SetStateAction<number>>) {
@@ -35,7 +35,7 @@ export function usePurchaseOrders(gestiones: GestionCompra[], ordenes: OrdenComp
     [ordenes, search, gestiones, proveedores, chipEstado]);
   // Filas por página según el alto disponible (ResizeObserver): la tabla nunca
   // hace scroll vertical, se pagina. Con la tabla oculta (<768px) queda en 5.
-  const PER_PAGE = usePorPagina("ordenes-compra");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const pageActual = Math.min(Math.max(page, 1), Math.max(1, totalPages));
   const paged = filtered.slice((pageActual - 1) * PER_PAGE, pageActual * PER_PAGE);

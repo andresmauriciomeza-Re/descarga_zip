@@ -11,7 +11,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoUsuario, eliminarUsuario } from "@/shared/services/authService";
 import { useUsers } from "@/features/users/hooks/useUsers";
@@ -27,16 +27,14 @@ export function GestionUsuariosScreen({
   canVer = true,
   canEdit = true,
   canDelete = true,
-  onIrAClientes,
   onIrAEmpleados,
 }: {
   canVer?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
-  onIrAClientes?: () => void;
   onIrAEmpleados?: () => void;
 }) {
-  const { total, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, porPagina, paginaActual, paginados } = useUsers(canVer);
+  const { total, cargando, errorCarga, search, setSearch, filterRol, setFilterRol, filterEstado, setFilterEstado, setPage, cargarUsuarios, filtrados, paginaActual, paginados } = useUsers(canVer);
   const [detail, setDetail] = useState<UsuarioGestion | null>(null);
   const [deleteItem, setDeleteItem] = useState<UsuarioGestion | null>(null);
   const [quitarItem, setQuitarItem] = useState<UsuarioGestion | null>(null);
@@ -136,7 +134,7 @@ export function GestionUsuariosScreen({
         <div className="flex flex-wrap items-center gap-5 mb-6">
           <Avatar u={u} tam={80} />
           <div className="min-w-0">
-            <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{u.nombre}</h1>
+            <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{u.nombre}</h1>
             <div className="mt-2"><EstadoEntrada activo={u.estado} /></div>
           </div>
         </div>
@@ -194,26 +192,28 @@ export function GestionUsuariosScreen({
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando las personas…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar a las personas"
-          boton={<BotonAccion onClick={() => void cargarUsuarios()}>Intentar de nuevo</BotonAccion>}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paginados.length === 0 ? (
-        total === 0 ? (
-          <VacioEstado icono={Users} titulo="Todavía no hay personas">
-            Cuando alguien tenga cuenta aparecerá aquí.
-          </VacioEstado>
+      <HojaListado listado="usuarios" className="pn-lista--usuarios"
+        paginacion={<PaginadorGrande pagina={paginaActual} total={filtrados.length} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando las personas…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar a las personas"
+            boton={<BotonAccion onClick={() => void cargarUsuarios()}>Intentar de nuevo</BotonAccion>}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paginados.length === 0 ? (
+          total === 0 ? (
+            <VacioEstado icono={Users} titulo="Todavía no hay personas">
+              Cuando alguien tenga cuenta aparecerá aquí.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Users} busqueda={search} sinTexto="No hay personas con ese filtro" onLimpiar={() => { setSearch(""); setFilterRol("todos"); setFilterEstado("todos"); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Users} busqueda={search} sinTexto="No hay personas con ese filtro" onLimpiar={() => { setSearch(""); setFilterRol("todos"); setFilterEstado("todos"); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--usuarios">
-          {paginados.map(u => (
+          paginados.map(u => (
             <TarjetaFila
               key={u.id_usuario}
               avatar={<Avatar u={u} tam={56} />}
@@ -244,22 +244,9 @@ export function GestionUsuariosScreen({
                 </div>
               }
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="usuarios" pagina={paginaActual} total={filtrados.length} porPagina={porPagina} onCambiar={setPage} />
-
-      <section className="pn-aviso" style={{ marginTop: "1.75rem", background: "#fff", borderColor: "var(--borde-suave)", color: "var(--texto)" }}>
-        <div className="pn-aviso__texto">
-          <h2>¿Quieres agregar a alguien?</h2>
-          <p>Los clientes se agregan en Clientes y los trabajadores en Empleados. Ahí mismo se les crea la cuenta.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          {onIrAClientes && <BotonAccion onClick={onIrAClientes} style={{ background: "#fff", color: "var(--texto)", borderColor: "#BFB3A6" }}>Ir a Clientes</BotonAccion>}
-          {onIrAEmpleados && <BotonAccion onClick={onIrAEmpleados} style={{ background: "#fff", color: "var(--texto)", borderColor: "#BFB3A6" }}>Ir a Empleados</BotonAccion>}
-        </div>
-      </section>
+          ))
+        )}
+      </HojaListado>
 
       {dialogos}
       <DialogoConfirmacion

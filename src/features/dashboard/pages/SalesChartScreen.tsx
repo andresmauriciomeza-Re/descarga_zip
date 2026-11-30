@@ -210,7 +210,7 @@ export function SalesChartScreen({
               </button>
               <div className="flex items-start justify-between flex-wrap gap-4">
                 <div>
-                  <h1 className="text-3xl font-bold text-foreground" style={{ fontFamily: SERIF }}>{t("dashboard.estadisticas")}</h1>
+                  <h1 className="text-3xl font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>{t("dashboard.estadisticas")}</h1>
                   <p className="text-sm text-muted-foreground mt-1">{t("dashboard.e.resumen")}</p>
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">

@@ -27,7 +27,7 @@ export function ChartCard({
   const { t, tf } = useIdioma();
   return (
     <section className="pn-seccion" style={{ minWidth: 0 }}>
-      <h3 className="font-bold text-foreground" style={{ fontFamily: SERIF, fontSize: "var(--pn-texto-ventana)", lineHeight: 1.3 }}>
+      <h3 className="font-semibold text-foreground" style={{ fontFamily: SERIF, fontSize: "var(--pn-texto-ventana)", lineHeight: 1.3 }}>
         {tf(titulo)}
       </h3>
       <p className="pn-seccion__ayuda" style={{ marginBottom: "0.875rem" }}>{tf(etiqueta)}</p>

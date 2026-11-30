@@ -14,7 +14,7 @@ import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { normalizarTexto } from "@/shared/utils/names";
@@ -171,7 +171,7 @@ export function DevolucionesScreen({
   const [buscaCanje, setBuscaCanje] = useState("");
 
 
-  const { porPagina, search, setSearch, chipDev, setChipDev, visibles, paged, pageActual, setPage } = useReturnsFilter(pendientes, resueltas);
+  const { search, setSearch, chipDev, setChipDev, visibles, paged, pageActual, setPage } = useReturnsFilter(pendientes, resueltas);
   // Al llegar desde la tabla de ventas con "Gestionar", se abre sola la
   // devolución indicada: el modal de gestión si sigue pendiente, o la vista de
   // solo lectura si ya se resolvió. Se limpia el id para no reabrirla al
@@ -705,20 +705,24 @@ export function DevolucionesScreen({
         descripcion="Cuando un cliente devuelve algo: cambia el producto o devuelve la plata"
       />
 
-      {devoluciones.length === 0 && (cargando ? (
-        <EsqueletoTarjetas texto="Cargando las devoluciones…" />
+      {devoluciones.length === 0 && (
+        <HojaListado listado="devoluciones" className="pn-lista--devoluciones">
+          {cargando ? (
+          <EsqueletoTarjetas texto="Cargando las devoluciones…" />
       ) : errorCarga && pedidos.length === 0 ? (
-        <AvisoBanner
-          titulo="No pudimos cargar las devoluciones"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
+          <AvisoBanner
+            titulo="No pudimos cargar las devoluciones"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
       ) : (
-        <VacioEstado icono={RefreshCw} titulo="Sin devoluciones">
-          Cuando una venta se marque como «Devolución» aparecerá aquí.
-        </VacioEstado>
-      ))}
+          <VacioEstado icono={RefreshCw} titulo="Sin devoluciones">
+            Cuando una venta se marque como «Devolución» aparecerá aquí.
+          </VacioEstado>
+          )}
+        </HojaListado>
+      )}
 
       {devoluciones.length > 0 && (
         <>
@@ -740,23 +744,20 @@ export function DevolucionesScreen({
             />
           </BarraFiltros>
 
-          {visibles.length === 0 ? (
-            <SinResultados
+          <HojaListado listado="devoluciones" className="pn-lista--devoluciones"
+            paginacion={<PaginadorGrande pagina={pageActual} total={visibles.length} onCambiar={setPage} />}
+          >
+            {visibles.length === 0 ? (
+              <SinResultados
               icono={RefreshCw}
               busqueda={search}
               sinTexto={chipDev === "resueltas" ? "No hay devoluciones resueltas" : "No hay devoluciones sin resolver"}
               onLimpiar={() => { setSearch(""); setChipDev("todas"); }}
               textoBoton="Ver todas"
-            />
-          ) : (
-            <>
-            <div className="pn-lista pn-lista--devoluciones">
-              {paged.map((dev) => {
+              />
+            ) : (
+              paged.map((dev) => {
                 const { totalDev, pendiente } = datosDev(dev);
-                const resumenDinero =
-                  !pendiente && dev.devolucionTipo === "dinero"
-                    ? `Se le devolvieron ${fmtCOPDev(dev.devolucionMonto ?? 0)}${dev.metodoReembolso ? ` por ${dev.metodoReembolso}` : ""}`
-                    : `Total del pedido: ${fmtCOPDev(totalDev)}`;
                 return (
                   <TarjetaFila
                     key={dev.id}
@@ -765,9 +766,8 @@ export function DevolucionesScreen({
                     nombre={<span style={{ fontSize: "var(--pn-texto-seccion)" }}>{dev.usuario}</span>}
                     detalle={
                       <>
-                        {dev.productos || "—"}
-                        <br />
-                        <strong style={{ color: "var(--texto)" }}>{resumenDinero}</strong>
+                        <TextoRecortado texto={dev.productos || "—"} />
+                        <strong style={{ color: "var(--texto)" }}>Total del pedido: {fmtCOPDev(totalDev)}</strong>
                       </>
                     }
                     estado={<EstadoPill tono={pendiente ? "ambar" : "verde"}>{pendiente ? "Sin resolver" : "Resuelta"}</EstadoPill>}
@@ -781,11 +781,9 @@ export function DevolucionesScreen({
                     }
                   />
                 );
-              })}
-            </div>
-            <PaginadorGrande clave="devoluciones" pagina={pageActual} total={visibles.length} porPagina={porPagina} onCambiar={setPage} />
-            </>
-          )}
+              })
+            )}
+          </HojaListado>
         </>
       )}
 
@@ -1308,7 +1306,7 @@ export function DevolucionesScreen({
                   <div className="shrink-0 border-t border-border bg-muted/30 p-4 space-y-2.5">
                     {dineroADar > 0 && (
                       <div>
-                        <p className="text-lg font-bold mb-2" style={{ fontFamily: SERIF_DEV }}>3 · ¿Por dónde le devolvemos la plata?<Asterisco /></p>
+                        <p className="text-lg font-semibold mb-2" style={{ fontFamily: SERIF_DEV }}>3 · ¿Por dónde le devolvemos la plata?<Asterisco /></p>
                         <OpcionesBotones
                           etiqueta="Cómo se le devuelve el dinero"
                           valor={activa.metodoReembolso}
@@ -1658,7 +1656,7 @@ export function DevolucionesScreen({
                       <p className="pn-seccion__ayuda" style={{ margin: 0 }}>{devolucionDetalle.productos || "Sin detalle de productos"}</p>
                     )}
                   </div>
-                  <p style={{ font: "700 1.375rem var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
+                  <p className="tabular-nums" style={{ font: "600 1.375rem var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
                     Total del pedido: {fmtCOPDev(totalDetalleDevolucion)}
                   </p>
                 </section>

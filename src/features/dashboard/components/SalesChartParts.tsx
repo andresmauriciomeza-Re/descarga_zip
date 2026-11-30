@@ -1,6 +1,6 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Customized, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { type DayEntry } from "@/features/dashboard/utils/dashboard";
 import type { Venta } from "@/features/sales/utils/sales";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
@@ -21,11 +21,23 @@ export interface ColumnaVentas {
 }
 export type Serie = "unidades" | "porciones";
 
-const COLOR_SERIE: Record<Serie, string> = { unidades: "var(--rojo)", porciones: "#1E5BB8" };
+export const COLOR_SERIE: Record<Serie, string> = { unidades: "var(--rojo)", porciones: "#B7791F" };
 const SERIES: Serie[] = ["unidades", "porciones"];
 /** Ancho del eje Y y margen derecho: la capa de columnas se alinea con ellos. */
 const EJE_Y = 36;
 const MARGEN_DER = 8;
+
+// Misma geometría y relleno que el cursor por defecto de Recharts en BarChart.
+function FondoColumna({ columna, total, offset }: {
+  columna: number;
+  total: number;
+  offset?: { left: number; top: number; width: number; height: number };
+}) {
+  if (!offset || total === 0) return null;
+  const ancho = offset.width / total;
+  return <rect aria-hidden="true" pointerEvents="none" fill="#ccc" x={offset.left + columna * ancho}
+    y={offset.top + 0.5} width={ancho} height={Math.max(0, offset.height - 1)} />;
+}
 
 export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, ejeX, cop }: {
   datos: ColumnaVentas[];
@@ -46,7 +58,15 @@ export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, eje
   const columnas = useRef<(HTMLButtonElement | null)[]>([]);
   const toque = useRef({ esToque: false, yaActiva: false });
   const [tactil, setTactil] = useState(false);
-  const sinMovimiento = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+  const [sinMovimiento, setSinMovimiento] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const preferencia = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const actualizar = () => setSinMovimiento(preferencia.matches);
+    preferencia.addEventListener("change", actualizar);
+    return () => preferencia.removeEventListener("change", actualizar);
+  }, []);
 
   const sumar = (k: "ingresos" | Serie) => datos.reduce((s, d) => s + (d[k] ?? 0), 0);
   const unidades = (n: number) => t(n === 1 ? "dashboard.n.unidad" : "dashboard.n.unidades", { n });
@@ -71,6 +91,12 @@ export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, eje
     else if (ocultas.length < SERIES.length - 1) onOcultas([...ocultas, serie]);
   };
 
+  const salirDelLienzo = () => {
+    const indice = columnas.current.findIndex((columna) =>
+      columna === document.activeElement && columna?.matches(":focus-visible"));
+    setActiva((actual) => actual !== null && indice >= 0 ? indice : null);
+  };
+
   const elegida = activa !== null ? datos[activa] : undefined;
   const centro = activa !== null ? (activa + 0.5) / datos.length : 0;
   const enfocable = Math.min(foco, datos.length - 1);
@@ -82,14 +108,15 @@ export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, eje
         <span>{unidades(sumar("unidades"))} · {porciones(sumar("porciones"))}</span>
       </p>
 
-      <div className="pn-grafica__lienzo" onMouseLeave={() => setActiva(null)}>
+      <div className="pn-grafica__lienzo" onMouseLeave={salirDelLienzo}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={datos} margin={{ left: 0, right: MARGEN_DER, bottom: 4, top: 4 }}>
+            {activa !== null && <Customized component={<FondoColumna columna={activa} total={datos.length} />} />}
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
             <XAxis dataKey="etiqueta" tick={{ fontSize: 12 }} interval={0} {...ejeX} />
             <YAxis width={EJE_Y} allowDecimals={false} tick={{ fontSize: 12 }} />
             {SERIES.map((s) => (
-              <Bar key={s} dataKey={s} hide={ocultas.includes(s)} fill={COLOR_SERIE[s]} radius={[4, 4, 0, 0]} isAnimationActive={!sinMovimiento} animationDuration={200} />
+              <Bar key={s} dataKey={s} hide={ocultas.includes(s)} fill={COLOR_SERIE[s]} radius={[4, 4, 0, 0]} isAnimationActive={!sinMovimiento} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -107,7 +134,6 @@ export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, eje
               ref={(el) => { columnas.current[i] = el; }}
               type="button"
               className="pn-grafica__col"
-              data-activa={activa === i}
               data-ventas={d.ventas.length > 0}
               tabIndex={i === enfocable ? 0 : -1}
               aria-label={resumen(d)}
@@ -134,8 +160,12 @@ export function GraficaVentasPeriodo({ datos, ocultas, onOcultas, sinVentas, eje
             style={centro < 0.34 ? { left: EJE_Y } : centro > 0.66 ? { right: MARGEN_DER } : { left: "50%", transform: "translateX(-50%)" }}
           >
             <p className="pn-grafica__fecha">{elegida.titulo}</p>
-            <p>{t("dashboard.serie.unidades")}: <strong>{elegida.unidades ?? 0}</strong></p>
-            <p>{t("dashboard.serie.porciones")}: <strong>{elegida.porciones ?? 0}</strong></p>
+            {SERIES.map((s) => (
+              <p key={s}>
+                <span aria-hidden="true" className="pn-grafica__marca" style={{ backgroundColor: COLOR_SERIE[s], borderColor: COLOR_SERIE[s] }} />
+                {t(`dashboard.serie.${s}`)}: <strong>{elegida[s] ?? 0}</strong>
+              </p>
+            ))}
             <p>{t("dashboard.serie.ingresos")}: <strong>{cop(elegida.ingresos)}</strong></p>
             <p className="pn-grafica__pista">{elegida.ventas.length > 0 ? t("dashboard.g.clicDetalle") : sinVentas}</p>
             {tactil && elegida.ventas.length > 0 && (

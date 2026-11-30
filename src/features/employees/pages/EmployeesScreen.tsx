@@ -18,9 +18,9 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { usePaginaValida, usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { usePaginaValida, REGISTROS_POR_PAGINA, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { filtrarCorreo, filtrarDocumento, filtrarNombre, normalizarNombre, soloDigitos, validarCorreo, validarDocumento, validarTelefonoOpcional } from "@/shared/components/FormInputs";
 import { hoyISO } from "@/shared/utils/dates";
@@ -198,7 +198,7 @@ export function GestionEmpleadosScreen({
 
   // Mismo tamaño de página que el resto de listados: la tabla
   // nunca lleva scroll interno, la navegación es solo por el paginador.
-  const PER_PAGE = usePorPagina("empleados");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   // La página efectiva nunca puede pasar de totalPages: si el conjunto filtrado
@@ -565,7 +565,7 @@ export function GestionEmpleadosScreen({
               <DevolverFoco />
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Agregar un empleado</Dialog.Title></div>
               <div className="grid gap-5">
-                <SeccionFormulario numero={1} titulo="Datos de la persona">
+                <SeccionFormulario titulo="Datos de la persona">
                   <div className="pn-grilla">
                     <CampoFormulario etiqueta="Tipo de documento" obligatorio error={createErrors.tipoDocumento}>
                       {(p) => (
@@ -602,7 +602,7 @@ export function GestionEmpleadosScreen({
                     </CampoFormulario>
                   </div>
                 </SeccionFormulario>
-                <SeccionFormulario numero={2} titulo="Su trabajo">
+                <SeccionFormulario titulo="Su trabajo">
                   <div className="pn-grilla">
                     <div style={{ gridColumn: "1 / -1" }}>
                       <p className="pn-etiqueta">Cargo</p>
@@ -796,7 +796,7 @@ export function GestionEmpleadosScreen({
           <Avatar e={d} tam={80} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
+              <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
               <EstadoTrabajo activo={d.activo} />
             </div>
             <p className="pn-seccion__ayuda" style={{ margin: "0.375rem 0 0" }}>{cargoTexto(d.rolIds)} · {contratoTexto(d).toLowerCase()}</p>
@@ -900,26 +900,28 @@ export function GestionEmpleadosScreen({
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los empleados…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar a los empleados"
-          boton={<BotonAccion onClick={() => void cargarEmpleados()}>Intentar de nuevo</BotonAccion>}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        empleados.length === 0 ? (
-          <VacioEstado icono={Users} titulo="Todavía no hay empleados" accion={<BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>Agregar un empleado</BotonAccion>}>
-            Agrega el primero para verlo aquí.
-          </VacioEstado>
+      <HojaListado listado="empleados" className="pn-lista--empleados"
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los empleados…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar a los empleados"
+            boton={<BotonAccion onClick={() => void cargarEmpleados()}>Intentar de nuevo</BotonAccion>}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          empleados.length === 0 ? (
+            <VacioEstado icono={Users} titulo="Todavía no hay empleados" accion={<BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>Agregar un empleado</BotonAccion>}>
+              Agrega el primero para verlo aquí.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Users} busqueda={search} sinTexto="No hay empleados con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Users} busqueda={search} sinTexto="No hay empleados con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--empleados">
-          {paged.map(e => (
+          paged.map(e => (
             <TarjetaFila
               key={e.id}
               resaltada={e.invitacionPendiente ? "ambar" : undefined}
@@ -940,11 +942,9 @@ export function GestionEmpleadosScreen({
               }
               acciones={botonesEmpleado(e)}
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="empleados" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          ))
+        )}
+      </HojaListado>
       {dialogos}
       {formularios}
     </div>

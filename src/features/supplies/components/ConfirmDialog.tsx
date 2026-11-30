@@ -80,7 +80,7 @@ export function ConfirmDialog({
       >
         {icono && <div className="mb-3">{icono}</div>}
         {titulo && (
-          <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: SERIF }}>
+          <h3 className="text-lg font-semibold text-foreground mb-2" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>
             {titulo}
           </h3>
         )}

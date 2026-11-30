@@ -33,7 +33,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 
 // ─────────────────────────── SUPPLIERS ───────────────────────────
@@ -145,7 +145,7 @@ export function SuppliersScreen({
   errorCarga,
   onReintentar,
 }: SuppliersScreenProps) {
-  const { suppliers, setSuppliers, search, setSearch, setPage, PER_PAGE, filtered, pageActual, paged } = useSuppliers(proveedoresProp, setProveedoresProp);
+  const { suppliers, setSuppliers, search, setSearch, setPage, filtered, pageActual, paged } = useSuppliers(proveedoresProp, setProveedoresProp);
   /** "Guardando…" mientras habla la API: bloquea el doble clic. */
   const [guardando, setGuardando] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -475,7 +475,7 @@ export function SuppliersScreen({
             />
             <div className="grid">
               <div className="pn-prov-tipo">
-                <h2>1 · ¿Es empresa o persona?</h2>
+                <h2>¿Es empresa o persona?</h2>
                 <TipoPersonaSelector
                   valor={formActivo.values.tipoPersona}
                   disabled={!enAlta}
@@ -532,7 +532,7 @@ export function SuppliersScreen({
           <div className="pn-recuadro">
 
             <div className="flex flex-wrap items-center gap-3 mb-6">
-              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{s.nombre}</h1>
+              <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{s.nombre}</h1>
               <EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Apagado" : "Activo"}</EstadoPill>
               <TipoPersonaSelector comoEtiqueta valor={s.tipoPersona ?? ""} />
             </div>
@@ -540,7 +540,7 @@ export function SuppliersScreen({
             <DetalleContenido s={s} />
 
             {pedidos.length > 0 && (
-                <SeccionFormulario plano numero={s.tipoPersona === "Persona Jurídica" ? 4 : s.tipoPersona === "Persona Natural" ? 3 : 2} titulo="Últimos pedidos">
+                <SeccionFormulario plano titulo="Últimos pedidos">
                   <div className="pn-permisos">
                     {pedidos.map(o => (
                       <div key={o.id} className="pn-permisos__fila" style={{ gridTemplateColumns: "minmax(7.5rem,1fr) minmax(0,1fr) auto auto" }}>
@@ -582,26 +582,28 @@ export function SuppliersScreen({
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los proveedores…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los proveedores"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : filtered.length === 0 ? (
-        suppliers.length === 0 ? (
-          <VacioEstado icono={Truck} titulo="Todavía no hay proveedores" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptySupplier()); setShowCreate(true); }}>Agregar un proveedor</BotonAccion>}>
-            Agrega a quien le vende a la pizzería.
-          </VacioEstado>
+      <HojaListado listado="proveedores" className="pn-lista--proveedores"
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los proveedores…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los proveedores"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : filtered.length === 0 ? (
+          suppliers.length === 0 ? (
+            <VacioEstado icono={Truck} titulo="Todavía no hay proveedores" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptySupplier()); setShowCreate(true); }}>Agregar un proveedor</BotonAccion>}>
+              Agrega a quien le vende a la pizzería.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Truck} busqueda={search} sinTexto="No hay proveedores con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Truck} busqueda={search} sinTexto="No hay proveedores con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--proveedores">
-          {paged.map(s => {
+          paged.map(s => {
             const apagado = s.estado === "inactivo";
             return (
               <TarjetaFila
@@ -630,11 +632,9 @@ export function SuppliersScreen({
                 }
               />
             );
-          })}
-        </div>
-      )}
-
-      <PaginadorGrande clave="proveedores" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          })
+        )}
+      </HojaListado>
       {dialogos}
     </div>
   );

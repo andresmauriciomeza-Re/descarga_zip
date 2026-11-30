@@ -4,7 +4,7 @@ import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { INITIAL_SUPPLIERS, type Supplier } from "@/features/suppliers/utils/suppliers";
 import type React from "react";
 import type { ProveedorRef } from "@/features/purchase-orders/utils/purchase-orders";
-import { usePorPagina } from "@/shared/components/panel/LargePaginator";
+import { REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 
 /** Lista de proveedores (global o local), búsqueda y paginación. */
 export function useSuppliers(proveedoresProp: ProveedorRef[] | undefined, setProveedoresProp: React.Dispatch<React.SetStateAction<ProveedorRef[]>> | undefined) {
@@ -15,7 +15,7 @@ export function useSuppliers(proveedoresProp: ProveedorRef[] | undefined, setPro
   const [search,    setSearch]    = useState("");
   const [page, setPage] = useState(1);
   // 5 proveedores por página (unificado con el resto de listados).
-  const PER_PAGE = usePorPagina("proveedores");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
   // Nota: La lógica anterior que consultaba si el proveedor tenía compras u
   // órdenes asociadas para decidir si se podían editar el NIT y el nombre fue
   // eliminada. Ahora el NIT y el nombre NUNCA se pueden editar después de creado

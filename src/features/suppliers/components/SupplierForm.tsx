@@ -322,7 +322,7 @@ export function ProveedorFormCampos({
               el mismo ancho que los demás (así lo pinta el grid). ─────────── */}
           {esNatural && (
             <>
-            <Bloque titulo="2 · Datos de la persona">
+            <Bloque titulo="Datos de la persona">
               <div className={gridCls}>
                 {pideNit ? (
                   <>
@@ -398,7 +398,7 @@ export function ProveedorFormCampos({
                 )}
               </div>
             </Bloque>
-            <Bloque titulo="3 · ¿Con quién hablamos para pedir?">
+            <Bloque titulo="¿Con quién hablamos para pedir?">
               <div className={gridCls}>
                 {/* 4. Teléfono */}
                 <Campo form={form} label={<>Teléfono {req}</>} campo="telefono">
@@ -459,7 +459,7 @@ export function ProveedorFormCampos({
           {esJuridica && (
             <>
                 {/* Sección 2 — Razón social */}
-                <Bloque titulo="2 · Datos de la empresa">
+                <Bloque titulo="Datos de la empresa">
                   <div className={gridCls}>
                     {pideNit ? (
                       <Campo form={form} label={<>Nombre o razón social {req}</>} campo="razonSocial">
@@ -535,7 +535,7 @@ export function ProveedorFormCampos({
                 </Bloque>
 
                 {/* Sección 1 — Representante legal */}
-                <Bloque titulo="3 · Representante legal">
+                <Bloque titulo="Representante legal">
                   <div className={gridCls}>
                     <SelectCampo
                       form={form}
@@ -599,7 +599,7 @@ export function ProveedorFormCampos({
                 </Bloque>
 
                 {/* Sección 3 — Contacto comercial */}
-                <Bloque titulo="4 · ¿Con quién hablamos para pedir?">
+                <Bloque titulo="¿Con quién hablamos para pedir?">
                   <div className={gridCls}>
                     <Campo form={form} label={<>Teléfono celular {req}</>} campo="contactoTelefono">
                       <input
@@ -662,7 +662,7 @@ export function ProveedorFormCampos({
 
               <div className="pn-prov__franja">
               {/* Sección 4 — Cámara de Comercio */}
-              <Bloque titulo="5 · Cámara de Comercio" className="pn-prov__camara">
+              <Bloque titulo="Cámara de Comercio" className="pn-prov__camara">
                 <div>
                   <Campo
                     form={form}

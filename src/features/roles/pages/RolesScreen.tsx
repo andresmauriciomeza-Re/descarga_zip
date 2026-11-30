@@ -9,7 +9,7 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { cambiarEstadoRol as cambiarEstadoRolApi, crearRol as crearRolApi, editarRol as editarRolApi, eliminarRol as eliminarRolApi, type RolPayloadApi } from "@/shared/services/authService";
 import { useRoles } from "@/features/roles/hooks/useRoles";
@@ -127,7 +127,7 @@ export function GestionConfigScreen({
   /** Lleva a la pantalla de Empleados (botón «Ir a Empleados»). */
   onIrAEmpleados?: () => void;
 }) {
-  const { roles, setRoles, cargando, errorCarga, page, setPage, PER_PAGE, search, setSearch, cargarRoles, filtered, paged } = useRoles(canVer);
+  const { roles, setRoles, cargando, errorCarga, page, setPage, search, setSearch, cargarRoles, filtered, paged } = useRoles(canVer);
   const [showCreate, setShowCreate]= useState(false);
   const [editItem,   setEditItem]  = useState<Rol | null>(null);
   const [detailItem, setDetailItem]= useState<Rol | null>(null);
@@ -240,12 +240,7 @@ export function GestionConfigScreen({
       <TarjetaFila
         key={r.id}
         nombre={<span style={{ fontSize: "1.5rem" }}>{r.nombre}</span>}
-        detalle={
-          <>
-            Puede usar: {textoPuedeUsar(r.accesos)}
-            {propio && <><br />Es tu propio cargo: no puedes apagarlo ni borrarlo.</>}
-          </>
-        }
+        detalle={<TextoRecortado texto={`Puede usar: ${textoPuedeUsar(r.accesos)}`} />}
         datos={[{ etiqueta: "Personas con este cargo", valor: personas === 0 ? "Nadie" : String(personas) }]}
         estado={
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.625rem" }}>
@@ -341,7 +336,11 @@ export function GestionConfigScreen({
         />
       </BarraFiltros>
 
-      <div>
+      <HojaListado listado="roles"
+        paginacion={!cargando && !errorCarga && paged.length > 0
+          ? <PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />
+          : undefined}
+      >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los cargos…" />
         ) : errorCarga ? (
@@ -360,28 +359,14 @@ export function GestionConfigScreen({
             <SinResultados icono={Lock} busqueda={search} sinTexto="No hay cargos con ese filtro" onLimpiar={() => { setSearch(""); setPage(1); }} />
           )
         ) : (
-          <>
-            {cargosSistema.length > 0 && (
-              <section style={{ marginBottom: "1.75rem" }}>
-                <h2 className="pn-h2">Cargos del sistema</h2>
-                <p className="pn-seccion__ayuda" style={{ margin: "0.25rem 0 0.875rem" }}>Vienen con el sistema y no se pueden cambiar.</p>
-                <div className="pn-lista">{cargosSistema.map(tarjetaCargo)}</div>
-              </section>
-            )}
-            {cargosPizzeria.length > 0 && (
-              <section>
-                <h2 className="pn-h2">Cargos de la pizzería</h2>
-                <p className="pn-seccion__ayuda" style={{ margin: "0.25rem 0 0.875rem" }}>Los que tú creaste. Para cambiarlos, primero apágalos.</p>
-                <div className="pn-lista">{cargosPizzeria.map(tarjetaCargo)}</div>
-              </section>
-            )}
-            <PaginadorGrande pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
-            <p className="pn-nota">
-              Un cargo que tiene personas asignadas no se puede borrar. Primero cámbiales el cargo en Empleados.
-            </p>
-          </>
+          [...cargosSistema, ...cargosPizzeria].map(tarjetaCargo)
         )}
-      </div>
+      </HojaListado>
+      {!cargando && !errorCarga && paged.length > 0 && (
+        <p className="pn-nota">
+          Un cargo que tiene personas asignadas no se puede borrar. Primero cámbiales el cargo en Empleados.
+        </p>
+      )}
 
       {showCreate && (
         <RolModal key="create" title="Crear un cargo nuevo"

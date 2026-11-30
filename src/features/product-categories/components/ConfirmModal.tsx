@@ -29,8 +29,8 @@ export function ConfirmModal({
             <AlertCircle className="w-5 h-5 text-red-600" />
           </div>
           <h3
-            className="text-xl font-bold text-foreground"
-            style={{ fontFamily: SERIF }}
+            className="text-xl font-semibold text-foreground"
+            style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
           >
             {title}
           </h3>

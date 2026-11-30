@@ -770,8 +770,8 @@ export function CompraForm({
                 )}
                 <div className="min-w-0">
                   <h3
-                    className={`${isPage ? "text-3xl" : "text-2xl"} font-bold text-foreground`}
-                    style={{ fontFamily: SERIF }}
+                    className={`${isPage ? "text-3xl" : "text-2xl"} font-semibold text-foreground`}
+                    style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}
                   >
                     {isView ? "Detalle de Compra" : "Anotar una factura"}
                   </h3>

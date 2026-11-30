@@ -10,8 +10,8 @@ import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
-import { usePorPagina, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { REGISTROS_POR_PAGINA, PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -931,7 +931,7 @@ export function GestionProductosScreen({
   };
 
   const [page, setPage] = useState(1);
-  const PER_PAGE = usePorPagina("productos");
+  const PER_PAGE = REGISTROS_POR_PAGINA;
 
   const filtered = useMemo(() => {
     const q = normalizarTexto(search);
@@ -1814,7 +1814,7 @@ export function GestionProductosScreen({
         {/* Cabecera fija: no crece ni genera scroll */}
         <div className="shrink-0 bg-card border-b border-border px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-foreground" style={{ fontFamily: SERIF }}>Agregar un producto</h1>
+            <h1 className="text-2xl font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>Agregar un producto</h1>
             <p className="text-xs text-muted-foreground mt-0.5">Completa los datos del producto y su ficha técnica</p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -1854,7 +1854,7 @@ export function GestionProductosScreen({
                   solo cuando hay dos columnas con el editor visible, para que
                   ambos fondos caigan parejos. Con la ficha oculta o sin ficha
                   no se estira nada (alto natural). */}
-              <Tarjeta titulo="1 · Datos del producto" className="shrink-0">
+              <Tarjeta titulo="Datos del producto" className="shrink-0">
                 {FormFields({
                   values: form,
                   cantidadAPreparar,
@@ -2041,7 +2041,7 @@ export function GestionProductosScreen({
               <BotonAccion icono={ArrowLeft} onClick={() => setDetailItem(null)}>Volver a la lista</BotonAccion>
             </BotonRuta>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>
+              <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>
                 {tipoDe(detailItem, catName(detailItem.idCategoria)) === TIPOS_PRODUCTO[1]
                   ? presentacionDe(detailItem)
                   : detailItem.nombre}
@@ -2300,7 +2300,7 @@ export function GestionProductosScreen({
         {/* Cabecera fija: no crece ni genera scroll */}
         <div className="shrink-0 bg-card border-b border-border px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-foreground" style={{ fontFamily: SERIF }}>Cambiar «{editItem.nombre}»</h1>
+            <h1 className="text-2xl font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>Cambiar «{editItem.nombre}»</h1>
             <p className="text-xs text-muted-foreground mt-0.5">Completa los datos del producto y su ficha técnica</p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -2821,19 +2821,21 @@ export function GestionProductosScreen({
         />
       </BarraFiltros>
 
-      {cargandoProductos ? (
-        <EsqueletoTarjetas texto="Cargando los productos…" />
-      ) : filtered.length === 0 ? (
-        productos.length === 0 ? (
-          <VacioEstado icono={Package} titulo="Todavía no hay productos" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirAlta}>Agregar un producto</BotonAccion>}>
-            Agrega el primero para mostrarlo en el menú.
-          </VacioEstado>
+      <HojaListado listado="productos" className="pn-lista--productos"
+        paginacion={<PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
+      >
+        {cargandoProductos ? (
+          <EsqueletoTarjetas texto="Cargando los productos…" />
+        ) : filtered.length === 0 ? (
+          productos.length === 0 ? (
+            <VacioEstado icono={Package} titulo="Todavía no hay productos" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={abrirAlta}>Agregar un producto</BotonAccion>}>
+              Agrega el primero para mostrarlo en el menú.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Package} busqueda={search} sinTexto="No hay productos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroTipo("Todos"); setFiltroEstado("Todos"); setFiltroStockBajo(false); setSoloFueraMenu(false); setFiltroCategoria(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Package} busqueda={search} sinTexto="No hay productos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroTipo("Todos"); setFiltroEstado("Todos"); setFiltroStockBajo(false); setSoloFueraMenu(false); setFiltroCategoria(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--productos">
-          {paged.map((p) => {
+          paged.map((p) => {
             const est = estadoGloria(p);
             const rec = recetaGloria(p);
             const fuera = p.estado !== "Disponible";
@@ -2864,11 +2866,9 @@ export function GestionProductosScreen({
                 }
               />
             );
-          })}
-        </div>
-      )}
-
-      <PaginadorGrande clave="productos" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          })
+        )}
+      </HojaListado>
 
       {/* Sacar del menú / volver a poner */}
       <DialogoConfirmacion

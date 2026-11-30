@@ -1,3 +1,4 @@
+import { REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { useState, useMemo, useEffect } from "react";
 import { listarPermisosRoles, listarRoles as listarRolesApi } from "@/shared/services/authService";
@@ -12,7 +13,7 @@ export function useRoles(canVer: boolean) {
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
   const [page,       setPage]      = useState(1);
-  const PER_PAGE = 10;
+  const PER_PAGE = REGISTROS_POR_PAGINA;
   const [search,     setSearch]    = useState("");
   const cargarRoles = async () => {
     setCargando(true);

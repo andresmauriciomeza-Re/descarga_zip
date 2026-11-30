@@ -134,7 +134,7 @@ export function CrearInsumoCompraModal({
       >
         <form onSubmit={(event) => void guardar(event)}>
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: "var(--font-titulo)" }}>
+            <h3 className="text-lg font-semibold text-foreground" style={{ fontFamily: "var(--font-titulo)", letterSpacing: "-0.01em" }}>
               Crear Insumo
             </h3>
             <button

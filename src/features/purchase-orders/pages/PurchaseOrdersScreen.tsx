@@ -1,4 +1,4 @@
-import { TextoRecortado } from "@/shared/components/panel/RowCard";
+import { HojaListado, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { formatearFechaHora } from "@/shared/utils/time";
 import React, { useState, useEffect } from "react";
 // Bloque 3: el "+ Crear insumo" comparte el mismo catálogo de categorías
@@ -284,7 +284,7 @@ export function OrdenCompraScreen({
   canCreate = true, canEdit = true,
   canExportExcel = true,
 }: Props) {
-  const { search, setSearch, chipEstado, setChipEstado, getFacturas, filtered, PER_PAGE, pageActual, paged } = usePurchaseOrders(gestiones, ordenes, proveedores, page, setPage);
+  const { search, setSearch, chipEstado, setChipEstado, getFacturas, filtered, pageActual, paged } = usePurchaseOrders(gestiones, ordenes, proveedores, page, setPage);
   const [modal, setModal] = useState<{ mode: "create" | "edit" | "view"; orden?: OrdenCompra } | null>(null);
   const [recepcionOrden, setRecepcionOrden] = useState<OrdenCompra | null>(null);
   const [sendConfirm, setSendConfirm] = useState<OrdenCompra | null>(null);
@@ -563,10 +563,6 @@ export function OrdenCompraScreen({
 
   const numeroOrden = (id: string) => id.replace(/^\D+-?0*/, "") || id;
   const tonoEstado: Record<EstadoOrden, TonoPill> = { Borrador: "gris", Enviado: "azul", Completado: "verde", Anulado: "rojo" };
-  const resumenPedido = (o: OrdenCompra) => {
-    const nombres = o.items.map((i) => i.nombre);
-    return nombres.length <= 3 ? nombres.join(", ") : `${nombres.slice(0, 3).join(", ")} y ${nombres.length - 3} más`;
-  };
   const dialogoEstado = estadoConfirm;
   const ordenAnular = anularConfirm;
 
@@ -616,26 +612,28 @@ export function OrdenCompraScreen({
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando las órdenes…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar las órdenes"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        ordenes.length === 0 ? (
-          <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay órdenes de compra" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { onNuevaOrden(); }}>Hacer un pedido a un proveedor</BotonAccion>}>
-            Aquí quedan los pedidos que le hagas a tus proveedores.
-          </VacioEstado>
+      <HojaListado listado="ordenesCompra" className="pn-lista--compras"
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando las órdenes…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar las órdenes"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          ordenes.length === 0 ? (
+            <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay órdenes de compra" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { onNuevaOrden(); }}>Hacer un pedido a un proveedor</BotonAccion>}>
+              Aquí quedan los pedidos que le hagas a tus proveedores.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay órdenes con ese filtro" onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay órdenes con ese filtro" onLimpiar={() => { setSearch(""); setChipEstado("todas"); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--compras">
-          {paged.map(o => {
+          paged.map(o => {
             const facturas = getFacturas(o.id);
             const totalOrden = o.total ?? calcTotal(o.items);
             const totalFacturado = o.facturado ?? facturas.reduce((s, f) => s + f.valorTotal, 0);
@@ -653,11 +651,11 @@ export function OrdenCompraScreen({
                 detalle={
                   <>
                     {nit ? `NIT ${nit}` : "Sin NIT"}
-                    <br /><TextoRecortado texto={`Se pidió: ${resumenPedido(o) || "—"}`} completo={o.items.length > 3 ? `Se pidió: ${o.items.map((i) => i.nombre).join(", ")}` : undefined} />
+                    <br /><TextoRecortado texto={`Se pidió: ${o.items.map((i) => i.nombre).join(", ") || "—"}`} />
                   </>
                 }
                 datos={[
-                  { etiqueta: "Total", valor: <span className="pn-cifra" style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(totalOrden)}</span> },
+                  { etiqueta: "Total", valor: <span className="pn-cifra" style={{ font: "600 1.5rem var(--font-titulo)" }}>{fmtCOP(totalOrden)}</span> },
                   {
                     etiqueta: "Factura",
                     valor: numerosFactura.length > 0
@@ -699,11 +697,9 @@ export function OrdenCompraScreen({
                 }
               />
             );
-          })}
-        </div>
-      )}
-
-      <PaginadorGrande clave="ordenes-compra" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          })
+        )}
+      </HojaListado>
 
       <AnimatePresence>
         {modal && (

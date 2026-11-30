@@ -17,7 +17,7 @@ export function Modal({
           className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border my-4"
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-            <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: SERIF }}>{title}</h3>
+            <h3 className="text-lg font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>{title}</h3>
             <button onClick={onClose} className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground"><X className="w-4 h-4" /></button>
           </div>
           <div className="px-5 py-4 space-y-4">{children}</div>

@@ -15,7 +15,7 @@ import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChip
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { DOC_TIPOS, fmtDoc } from "@/features/users/utils/users";
 import type { Usuario } from "@/features/users/utils/users";
@@ -40,7 +40,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
   /** Correo de la cuenta con la que se abrió la sesión (su propio cliente). */
   sesionCorreo?: string;
 }) {
-  const { clientes, cargando, errorCarga, cargarClientes, search, setSearch, filterEstado, setFiltro, sortBy, setSortBy, setPage, total, inact, filtered, PER_PAGE, pageActual, paged } = useCustomers();
+  const { clientes, cargando, errorCarga, cargarClientes, search, setSearch, filterEstado, setFiltro, sortBy, setSortBy, setPage, total, inact, filtered, pageActual, paged } = useCustomers();
   const [detailItem,   setDetailItem] = useState<Cliente | null>(null);
   const [showCreate,   setShowCreate] = useState(false);
   const [newNombre,    setNewNombre]  = useState("");
@@ -243,7 +243,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         <div className="flex flex-wrap items-center gap-5 mb-6">
           <Avatar c={c} tam={80} />
           <div className="min-w-0">
-            <h1 style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
+            <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
             <div className="mt-2"><EstadoCompra activo={c.activo} /></div>
           </div>
         </div>
@@ -260,7 +260,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           </SeccionFormulario>
           <SeccionFormulario titulo="Resumen">
             <DatosDetalle datos={[
-              { etiqueta: "Pedidos hechos", valor: <span style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
+              { etiqueta: "Pedidos hechos", valor: <span className="tabular-nums" style={{ font: "600 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
             ]} />
           </SeccionFormulario>
         </div>
@@ -307,26 +307,28 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los clientes…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los clientes"
-          boton={<BotonAccion onClick={() => void cargarClientes()}>Intentar de nuevo</BotonAccion>}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        total === 0 ? (
-          <VacioEstado icono={Users} titulo="Todavía no hay clientes" accion={canCreate && <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>}>
-            Cuando se registre el primero aparecerá aquí.
-          </VacioEstado>
+      <HojaListado listado="clientes" className="pn-lista--clientes"
+        paginacion={<PaginadorGrande pagina={pageActual} total={filtered.length} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los clientes…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los clientes"
+            boton={<BotonAccion onClick={() => void cargarClientes()}>Intentar de nuevo</BotonAccion>}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          total === 0 ? (
+            <VacioEstado icono={Users} titulo="Todavía no hay clientes" accion={canCreate && <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>}>
+              Cuando se registre el primero aparecerá aquí.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={Users} busqueda={search} sinTexto="No hay clientes con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={Users} busqueda={search} sinTexto="No hay clientes con ese filtro" onLimpiar={() => { setSearch(""); setFiltro("todos"); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--clientes">
-          {paged.map(c => (
+          paged.map(c => (
             <TarjetaFila
               key={c.id}
               avatar={<Avatar c={c} tam={56} />}
@@ -337,7 +339,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                   <br />{c.correo || "Sin correo"}
                 </>
               }
-              datos={[{ etiqueta: "Pedidos", valor: <span style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> }]}
+              datos={[{ etiqueta: "Pedidos", valor: <span className="tabular-nums" style={{ font: "600 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> }]}
               estado={<EstadoCompra activo={c.activo} />}
               acciones={
                 <div className="pn-acciones-icono">
@@ -346,11 +348,9 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
                 </div>
               }
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="clientes" pagina={pageActual} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          ))
+        )}
+      </HojaListado>
       {dialogoDesactivar}
 
       {/* Formulario: Agregar un cliente */}

@@ -44,7 +44,7 @@ import { TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado } from "@/shared/components/panel/EmptyState";
 import { SelectorMes } from "@/features/dashboard/components/MonthSelector";
 import { GrafTooltip, SinDatos } from "@/features/dashboard/components/ChartHelpers";
-import { GraficaVentasPeriodo, type ColumnaVentas, type Serie } from "@/features/dashboard/components/SalesChartParts";
+import { COLOR_SERIE, GraficaVentasPeriodo, type ColumnaVentas, type Serie } from "@/features/dashboard/components/SalesChartParts";
 import { EstadoVentas } from "@/features/dashboard/components/SalesStatus";
 import { TarjetaIndicador } from "@/features/dashboard/components/MetricCard";
 import type { MesDisponible } from "@/features/dashboard/utils/dashboard";
@@ -1111,8 +1111,8 @@ export function DashboardScreen({
                       <YAxis type="category" dataKey="nombre" width={150} tick={{ fontSize: 12 }} />
                       <Tooltip content={<GrafTooltip formatear={(serie, v) => serie === "porciones" ? porc(v) : und(v)} />} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar dataKey="unidades" name={t("dashboard.serie.unidades")} fill={C_AZUL} radius={[0, 4, 4, 0]} />
-                      <Bar dataKey="porciones" name={t("dashboard.serie.porciones")} fill={C_ROJO} radius={[0, 4, 4, 0]} />
+                      <Bar dataKey="unidades" name={t("dashboard.serie.unidades")} fill={COLOR_SERIE.unidades} radius={[0, 4, 4, 0]} />
+                      <Bar dataKey="porciones" name={t("dashboard.serie.porciones")} fill={COLOR_SERIE.porciones} radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

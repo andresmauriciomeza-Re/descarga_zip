@@ -20,7 +20,7 @@ import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChip
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { SearchInput } from "@/shared/components/SearchInput";
 import { VisorImagen } from "@/shared/components/ImageViewer";
@@ -206,7 +206,7 @@ interface Props {
 
 export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos, ordenesProduccion, noConformidades, setNoConformidades, cargando = false, errorCarga, onReintentar, onInventarioCambiado, canCreate: _canCreate = true, canEdit = true, canDelete = true, canExportExcel = true }: Props) {
 
-  const { PER_PAGE, search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged } = useNonConformingProducts(noConformidades);
+  const { search, setSearch, filterEst, setFilterEst, filtroOrigen, setFiltroOrigen, page, setPage, allItems, filtered, paged } = useNonConformingProducts(noConformidades);
   const [viewItem, setViewItem] = useState<NoConformidad | null>(null);
   const [visorFoto, setVisorFoto] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -429,7 +429,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
     return (
       <div className="pn-dos-columnas">
-        <SeccionFormulario numero={1} titulo="¿Qué pasó?">
+        <SeccionFormulario titulo="¿Qué pasó?">
           <div className="grid gap-5">
             <div>
               <p className="pn-etiqueta">¿De dónde viene?</p>
@@ -607,7 +607,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
           </SeccionFormulario>
         )}
 
-        <SeccionFormulario numero={2} titulo="Foto">
+        <SeccionFormulario titulo="Foto">
           <input type="file" accept="image/jpeg,image/png,image/webp" ref={fileRef} className="hidden" onChange={handleFile} disabled={subiendo} />
           {f.evidencia ? (
             <div className="flex flex-wrap items-center gap-3">
@@ -806,26 +806,28 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
         />
       </BarraFiltros>
 
-      {cargando ? (
-        <EsqueletoTarjetas texto="Cargando los reportes…" />
-      ) : errorCarga ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los reportes"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : paged.length === 0 ? (
-        allItems.length === 0 ? (
-          <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay reportes" accion={_canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptyForm()); setShowCreate(true); }}>Reportar algo que salió mal</BotonAccion>}>
-            Aquí quedan las cosas que salieron mal.
-          </VacioEstado>
+      <HojaListado listado="noConformes"
+        paginacion={<PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
+      >
+        {cargando ? (
+          <EsqueletoTarjetas texto="Cargando los reportes…" />
+        ) : errorCarga ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los reportes"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : paged.length === 0 ? (
+          allItems.length === 0 ? (
+            <VacioEstado icono={ClipboardCheck} titulo="Todavía no hay reportes" accion={_canCreate && <BotonAccion variante="principal" icono={Plus} onClick={() => { setForm(emptyForm()); setShowCreate(true); }}>Reportar algo que salió mal</BotonAccion>}>
+              Aquí quedan las cosas que salieron mal.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay reportes con ese filtro" onLimpiar={() => { setSearch(""); setFilterEst(""); setFiltroOrigen(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={ClipboardCheck} busqueda={search} sinTexto="No hay reportes con ese filtro" onLimpiar={() => { setSearch(""); setFilterEst(""); setFiltroOrigen(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista">
-          {paged.map((item) => {
+          paged.map((item) => {
             const pendiente = item.estado === "Pendiente";
             return (
               <TarjetaFila
@@ -838,12 +840,7 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                   </span>
                 }
                 nombre={item.tamano ? `${item.nombre} · ${item.tamano}` : item.nombre}
-                detalle={
-                  <>
-                    Motivo: <strong>{item.tipoNoConformidad}</strong>
-                    {item.descripcionProblema ? ` · ${item.descripcionProblema}` : ""}
-                  </>
-                }
+                detalle={<TextoRecortado texto={`Motivo: ${item.tipoNoConformidad}${item.descripcionProblema ? ` · ${item.descripcionProblema}` : ""}`} />}
                 datos={[{ etiqueta: "Cantidad", valor: textoCantidad(item) }]}
                 estado={
                   <div className="grid gap-1 justify-items-start">
@@ -867,11 +864,9 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 }
               />
             );
-          })}
-        </div>
-      )}
-
-      <PaginadorGrande clave="no-conformes" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          })
+        )}
+      </HojaListado>
       <p className="pn-nota">
         Lo que se daña en la cocina queda cerrado de una vez. Lo que viene de una devolución queda en «Falta completar» hasta que escribas qué se hizo.
       </p>

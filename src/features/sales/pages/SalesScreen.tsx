@@ -1,4 +1,4 @@
-import { TextoRecortado } from "@/shared/components/panel/RowCard";
+import { HojaListado, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { ArrowLeft as IconoVolver, Download as IconoBajar, Plus as IconoMas, ShoppingCart as IconoCarro } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
@@ -1236,7 +1236,7 @@ const hoyFecha = () => {
                   "Total a cobrar",
                 ].filter(Boolean).join(" · ")}
               </span>
-              <span style={{ font: "700 1.875rem var(--font-titulo)", color: "var(--texto)" }}>
+              <span className="tabular-nums" style={{ font: "600 1.875rem var(--font-titulo)", color: "var(--texto)" }}>
                 ${totalCalculado.toLocaleString("es-CO")}
               </span>
             </div>
@@ -1289,7 +1289,7 @@ export function VentasScreen({
   canEdit?: boolean;
   canExportExcel?: boolean;
 }) {
-  const { search, setSearch, estadoFiltro, setEstadoFiltro, page, setPage, PER_PAGE, filtered, paged } = useSales(pedidos);
+  const { search, setSearch, estadoFiltro, setEstadoFiltro, page, setPage, filtered, paged } = useSales(pedidos);
   const [showCreate, setShowCreate] = useState(false);
   const [detailItem, setDetailItem] = useState<Venta | null>(
     null,
@@ -1960,26 +1960,28 @@ export function VentasScreen({
         />
       </BarraFiltros>
 
-      {cargando && pedidos.length === 0 ? (
-        <EsqueletoTarjetas texto="Cargando los pedidos…" />
-      ) : errorCarga && pedidos.length === 0 ? (
-        <AvisoBanner
-          titulo="No pudimos cargar los pedidos"
-          boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
-        >
-          {errorCarga}
-        </AvisoBanner>
-      ) : filtered.length === 0 ? (
-        pedidos.length === 0 ? (
-          <VacioEstado icono={IconoCarro} titulo="Todavía no hay pedidos" accion={_canCreate && <BotonAccion variante="principal" icono={IconoMas} onClick={() => setShowCreate(true)}>Registrar venta del local</BotonAccion>}>
-            Los pedidos de la página y del local aparecerán aquí.
-          </VacioEstado>
+      <HojaListado listado="ventas" className="pn-lista--ventas"
+        paginacion={<PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
+      >
+        {cargando && pedidos.length === 0 ? (
+          <EsqueletoTarjetas texto="Cargando los pedidos…" />
+        ) : errorCarga && pedidos.length === 0 ? (
+          <AvisoBanner
+            titulo="No pudimos cargar los pedidos"
+            boton={onReintentar ? <BotonAccion onClick={onReintentar}>Intentar de nuevo</BotonAccion> : undefined}
+          >
+            {errorCarga}
+          </AvisoBanner>
+        ) : filtered.length === 0 ? (
+          pedidos.length === 0 ? (
+            <VacioEstado icono={IconoCarro} titulo="Todavía no hay pedidos" accion={_canCreate && <BotonAccion variante="principal" icono={IconoMas} onClick={() => setShowCreate(true)}>Registrar venta del local</BotonAccion>}>
+              Los pedidos de la página y del local aparecerán aquí.
+            </VacioEstado>
+          ) : (
+            <SinResultados icono={IconoCarro} busqueda={search} sinTexto="No hay pedidos con ese estado" onLimpiar={() => { setSearch(""); setEstadoFiltro(""); setPage(1); }} />
+          )
         ) : (
-          <SinResultados icono={IconoCarro} busqueda={search} sinTexto="No hay pedidos con ese estado" onLimpiar={() => { setSearch(""); setEstadoFiltro(""); setPage(1); }} />
-        )
-      ) : (
-        <div className="pn-lista pn-lista--ventas">
-          {paged.map((p) => (
+          paged.map((p) => (
             <TarjetaFila
               key={p.id}
               resaltada={p.estado === "Por verificar" ? "ambar" : p.estado === "En espera" ? "rojo" : undefined}
@@ -1994,7 +1996,7 @@ export function VentasScreen({
               datos={[
                 { etiqueta: "Recoge", valor: p.horaRecogida ? formatearHora(p.horaRecogida) : "—" },
                 { etiqueta: "Pago", valor: p.metodoPago ? `Pagó con ${p.metodoPago}` : "—" },
-                { etiqueta: "Total", valor: <span className="pn-cifra" style={{ font: "700 1.5rem var(--font-titulo)" }}>{fmtCOP(p.total)}</span> },
+                { etiqueta: "Total", valor: <span className="pn-cifra" style={{ font: "600 1.5rem var(--font-titulo)" }}>{fmtCOP(p.total)}</span> },
               ]}
               estado={
                 <div className="grid gap-1 justify-items-start" style={{ maxWidth: "16.25rem" }}>
@@ -2025,11 +2027,9 @@ export function VentasScreen({
                 </div>
               }
             />
-          ))}
-        </div>
-      )}
-
-      <PaginadorGrande clave="ventas" pagina={page} total={filtered.length} porPagina={PER_PAGE} onCambiar={setPage} />
+          ))
+        )}
+      </HojaListado>
 
       <section className="pn-seccion" style={{ marginTop: "1.75rem" }}>
         <h2>Qué significa cada estado</h2>
@@ -2065,7 +2065,7 @@ export function VentasScreen({
                 <p className="mb-2 tabular-nums" style={{ fontSize: "1.125rem" }}>⏱ {tiempoRestante(detailItem.finVentaLocalMs, ahora)}</p>
               )}
 
-              <h1 className="mb-1" style={{ font: "700 var(--pn-texto-pagina)/1.15 var(--font-titulo)" }}>
+              <h1 className="mb-1" style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em" }}>
                 Pedido #{detailItem.id} · {detailItem.usuario}
               </h1>
               <p className="pn-seccion__ayuda" style={{ marginBottom: "1rem" }}>
@@ -2091,7 +2091,7 @@ export function VentasScreen({
                             </div>
                           ))}
                         </div>
-                        <p style={{ font: "700 var(--pn-texto-cifra) var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
+                        <p className="tabular-nums" style={{ font: "600 var(--pn-texto-cifra) var(--font-titulo)", margin: "0.875rem 0 0", textAlign: "right" }}>
                           Total: {fmtCOP(detailItem.detalle.reduce((s, d) => s + d.precio * d.cantidad, 0))}
                         </p>
                       </>
@@ -2251,15 +2251,15 @@ export function VentasScreen({
                         <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1" style={{ marginTop: "0.875rem" }} aria-live="polite">
                           <div className="pn-dialogo__caja" style={{ marginBottom: 0 }}>
                             <strong style={{ fontWeight: 500, fontSize: "1rem" }}>Total del pedido</strong>
-                            <span style={{ font: "700 1.375rem var(--font-titulo)" }}>{fmtPago(resumenPagos?.total ?? detailItem.total)}</span>
+                            <span className="tabular-nums" style={{ font: "600 1.375rem var(--font-titulo)" }}>{fmtPago(resumenPagos?.total ?? detailItem.total)}</span>
                           </div>
                           <div className="pn-dialogo__caja" style={{ marginBottom: 0 }}>
                             <strong style={{ fontWeight: 500, fontSize: "1rem" }}>Llegó</strong>
-                            <span style={{ font: "700 1.375rem var(--font-titulo)" }}>{resumenPagos ? fmtPago(resumenPagos.recibido) : "—"}</span>
+                            <span className="tabular-nums" style={{ font: "600 1.375rem var(--font-titulo)" }}>{resumenPagos ? fmtPago(resumenPagos.recibido) : "—"}</span>
                           </div>
                           <div className="pn-dialogo__caja" style={{ marginBottom: 0, background: "var(--rojo-suave)", borderColor: "var(--rojo)" }}>
                             <strong style={{ fontWeight: 500, fontSize: "1rem", color: "var(--rojo-texto)" }}>Falta</strong>
-                            <span style={{ font: "700 1.375rem var(--font-titulo)", color: "var(--rojo-texto)" }}>{resumenPagos ? fmtPago(resumenPagos.falta) : "—"}</span>
+                            <span className="tabular-nums" style={{ font: "600 1.375rem var(--font-titulo)", color: "var(--rojo-texto)" }}>{resumenPagos ? fmtPago(resumenPagos.falta) : "—"}</span>
                           </div>
                         </div>
                         {resumenPagos && resumenPagos.en_revision > 0 && (
@@ -2549,7 +2549,7 @@ export function VentasScreen({
                       <Ban className="w-5 h-5 text-red-600 dark:text-red-400" />
                     </div>
                     <div className="min-w-0">
-                      <p data-titulo className="text-xl font-bold text-foreground" style={{ fontFamily: SERIF }}>¿Anular el pedido #{ventaAnular.id}?</p>
+                      <p data-titulo className="text-xl font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>¿Anular el pedido #{ventaAnular.id}?</p>
                       <p className="text-base text-muted-foreground truncate">
                         Pedido #{ventaAnular.id} · {ventaAnular.usuario}
                       </p>

@@ -113,7 +113,7 @@ export function NuevoProveedorModal({
             derecha (o abajo en móvil), el selector Persona Natural / Persona Jurídica. */}
         <div className="flex flex-wrap items-center gap-3 px-4 sm:px-6 py-3 border-b border-border shrink-0">
           <div className="min-w-[11.25rem] flex-1 flex flex-wrap items-baseline gap-x-3">
-            <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: SERIF }}>Nuevo Proveedor</h3>
+            <h3 className="text-lg font-semibold text-foreground" style={{ fontFamily: SERIF, letterSpacing: "-0.01em" }}>Nuevo Proveedor</h3>
             <p className="text-xs text-muted-foreground">Completa la información de contacto del proveedor.</p>
           </div>
           <div className="flex items-center gap-2 ml-auto max-w-full">

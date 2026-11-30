@@ -2974,7 +2974,6 @@ function AppContent() {
                       canVer={esSuperAdminSesion || (loggedInAccesos[KEY("Configuración", "Usuarios")] ?? []).includes("Ver")}
                       canEdit={getPerms("users").canEdit}
                       canDelete={getPerms("users").canDelete}
-                      onIrAClientes={() => navigate("clientes")}
                       onIrAEmpleados={() => navigate("empleados")}
                     />
                   )}
