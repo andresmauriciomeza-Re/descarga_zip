@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, Archive, ClipboardList, DollarSign, FileText, IdCard, Layers, Lock, Package, RefreshCw, RotateCcw, Settings, ShoppingBag, Truck, Users } from "lucide-react";
+import { AlertTriangle, Archive, ClipboardList, DollarSign, FileText, Layers, Lock, Package, RefreshCw, RotateCcw, ShoppingBag, Users } from "lucide-react";
 
 import { KEY, type AccesosMap } from "@/features/roles/utils/roles";
 import type { Venta } from "@/features/sales/utils/sales";
@@ -51,12 +51,8 @@ import type { MesDisponible } from "@/features/dashboard/utils/dashboard";
 import { useIdioma } from "@/shared/i18n";
 import { fechaDeHora } from "@/shared/utils/time";
 
-const SERIF = "var(--font-titulo)";
 const MONO = "var(--font-texto)";
 // Colores de las series: rojo, verde y azul (nunca solo rojo contra verde).
-const C_ROJO = "var(--rojo)";
-const C_VERDE = "var(--verde)";
-const C_AZUL = "#1E5BB8";
 const ESTADO_VENTA_TXT: Record<Venta["estado"], string> = {
   "Por verificar": "Por verificar",
   "En espera": "En espera",
@@ -145,6 +141,8 @@ export function DashboardScreen({
   noConformidades,
   insumos,
   ordenesProduccion,
+  produccionCargando,
+  errorProduccion,
   clientes,
   loggedInUser,
   loggedInRoleName,
@@ -184,6 +182,8 @@ export function DashboardScreen({
   insumos: Insumo[];
   proveedores: ProveedorRef[];
   ordenesProduccion: OrdenProduccion[];
+  produccionCargando: boolean;
+  errorProduccion: string | null;
   clientes: Cliente[];
 }) {
   const { idioma, t, tf, formatoMoneda: fmt, formatoFecha } = useIdioma();
@@ -276,32 +276,8 @@ export function DashboardScreen({
 
   const ventasCompletadas = ventas.filter(esVentaIngresante);
   const ventasConDetalle = ventasCompletadas.filter((v) => (v.detalle?.length ?? 0) > 0);
-  const ordenesNoAnuladas = ordenes.filter(
-    (o) => o.estado !== "Anulado" && esFechaISO(o.fecha),
-  );
-  const gestionesNoAnuladas = gestiones.filter(
-    (g) => g.estado !== "Anulado" && esFechaISO(g.fechaFactura),
-  );
-
   const mesesVentas = mesesDesdeFechas(ventasCompletadas.map(fechaIngreso), mesActual);
-  const mesesClientes = mesesVentas;
   const mesesProductos = mesesDesdeFechas(ventasConDetalle.map(fechaIngreso), mesActual);
-  const mesesOrdenesCompras = mesesDesdeFechas(
-    [
-      ...ordenesNoAnuladas.map((o) => o.fecha),
-      ...gestionesNoAnuladas.map((g) => g.fechaFactura),
-    ],
-    mesActual,
-  );
-  const mesesProveedores = mesesDesdeFechas(
-    gestionesNoAnuladas.map((g) => g.fechaFactura),
-    mesActual,
-  );
-  const mesesNoConformes = mesesDesdeFechas(
-    noConformidades.map((n) => n.fechaRegistro),
-    mesActual,
-  );
-
   /** Ventas que suman dentro de un periodo dado (filtro de cada gráfica). */
   const ventasEn = (p: Periodo, mes: string) =>
     ventasCompletadas.filter((v) => enPeriodoGrafica(fechaIngreso(v), p, mes));
@@ -312,29 +288,9 @@ export function DashboardScreen({
   const [fVentas, setFVentas] = useState<Periodo>("semana");
   /** Series escondidas en la leyenda de «Ventas del periodo». */
   const [seriesOcultas, setSeriesOcultas] = useState<Serie[]>([]);
-  const [fClientes, setFClientes] = useState<Periodo>("semana");
   const [fProductos, setFProductos] = useState<Periodo>("semana");
-  const [fOC, setFOC] = useState<Periodo>("semana");
-  const [fProv, setFProv] = useState<Periodo>("semana");
-  const [fNC, setFNC] = useState<Periodo>("semana");
   const [mesVentas, setMesVentas] = useState(mesActual);
-  const [mesClientes, setMesClientes] = useState(mesActual);
   const [mesProductos, setMesProductos] = useState(mesActual);
-  const [mesOC, setMesOC] = useState(mesActual);
-  const [mesProv, setMesProv] = useState(mesActual);
-  const [mesNC, setMesNC] = useState(mesActual);
-
-  const estadoCargaOrdenesCompras =
-    ordenesCompraCargando || comprasCargando
-      ? "cargando"
-      : errorOrdenesCompra || errorCompras
-        ? "error"
-        : null;
-  const errorCargaOrdenesCompras = errorOrdenesCompra ?? errorCompras;
-  const estadoCargaCompras =
-    comprasCargando ? "cargando" : errorCompras ? "error" : null;
-  const estadoCargaNoConformes =
-    noConformesCargando ? "cargando" : errorNoConformes ? "error" : null;
 
   // Filtro global → tarjetas de indicadores.
   const ingresantesGlobal = ventasCompletadas.filter((v) => enPeriodo(fechaIngreso(v), periodo));
@@ -403,27 +359,6 @@ export function DashboardScreen({
     },
   ];
 
-  // ── 1. Top 10 clientes: pedidos vs valor (unión de ambos top 10) ──
-  const clientesAgg = Object.values(
-    ventasEn(fClientes, mesClientes).reduce<Record<string, { nombre: string; pedidos: number; total: number }>>(
-      (acc, venta) => {
-        const nombre = venta.usuario?.trim() || "Venta general";
-        const actual = acc[nombre] ?? { nombre, pedidos: 0, total: 0 };
-        actual.pedidos += 1;
-        actual.total += venta.total;
-        acc[nombre] = actual;
-        return acc;
-      },
-      {},
-    ),
-  );
-  const topPorPedidos = [...clientesAgg].sort((a, b) => b.pedidos - a.pedidos).slice(0, 10);
-  const topPorValor = [...clientesAgg].sort((a, b) => b.total - a.total).slice(0, 10);
-  const unionClientes = new Map<string, { nombre: string; pedidos: number; total: number }>();
-  topPorPedidos.forEach((c) => unionClientes.set(c.nombre, c));
-  topPorValor.forEach((c) => unionClientes.set(c.nombre, c));
-  const dataClientes = [...unionClientes.values()].sort((a, b) => b.pedidos - a.pedidos);
-
   // ── 2. Top 10 productos más vendidos: Σ detalle[].cantidad ──
   const dataProductos = Object.values(
     ventasEn(fProductos, mesProductos)
@@ -442,14 +377,6 @@ export function DashboardScreen({
     .sort((a, b) => b.unidades + b.porciones - a.unidades - a.porciones)
     .slice(0, 10);
 
-  // ── Órdenes y compras por gráfica (sin anuladas) ──
-  const ordenesEn = (p: Periodo, mes: string) =>
-    ordenesNoAnuladas.filter((o) => enPeriodoGrafica(o.fecha, p, mes));
-  const gestionesEn = (p: Periodo, mes: string) =>
-    gestionesNoAnuladas.filter((g) => enPeriodoGrafica(g.fechaFactura, p, mes));
-
-  // ── Eje X estandarizado de las gráficas de compras, órdenes y no
-  // conformes: "dia" → un grupo "Hoy", "semana" → Lun–Dom, "mes" → Semana 1–5. ──
   interface GrupoEje {
     clave: string;
     etiqueta: string;
@@ -534,73 +461,35 @@ export function DashboardScreen({
           });
         });
 
-  // ── 4. Órdenes de compra vs compras (eje X según el filtro de la gráfica) ──
-  const ordenesGrafica = ordenesEn(fOC, mesOC);
-  const gestionesGrafica = gestionesEn(fOC, mesOC);
-  const dataOCvsCompras = gruposEje(fOC).map((g) => ({
-    etiqueta: g.etiqueta,
-    ordenes: ordenesGrafica
-      .filter((o) => g.extraer(o.fecha) === g.clave)
-      .reduce((t, o) => t + o.items.reduce((si, i) => si + i.cantidad * i.costoUnitario, 0), 0),
-    compras: gestionesGrafica
-      .filter((ga) => g.extraer(ga.fechaFactura) === g.clave)
-      .reduce((t, ga) => t + ga.valorTotal, 0),
-  }));
+    const ESTADO_OP: Record<string, string> = {
+  pendiente: "Pendiente",
+  "en-proceso": "En proceso",
+  completada: "Completada",
+  cancelada: "Cancelada",
+};
 
-  // ── 5. Compras por proveedor: eje X del filtro, una serie por proveedor ──
-  const gestionesProv = gestionesEn(fProv, mesProv);
-  const proveedoresPorTotal = [...gestionesProv.reduce<Map<string, number>>((acc, g) => {
-    const p = (g.proveedor ?? "").trim() || "Sin proveedor";
-    acc.set(p, (acc.get(p) ?? 0) + g.valorTotal);
-    return acc;
-  }, new Map())].sort((a, b) => b[1] - a[1]);
-  const TOP_PROVEEDORES = 8;
-  const proveedoresTop = new Set(proveedoresPorTotal.slice(0, TOP_PROVEEDORES).map(([p]) => p));
-  const PALETA = [C_ROJO, C_AZUL, C_VERDE, "#F59E0B", "#6a1b9a", "#00838f", "#e65100", "#37474f", "#ad1457"];
-  const nombresProveedores = [
-    ...[...proveedoresTop],
-    ...(proveedoresPorTotal.length > TOP_PROVEEDORES ? ["Otros"] : []),
-  ];
-  const dataProveedores = gruposEje(fProv).map((g) => {
-    const fila: Record<string, string | number> = { etiqueta: g.etiqueta };
-    nombresProveedores.forEach((p) => (fila[p] = 0));
-    gestionesProv.forEach((ga) => {
-      if (g.extraer(ga.fechaFactura) !== g.clave) return;
-      const crudo = (ga.proveedor ?? "").trim() || "Sin proveedor";
-      const p = proveedoresTop.has(crudo) ? crudo : "Otros";
-      fila[p] = Number(fila[p] ?? 0) + ga.valorTotal;
-    });
-    return fila;
-  });
-  const hayComprasProveedores = gestionesProv.length > 0;
-
-  // ── 6. Productos no conformes: registros por tipo, eje X del filtro ──
-  // Se cuentan registros (no cantidades: mezclan und, kg, g…).
-  const TIPOS_NC = ["Producto", "Producto insumo", "Venta"] as const;
-  const COLOR_TIPO_NC: Record<(typeof TIPOS_NC)[number], string> = {
-    Producto: C_ROJO,
-    "Producto insumo": "#F59E0B",
-    Venta: C_AZUL,
-  };
-  const noConformesGrafica = noConformidades.filter(
-    (n) => esFechaISO(n.fechaRegistro) && enPeriodoGrafica(n.fechaRegistro, fNC, mesNC),
-  );
-  const dataNoConformes = gruposEje(fNC).map((g) => {
-    const fila: Record<string, string | number> = { etiqueta: g.etiqueta };
-    TIPOS_NC.forEach((t) => {
-      fila[t] = noConformesGrafica.filter((n) => n.tipo === t && g.extraer(n.fechaRegistro) === g.clave).length;
-    });
-    return fila;
-  });
+  const produccionPorEstado = new Map<string, number>();
+  for (const orden of ordenesProduccion) {
+    if (enPeriodo(orden.fechaSolicitada, periodo)) {
+      const estado = tf(ESTADO_OP[orden.estadoOrden] ?? orden.estadoOrden);
+      produccionPorEstado.set(estado, (produccionPorEstado.get(estado) ?? 0) + 1);
+    }
+  }
+  const dataProduccion = Array.from(produccionPorEstado, ([etiqueta, cantidad]) => ({ etiqueta, cantidad }));
+  const devolucionesPorFecha = new Map<string, number>();
+  for (const venta of ventas) {
+    const fecha = venta.devolucionFecha;
+    if (venta.idDevolucion != null && fecha && enPeriodo(fecha, periodo)) {
+      devolucionesPorFecha.set(fecha, (devolucionesPorFecha.get(fecha) ?? 0) + 1);
+    }
+  }
+  const dataDevoluciones = [...devolucionesPorFecha.entries()].sort(([a], [b]) => a.localeCompare(b))
+    .map(([fecha, cantidad]) => ({ etiqueta: formatoFecha(fecha, { day: "numeric", month: "short" }), cantidad }));
 
   const vacio = (valores: Array<number | null>) => valores.every((v) => !v);
   const cop = (v: number) => fmt(v);
   const und = (v: number) => t(v === 1 ? "dashboard.n.unidad" : "dashboard.n.unidades", { n: v });
   const porc = (v: number) => t(v === 1 ? "dashboard.n.porcion" : "dashboard.n.porciones", { n: v });
-  /** Etiqueta del eje X según el filtro de CADA gráfica (títulos/etiquetas). */
-  const ejeDe = (p: Periodo) =>
-    p === "dia" ? "de hoy" : p === "semana" ? "por día (lun–dom)" : "por semana del mes";
-
   // ÚNICA regla de acceso del Dashboard. El permiso "Dashboard::Dashboard"
   // (o la cuenta super admin, calculado en App.tsx como `hasDashboardAccess`)
   // decide QUIÉN ve esta vista; dentro de ella, `puedeVer` decide qué módulos
@@ -633,21 +522,6 @@ export function DashboardScreen({
   const noAccess =
     [cv, ccl, ci, cpr, coc, cco, cp, ccp, cop2, cpe, ccfg, cus, cemp].every((v) => !v);
 
-  // Accesos rápidos — cada uno ligado a su sub-opción
-  type ActionDef = { label: string; Icon: typeof Package; screen: Screen };
-  const quickActions: ActionDef[] = [
-    cv  && { label: "Ventas",         Icon: ShoppingBag,   screen: "ventas-pedidos"    as Screen },
-    ccl && { label: "Clientes",       Icon: Users,          screen: "clientes"          as Screen },
-    cp  && { label: "Productos",      Icon: Package,        screen: "gestion-productos" as Screen },
-    ci  && { label: "Insumos",        Icon: Archive,        screen: "supplies"          as Screen },
-    cpr && { label: "Proveedores",    Icon: Truck,          screen: "suppliers"         as Screen },
-    coc && { label: "Orden de Compra", Icon: ClipboardList, screen: "orden-compra"      as Screen },
-    cop2 && { label: "Producción",    Icon: Layers,         screen: "production-orders" as Screen },
-    ccfg && { label: "Roles", Icon: Settings,       screen: "gestion-roles"    as Screen },
-    cus  && { label: "Usuarios",      Icon: Users,         screen: "users"             as Screen },
-    cemp && { label: "Empleados",     Icon: IdCard,        screen: "empleados"         as Screen },
-  ].filter(Boolean) as ActionDef[];
-
   // ── Vista "Inicio" del empleado (sin permiso Dashboard) ────────────────
   // Diseño original restaurado: saludo dinámico + fecha + chip del rol, KPIs
   // (máx. 4), accesos rápidos (solo módulos con permiso "Crear") y hasta 2
@@ -656,7 +530,6 @@ export function DashboardScreen({
   // en general ("Ventas de hoy"), no "Mis ventas".
   if (!hasDashboardAccess) {
     const ver = (m: string, s: string) => accesos[KEY(m, s)]?.includes("Ver") ?? false;
-    const crear = (m: string, s: string) => accesos[KEY(m, s)]?.includes("Crear") ?? false;
 
     const hoy = hoyISO();
     const ventasHoy = ventasCompletadas.filter((v) => fechaIngreso(v) === hoy);
@@ -738,22 +611,6 @@ export function DashboardScreen({
     const colsTarjetas =
       tarjetasEmp.length >= 3 ? "lg:grid-cols-3" : tarjetasEmp.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1";
 
-    // Accesos rápidos — solo módulos con permiso "Crear".
-    type AccesoRapido = { label: string; Icon: typeof Package; screen: Screen };
-    const accesosRapidos: AccesoRapido[] = [
-      crear("Ventas", "Ventas") && { label: "Ventas", Icon: ShoppingBag, screen: "ventas-pedidos" as Screen },
-      crear("Ventas", "Clientes") && { label: "Clientes", Icon: Users, screen: "clientes" as Screen },
-      crear("Ventas", "Devoluciones") && { label: "Devoluciones", Icon: RefreshCw, screen: "devoluciones" as Screen },
-      crear("Producción", "Productos") && { label: "Productos", Icon: Package, screen: "gestion-productos" as Screen },
-      crear("Producción", "Orden de Producción") && { label: "Producción", Icon: Layers, screen: "production-orders" as Screen },
-      crear("Compras", "Insumos") && { label: "Insumos", Icon: Archive, screen: "supplies" as Screen },
-      crear("Compras", "Proveedores") && { label: "Proveedores", Icon: Truck, screen: "suppliers" as Screen },
-      crear("Compras", "Orden de Compra") && { label: "Orden de Compra", Icon: ClipboardList, screen: "orden-compra" as Screen },
-      crear("Compras", "Compra") && { label: "Compras", Icon: FileText, screen: "gestion-compra" as Screen },
-      crear("Configuración", "Roles") && { label: "Roles", Icon: Settings, screen: "gestion-roles" as Screen },
-      crear("Configuración", "Usuarios") && { label: "Usuarios", Icon: Users, screen: "users" as Screen },
-    ].filter(Boolean) as AccesoRapido[];
-
     // Tablas — máximo 2, en orden de prioridad: Ventas de hoy y la siguiente
     // con permiso (Devoluciones → Producción → Insumos).
     const ventasHoyTabla = [...ventasHoy]
@@ -773,12 +630,6 @@ export function DashboardScreen({
     const insumosTabla = insumosBajo.slice(0, 5);
 
     const ESTADO_VENTA = ESTADO_VENTA_TXT;
-    const ESTADO_OP: Record<string, string> = {
-      pendiente: "Pendiente",
-      "en-proceso": "En proceso",
-      completada: "Completada",
-      cancelada: "Cancelada",
-    };
 
     /** Envoltorio estándar de tabla del inicio: título + "Ver todos →". */
     const TablaInicio = ({ titulo, destino, cols, vacio, filas }: {
@@ -874,20 +725,6 @@ export function DashboardScreen({
                       enlace={ENLACE_POR_PANTALLA[screen]}
                       onClick={() => navigate(screen)}
                     />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Accesos rápidos (solo módulos con permiso Crear) */}
-            {accesosRapidos.length > 0 && (
-              <div className="mb-8">
-                <h2 className="pn-h2 mb-3">{t("dashboard.accesosRapidos")}</h2>
-                <div className="pn-accesos">
-                  {accesosRapidos.map(({ label, Icon, screen }) => (
-                    <BotonAccion key={label} icono={Icon} className="pn-boton--grande" onClick={() => navigate(screen)}>
-                      {tf(label)}
-                    </BotonAccion>
                   ))}
                 </div>
               </div>
@@ -1004,8 +841,6 @@ export function DashboardScreen({
           </div>
         </div>
 
-      {/* 6 gráficas con datos reales — permiso Dashboard. Cada una lleva su
-          propio filtro Diario/Semanal/Mensual. */}
       <div className="mb-8">
           <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
             <h2 className="pn-h2">
@@ -1046,42 +881,6 @@ export function DashboardScreen({
               </div>
             </ChartCard>
 
-            {/* 2. Top 10 clientes: pedidos vs valor */}
-            <ChartCard
-              titulo="Top 10 clientes"
-              etiqueta="Quiénes más compran y quiénes más dinero han gastado"
-              periodo={fClientes}
-              onPeriodo={setFClientes}
-              controlAdicional={
-                <SelectorMes
-                  periodo={fClientes}
-                  mes={mesClientes}
-                  meses={mesesClientes}
-                  onChange={setMesClientes}
-                />
-              }
-            >
-              {estadoCargaVentas ? (
-                <EstadoVentas estado={estadoCargaVentas} error={ventasError} />
-              ) : dataClientes.length === 0 ? (
-                <SinDatos texto={t("dashboard.sinComprasClientes", { cuando: cuando(fClientes) })} />
-              ) : (
-                <div style={{ height: "20rem" }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dataClientes} margin={{ left: -8, right: 4, bottom: 60 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                      <XAxis dataKey="nombre" tick={{ fontSize: 12 }} interval={0} angle={-35} textAnchor="end" height={100} tickFormatter={(n: string) => (n === "Venta general" ? tf(n) : n)} />
-                      <YAxis yAxisId="pedidos" allowDecimals={false} tick={{ fontSize: 12 }} />
-                      <YAxis yAxisId="valor" orientation="right" tick={{ fontSize: 12 }} tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} />
-                      <Tooltip content={<GrafTooltip formatear={(serie, v) => (serie === "total" ? cop(v) : t(v === 1 ? "dashboard.n.pedido" : "dashboard.n.pedidos", { n: v }))} />} />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar yAxisId="pedidos" dataKey="pedidos" name={t("dashboard.serie.pedidos")} fill={C_ROJO} radius={[4, 4, 0, 0]} />
-                      <Bar yAxisId="valor" dataKey="total" name={t("dashboard.serie.valorComprado")} fill={C_AZUL} radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </ChartCard>
 
             {/* 3. Top 10 productos más vendidos */}
             <ChartCard
@@ -1119,145 +918,19 @@ export function DashboardScreen({
               )}
             </ChartCard>
 
-            {/* 4. Órdenes de compra vs compras (eje X según su filtro) */}
-            <ChartCard
-              titulo="Órdenes de compra vs compras"
-              etiqueta="Lo que se pidió a los proveedores y lo que realmente se compró, en pesos"
-              periodo={fOC}
-              onPeriodo={setFOC}
-              controlAdicional={
-                <SelectorMes periodo={fOC} mes={mesOC} meses={mesesOrdenesCompras} onChange={setMesOC} />
-              }
-            >
-              {estadoCargaOrdenesCompras ? (
-                <EstadoVentas
-                  estado={estadoCargaOrdenesCompras}
-                  error={errorCargaOrdenesCompras}
-                  textoCargando="Cargando órdenes y compras…"
-                  textoError="No fue posible cargar órdenes de compra y compras."
-                />
-              ) : vacio(dataOCvsCompras.flatMap((d) => [d.ordenes, d.compras])) ? (
-                <SinDatos texto={t("dashboard.sinComprasOrdenes", { cuando: cuando(fOC) })} />
-              ) : (
-                <div style={{ height: "20rem" }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dataOCvsCompras} margin={{ left: -4, right: 8, bottom: 4 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                      <XAxis dataKey="etiqueta" tick={{ fontSize: 12 }} interval={0} height={48} {...ejeXMovil} />
-                      <YAxis tick={{ fontSize: 12 }} tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} />
-                      <Tooltip content={<GrafTooltip formatear={(_, v) => cop(v)} />} />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar dataKey="ordenes" name={t("dashboard.serie.ordenes")} fill={C_AZUL} radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="compras" name={t("dashboard.serie.compras")} fill={C_ROJO} radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </ChartCard>
 
-            {/* 5. Compras por proveedor: eje X del filtro, serie = proveedor */}
-            <ChartCard
-              titulo="Compras por proveedor"
-              etiqueta="A qué proveedores se les compra más, en pesos"
-              periodo={fProv}
-              onPeriodo={setFProv}
-              controlAdicional={
-                <SelectorMes periodo={fProv} mes={mesProv} meses={mesesProveedores} onChange={setMesProv} />
-              }
-            >
-              {estadoCargaCompras ? (
-                <EstadoVentas
-                  estado={estadoCargaCompras}
-                  error={errorCompras}
-                  textoCargando="Cargando compras…"
-                  textoError="No fue posible cargar las compras."
-                />
-              ) : !hayComprasProveedores ? (
-                <SinDatos texto={t("dashboard.sinComprasProveedores", { cuando: cuando(fProv) })} />
-              ) : (
-                <div style={{ height: "20rem" }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dataProveedores} margin={{ left: -4, right: 8, bottom: 4 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                      <XAxis dataKey="etiqueta" tick={{ fontSize: 12 }} interval={0} height={48} {...ejeXMovil} />
-                      <YAxis tick={{ fontSize: 12 }} tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} />
-                      <Tooltip content={<GrafTooltip formatear={(_, v) => cop(v)} />} />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
-                      {nombresProveedores.map((p, i) => (
-                        <Bar
-                          key={p}
-                          dataKey={p}
-                          name={p === "Otros" || p === "Sin proveedor" ? tf(p) : p}
-                          stackId="prov"
-                          fill={PALETA[i % PALETA.length]}
-                          radius={i === nombresProveedores.length - 1 ? [4, 4, 0, 0] : undefined}
-                        />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </ChartCard>
 
-            {/* 6. Productos no conformes: registros por tipo (eje X según su filtro) */}
-            <ChartCard
-              titulo="Productos no conformes"
-              etiqueta="Cuántos productos salieron mal, según el tipo"
-              periodo={fNC}
-              onPeriodo={setFNC}
-              controlAdicional={
-                <SelectorMes periodo={fNC} mes={mesNC} meses={mesesNoConformes} onChange={setMesNC} />
-              }
-            >
-              {estadoCargaNoConformes ? (
-                <EstadoVentas
-                  estado={estadoCargaNoConformes}
-                  error={errorNoConformes}
-                  textoCargando="Cargando productos no conformes…"
-                  textoError="No fue posible cargar los productos no conformes."
-                />
-              ) : noConformesGrafica.length === 0 ? (
-                <SinDatos texto={t("dashboard.sinNoConformes", { cuando: cuando(fNC) })} />
-              ) : (
-                <div style={{ height: "20rem" }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dataNoConformes} margin={{ left: -4, right: 8, bottom: 4 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                      <XAxis dataKey="etiqueta" tick={{ fontSize: 12 }} interval={0} height={48} {...ejeXMovil} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                      <Tooltip content={<GrafTooltip formatear={(_, v) => t(v === 1 ? "dashboard.n.registro" : "dashboard.n.registros", { n: v })} />} />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
-                      {TIPOS_NC.map((t, i) => (
-                        <Bar
-                          key={t}
-                          dataKey={t}
-                          name={tf(t)}
-                          stackId="nc"
-                          fill={COLOR_TIPO_NC[t]}
-                          radius={i === TIPOS_NC.length - 1 ? [4, 4, 0, 0] : undefined}
-                        />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </ChartCard>
+            {cop2 && (
+              <GraficaConteo titulo="Órdenes de producción" datos={dataProduccion}
+                periodo={periodo} onPeriodo={setPeriodo}
+                estado={produccionCargando ? "cargando" : errorProduccion ? "error" : null} error={errorProduccion} />
+            )}
+            {puedeVer(KEY("Ventas", "Devoluciones")) && (
+              <GraficaConteo titulo="Devoluciones" datos={dataDevoluciones}
+                periodo={periodo} onPeriodo={setPeriodo} estado={estadoCargaVentas} error={ventasError} />
+            )}
           </div>
         </div>
-
-      {/* Quick actions */}
-      {quickActions.length > 0 && (
-        <div className="mb-8">
-          <h2 className="pn-h2 mb-3">{t("dashboard.accesosRapidos")}</h2>
-          <div className="pn-accesos">
-            {quickActions.map(({ label, Icon, screen }) => (
-              <BotonAccion key={label} icono={Icon} className="pn-boton--grande" onClick={() => navigate(screen)}>
-                {tf(label)}
-              </BotonAccion>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Últimas ventas */}
       <section>
@@ -1311,5 +984,35 @@ export function DashboardScreen({
         </div>
       )}
     </div>
+  );
+}
+
+
+function GraficaConteo({ titulo, datos, periodo, onPeriodo, estado, error }: {
+  titulo: string;
+  datos: { etiqueta: string; cantidad: number }[];
+  periodo: Periodo;
+  onPeriodo: (periodo: Periodo) => void;
+  estado?: "cargando" | "error" | "permiso" | null;
+  error?: string | null;
+}) {
+  return (
+    <ChartCard titulo={titulo} etiqueta="Registros del periodo" periodo={periodo} onPeriodo={onPeriodo}>
+      {estado ? <EstadoVentas estado={estado} error={error ?? null} /> : datos.length === 0 ? (
+        <SinDatos texto="No hay registros para este periodo." />
+      ) : (
+        <div className="h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={datos} margin={{ bottom: 20 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="etiqueta" interval={0} angle={-25} textAnchor="end" tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} width={32} />
+              <Tooltip />
+              <Bar dataKey="cantidad" name="Cantidad" fill="#991B1B" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </ChartCard>
   );
 }

@@ -2,7 +2,7 @@ import type React from "react";
 import type { Screen } from "@/shared/utils/screen";
 import type { AccesosMap } from "@/features/roles/utils/roles";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Home, Menu, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Home, Menu, X } from "lucide-react";
 import { Logo } from "@/shared/components/Logo";
 import { canViewPermission, NAV_SECTIONS } from "@/shared/utils/navigation";
 import { SERIF } from "@/shared/utils/fonts";
@@ -92,9 +92,6 @@ export function Sidebar({
   const canView = (permKey: string) =>
     canViewPermission(accesos, permKey);
 
-  const [busqueda, setBusqueda] = useState("");
-  // La franja contraída muestra todos los grupos, sin el filtro del buscador.
-  const q = contraido ? "" : busqueda.trim().toLowerCase();
   const nombrePila = (userName ?? "").trim().split(/\s+/)[0] ?? "";
 
   // Módulos visibles para este usuario (misma regla de permisos de siempre).
@@ -115,19 +112,10 @@ export function Sidebar({
     return { sec, items };
   })
     // Un módulo sin opciones visibles no se muestra.
-    .filter((m) => m.items.length > 0)
-    // Con texto en el buscador solo quedan las opciones (o módulos) que coinciden.
-    .map((m) => {
-      if (!q) return m;
-      // Se busca por el nombre en español y por el que se está viendo.
-      const coincide = (etiqueta: string) => [etiqueta, tf(etiqueta)].some((x) => x.toLowerCase().includes(q));
-      return { ...m, items: coincide(m.sec.label) ? m.items : m.items.filter((it) => coincide(it.label)) };
-    })
     .filter((m) => m.items.length > 0);
 
   /** Desde la franja contraída: expande el menú con ese grupo abierto. */
   const expandirGrupo = (key: string) => {
-    setBusqueda("");
     setOpen((p) => ({ ...p, [key]: true }));
     onExpandir?.();
     requestAnimationFrame(() => document.getElementById(`menu-grupo-${key}`)?.focus());
@@ -249,19 +237,6 @@ export function Sidebar({
           <p style={{ fontSize: "1.125rem", padding: "1rem 1.75rem 0.75rem" }}>{t("menu.hola", { nombre: nombrePila })}</p>
         )}
 
-        {/* Buscador de módulos */}
-        <div className="pn-sidebar__buscador">
-          <Search size={22} aria-hidden="true" />
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder={t("menu.buscar")}
-            aria-label={t("menu.buscarEtiqueta")}
-            autoComplete="off"
-          />
-        </div>
-
         {/* Menú con scroll */}
         <nav
           ref={navRef}
@@ -275,7 +250,7 @@ export function Sidebar({
             if (sec.key === "dashboard" || sec.key === "inicio") {
               return <div key={sec.key}>{items.map((it) => opcion(it))}</div>;
             }
-            const abiertoGrupo = q ? true : !!open[sec.key];
+            const abiertoGrupo = !!open[sec.key];
             return (
               <div key={sec.key}>
                 <div className="pn-sidebar__sep" />

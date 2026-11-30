@@ -1,3 +1,5 @@
+import logoSirena from "@/assets/img/logoclaro2-128.webp?inline";
+
 /**
  * Generación de la factura de una venta.
  *
@@ -60,8 +62,8 @@ function cuerpoHTML(v: FacturaVenta, ticket: boolean): string {
       return `
         <tr>
           <td>${esc(d.nombre)}${esc(tam)}${esc(extras)}</td>
-          <td class="num">${esPizza ? `${d.cantidad} ${d.cantidad === 1 ? "porción" : "porciones"} — ${esc(d.tamaño!)}` : d.cantidad}</td>
-          <td class="num">${fmtCOP(d.precio)}${esPizza ? " / porción" : ""}</td>
+          <td class="num">${ticket ? d.cantidad : esPizza ? `${d.cantidad} ${d.cantidad === 1 ? "porción" : "porciones"} — ${esc(d.tamaño!)}` : d.cantidad}</td>
+          <td class="num">${fmtCOP(d.precio)}${!ticket && esPizza ? " / porción" : ""}</td>
           <td class="num">${fmtCOP(total)}</td>
         </tr>`;
     })
@@ -69,14 +71,16 @@ function cuerpoHTML(v: FacturaVenta, ticket: boolean): string {
 
   return `
     <header class="cab">
-      <h1>${esc(EMPRESA.nombre)}</h1>
+      ${ticket ? `<img class="logo" src="${esc(logoSirena)}" alt="" />
+        <h1>Pizzería La Sirena</h1>
+        <p>Comprobante de venta</p>` : `<h1>${esc(EMPRESA.nombre)}</h1>
       <p>NIT ${esc(EMPRESA.nit)}</p>
       <p>${esc(EMPRESA.direccion)}</p>
-      <p>Tel. ${esc(EMPRESA.telefono)} · ${esc(EMPRESA.email)}</p>
+      <p>Tel. ${esc(EMPRESA.telefono)} · ${esc(EMPRESA.email)}</p>`}
     </header>
 
     <section class="datos">
-      <div><span>Factura</span><strong>${esc(nombreArchivo(v))}</strong></div>
+      <div><span>${ticket ? "Venta" : "Factura"}</span><strong>${esc(ticket ? v.id : nombreArchivo(v))}</strong></div>
       <div><span>Fecha</span><strong>${esc(v.fecha || "—")}</strong></div>
       <div><span>Cliente</span><strong>${esc(v.usuario || "—")}</strong></div>
       <div><span>Documento</span><strong>${esc(v.documento || "No registrado")}</strong></div>
@@ -115,10 +119,18 @@ function documentoHTML(v: FacturaVenta, ticket: boolean): string {
   // El ticket se arma con fuentes y medidas de un rollo de 80 mm; la factura
   // electrónica usa una hoja A4 con tipografía normal.
   const medidas = ticket
-    ? `body{width:72mm;padding:4mm;font-size:11px}
-      h1{font-size:15px}
+    ? `@page{margin:0}
+      body{width:100%;max-width:80mm;padding:4mm;font-size:11px}
+      .cab{border-bottom:1px dashed #555;margin-bottom:8px}
+      .cab .logo{width:18mm;height:18mm;object-fit:contain}
+      .cab h1{font-size:15px;letter-spacing:0}
+      .datos{margin-bottom:8px;font-size:10px}
       table{font-size:10px}
-      th:nth-child(3),td:nth-child(3){display:none}`
+      th,td{padding:3px 2px}
+      th{background:transparent;font-size:9px;letter-spacing:0}
+      td:first-child{overflow-wrap:anywhere}
+      tr,.total{break-inside:avoid}
+      .total{background:transparent;color:#111;border-top:1px dashed #555;border-radius:0;padding:6px 0}`
     : `@page{size:A4;margin:16mm} body{width:auto;padding:0;font-size:13px}`;
 
   return `<!doctype html>

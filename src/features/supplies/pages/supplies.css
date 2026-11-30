@@ -1,0 +1,162 @@
+.supplies-admin > .pn-encabezado {
+  gap: 0.875rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--borde-suave);
+  border-inline-start: 4px solid var(--rojo);
+  border-radius: 1rem;
+  background: linear-gradient(115deg, var(--rojo-suave), #fff 65%);
+  box-shadow: var(--pn-sombra-1);
+}
+
+.supplies-admin > .pn-encabezado h1 { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.supplies-admin > .pn-encabezado p { font-size: 0.875rem; }
+.supplies-admin__notice { margin-bottom: 0.875rem; }
+
+.supplies-admin > .pn-barra-filtros {
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid var(--borde-suave);
+  background: #fff;
+  box-shadow: var(--pn-sombra-1);
+}
+
+.supplies-admin > .pn-barra-filtros > .pn-buscador {
+  flex: 1 1 14rem;
+  max-width: none;
+}
+
+.supplies-admin__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 30rem;
+  min-width: 0;
+}
+
+.supplies-admin__filters > .pn-selector {
+  flex: 1 1 8.75rem;
+  min-width: 0;
+}
+
+.supplies-admin :is(.pn-encabezado__acciones, .pn-barra-filtros__activos) .pn-boton,
+.supplies-admin .pn-barra-filtros .pn-buscador input,
+.supplies-admin__filters > button {
+  min-height: 2.5rem;
+  font-size: 0.875rem;
+}
+
+.supplies-admin .pn-barra-filtros .pn-buscador input {
+  height: 2.5rem;
+  padding-inline-start: 2.25rem;
+  border: 1px solid var(--borde-suave);
+}
+
+.supplies-admin .pn-barra-filtros .pn-buscador svg {
+  left: 0.75rem;
+  bottom: 0.6875rem;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.supplies-admin .pn-barra-filtros__activos { font-size: 0.8125rem; }
+
+.supplies-admin__filters > button {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--borde-suave);
+  border-radius: 0.625rem;
+  background: #fff;
+  color: var(--texto);
+}
+
+.supplies-admin__filters > button:hover,
+.supplies-admin__filters > button[aria-expanded="true"] { background: #faf6f2; }
+
+.supplies-admin__low-stock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.supplies-admin__filters > .supplies-admin__low-stock[aria-pressed="true"] {
+  border-color: var(--rojo);
+  background: var(--rojo-suave);
+  color: var(--rojo-texto);
+}
+
+.supplies-admin .pn-lista--insumos { --pn-hoja-inset: 1rem; }
+
+.supplies-admin .pn-lista--insumos .pn-hoja__cuerpo {
+  --pn-col-acciones: 12.5rem;
+  --pn-col-estado: 8rem;
+}
+
+.supplies-admin .pn-lista--insumos .pn-hoja__encabezado {
+  background: #f8f3ee;
+  border-bottom: 1px solid var(--borde-suave);
+  color: var(--gris-texto);
+  font-size: 0.75rem;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.supplies-admin .pn-hoja__encabezado > :last-child::before { content: "Acciones"; }
+.supplies-admin .pn-hoja__encabezado > :last-child { text-align: end; }
+.supplies-admin .pn-lista--insumos .pn-fila { padding-block: 0.625rem; }
+.supplies-admin .pn-lista--insumos .pn-fila:hover { background: #fcf8f4; }
+.supplies-admin .pn-fila__nombre { font-size: 1rem; }
+.supplies-admin .pn-fila__detalle { font-size: 0.8125rem; }
+.supplies-admin .pn-stock__nums { justify-content: flex-start; font-size: 0.8125rem; }
+.supplies-admin .pn-stock__barra { height: 0.375rem; }
+.supplies-admin .pn-stock__frase { font-size: 0.75rem; }
+.supplies-admin .pn-lista--insumos .pn-pill { font-size: 0.75rem; padding-inline: 0.5rem; white-space: nowrap; }
+.supplies-admin .pn-lista--insumos .pn-icono { width: 2.125rem; min-width: 2.125rem; height: 2.125rem; }
+.supplies-admin .pn-lista--insumos .pn-icono svg { width: 1.125rem; height: 1.125rem; }
+.supplies-admin .pn-lista--insumos .pn-acciones-icono { gap: 0.25rem; }
+
+.supplies-admin .pn-lista--insumos > .pn-paginador {
+  gap: 0.5rem;
+  padding-block: 0.625rem;
+  background: #fdfaf7;
+}
+
+.supplies-admin .pn-paginador .pn-boton,
+.supplies-admin .pn-paginador .pn-boton > span {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.supplies-admin .pn-paginador .pn-boton {
+  min-width: 6.25rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.supplies-admin .pn-paginador .pn-boton svg { width: 1rem; height: 1rem; }
+.supplies-admin .pn-paginador .pn-boton:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.supplies-admin .pn-paginador__info {
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--rojo-suave);
+  color: var(--rojo-texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+@media (max-width: 540px) {
+  .supplies-admin .pn-encabezado__acciones { flex-direction: row; gap: 0.5rem; }
+  .supplies-admin .pn-encabezado__acciones .pn-boton { width: auto; }
+  .supplies-admin .pn-paginador__info { order: -1; flex-basis: 100%; }
+  .supplies-admin .pn-lista--insumos .pn-icono { width: 2.75rem; min-width: 2.75rem; height: 2.75rem; }
+}

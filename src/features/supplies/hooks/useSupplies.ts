@@ -1,5 +1,5 @@
 import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { estadoStock, ordenarInsumosPorStock } from "@/features/supplies/utils/supplies";
 import type { Insumo } from "@/features/supplies/utils/supplies";
@@ -20,7 +20,7 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
   // mostrando SOLO esos insumos; el segundo clic lo apaga (el aviso se
   // mantiene visible mientras el filtro esté activo, para poder salir).
   const [filtroStockBajo, setFiltroStockBajo] = useState(false);
-  /** Filtro por categoría (botones de la lista). "" = todas. */
+  /** "" = todas las categorías. */
   const [filtroCategoria, setFiltroCategoria] = useState("");
   const filtered = useMemo(() => {
     const q = normalizarTexto(search);
@@ -44,9 +44,12 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
     return q
       ? ordenarPorRelevancia(ordenarPorIdDescendente(result, (insumo) => insumo.id), search, (i) => i.nombre)
       : ordenarInsumosPorStock(result);
-  }, [insumos, search, filtroEstado, filtroTipo, filtroStockBajo, filtroCategoria]);
+  }, [insumos, search, filtroEstado, filtroTipo, filtroStockBajo, filtroCategoria, categoriaNombre]);
   const PER_PAGE = REGISTROS_POR_PAGINA;
   const pageActual = usePaginaValida(page, setPage, filtered.length, PER_PAGE);
+  useEffect(() => {
+    if (filtered.length === 0 && page > 1) setPage(1);
+  }, [filtered.length, page]);
   const paged = filtered.slice((pageActual - 1) * PER_PAGE, pageActual * PER_PAGE);
   /** A5.5 — Insumos activos que hoy están en "Sin stock" o "Stock bajo":
       los que cuentan el aviso del listado y los que muestra su filtro. */
@@ -55,5 +58,5 @@ export function useSupplies(insumos: Insumo[], categoriaNombre: (id: string) => 
     [insumos],
   );
 
-  return { PER_PAGE, search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo };
+  return { search, setSearch, page: pageActual, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo };
 }

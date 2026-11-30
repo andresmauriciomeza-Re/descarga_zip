@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { obtenerVentasPanel } from "@/features/sales/services/salesApi";
+import type { Venta } from "@/features/sales/utils/sales";
+import { useIdioma } from "@/shared/i18n";
+import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +16,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
 import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
+import { PaginadorGrande, REGISTROS_POR_PAGINA } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
@@ -30,7 +33,8 @@ const SERIF = "var(--font-titulo)";
 const MONO  = "var(--font-texto)";
 
 
-export function GestionClientesScreen({ canCreate = true, canEdit = true, canDelete: _canDelete = true, clientes: _clientes, setClientes: _setClientes, usuarios, roles = [], sesionCorreo = "" }: {
+export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeVerPedidos = false, canDelete: _canDelete = true, clientes: _clientes, setClientes: _setClientes, usuarios, roles = [], sesionCorreo = "" }: {
+  puedeVerPedidos?: boolean;
   canCreate?: boolean; canEdit?: boolean; canDelete?: boolean;
   clientes: Cliente[];
   setClientes: React.Dispatch<React.SetStateAction<Cliente[]>>;
@@ -262,6 +266,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
             <DatosDetalle datos={[
               { etiqueta: "Pedidos hechos", valor: <span className="tabular-nums" style={{ font: "600 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
             ]} />
+            {puedeVerPedidos && <HistorialPedidos key={c.id} clienteId={c.id} />}
           </SeccionFormulario>
         </div>
         {dialogoDesactivar}
@@ -464,6 +469,47 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, canDel
           </Dialog.Portal>
         </Dialog.Root>
       )}
+    </div>
+  );
+}
+
+
+function HistorialPedidos({ clienteId }: { clienteId: string }) {
+  const { formatoFecha, formatoMoneda } = useIdioma();
+  const [pedidos, setPedidos] = useState<Venta[] | null>(null);
+  const [error, setError] = useState(false);
+  const [pagina, setPagina] = useState(1);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void obtenerVentasPanel(controller.signal).then((ventas) => {
+      if (controller.signal.aborted) return;
+      setPedidos(ventas.filter((venta) => venta.clienteId === clienteId)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha) || Number(b.id) - Number(a.id)));
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(true);
+    });
+    return () => controller.abort();
+  }, [clienteId]);
+
+  if (error) return <p role="alert">No se pudo cargar el historial de pedidos.</p>;
+  if (!pedidos) return <p role="status">Cargando historial de pedidos…</p>;
+  if (!pedidos.length) return <p className="pn-campo__ayuda">Este cliente no tiene pedidos registrados.</p>;
+
+  const inicio = (pagina - 1) * REGISTROS_POR_PAGINA;
+  return (
+    <div className="mt-3 grid gap-2">
+      <ul className="grid gap-2" aria-label="Historial de pedidos">
+        {pedidos.slice(inicio, inicio + REGISTROS_POR_PAGINA).map((venta) => (
+          <li key={venta.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border py-2">
+            <strong>#{venta.id}</strong>
+            <time dateTime={venta.fecha}>{formatoFecha(venta.fecha)}</time>
+            <EstadoPill tono={venta.estado === "Completado" ? "verde" : "gris"}>{venta.estado}</EstadoPill>
+            <span className="tabular-nums">{formatoMoneda(venta.total)}</span>
+          </li>
+        ))}
+      </ul>
+      <PaginadorGrande pagina={pagina} total={pedidos.length} onCambiar={setPagina} />
     </div>
   );
 }

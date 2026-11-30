@@ -119,6 +119,7 @@ export function ventaApiAVenta(row: VentaApi): Venta {
   ).join(', ');
   return {
     id: String(row.id_venta),
+    clienteId: String(row.id_cliente),
     usuario: row.cliente_nombre ?? 'Cliente',
     documento: row.id_usuario ?? undefined,
     fecha: formatDateBogota(row.fecha),
@@ -279,8 +280,8 @@ export async function obtenerMiVenta(id: string) {
   return ventaApiAVenta(data);
 }
 
-export async function obtenerVentasPanel() {
-  const { data } = await api.get<VentaApi[]>('/ventas');
+export async function obtenerVentasPanel(signal?: AbortSignal) {
+  const { data } = await api.get<VentaApi[]>('/ventas', { signal });
   return data.map(ventaApiAVenta);
 }
 

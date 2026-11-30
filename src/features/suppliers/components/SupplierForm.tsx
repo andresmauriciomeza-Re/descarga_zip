@@ -396,10 +396,6 @@ export function ProveedorFormCampos({
                     </p>
                   </div>
                 )}
-              </div>
-            </Bloque>
-            <Bloque titulo="¿Con quién hablamos para pedir?">
-              <div className={gridCls}>
                 {/* 4. Teléfono */}
                 <Campo form={form} label={<>Teléfono {req}</>} campo="telefono">
                   <input
@@ -595,12 +591,6 @@ export function ProveedorFormCampos({
                         className={`${inputCls} transition-colors ${form.campoCls("repLegalEmail")}`}
                       />
                     </Campo>
-                  </div>
-                </Bloque>
-
-                {/* Sección 3 — Contacto comercial */}
-                <Bloque titulo="¿Con quién hablamos para pedir?">
-                  <div className={gridCls}>
                     <Campo form={form} label={<>Teléfono celular {req}</>} campo="contactoTelefono">
                       <input
                         aria-required="true"

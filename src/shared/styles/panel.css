@@ -158,9 +158,9 @@ body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"]):is(
 .pn-etiqueta { display: block; font-size: var(--pn-texto-etiqueta); font-weight: 600; color: var(--texto); margin-bottom: 0.5rem; }
 .pn-buscador { position: relative; }
 /* Icono de 1.5rem centrado en el campo de 2.875rem: (2.875 - 1.5) / 2. */
-.pn-buscador svg { position: absolute; left: 0.875rem; bottom: 0.6875rem; color: var(--gris-texto); pointer-events: none; }
-.pn-buscador input { width: 100%; height: 2.875rem; padding: 0 0.875rem 0 2.875rem; font-size: 1rem; border: 2px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
-.pn-campo input, .pn-campo select, .pn-campo textarea { width: 100%; height: 2.875rem; padding: 0 0.75rem; font-size: 1rem; border: 2px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
+.pn-buscador svg { position: absolute; left: 0.75rem; bottom: 0.5rem; color: var(--gris-texto); pointer-events: none; }
+.pn-buscador input { width: 100%; height: 2.5rem; padding: 0 0.875rem 0 2.875rem; font-size: 1rem; border: 1px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
+.pn-campo input, .pn-campo select, .pn-campo textarea { width: 100%; height: 2.5rem; padding: 0 0.75rem; font-size: 1rem; border: 1px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
 .pn-campo textarea { height: auto; min-height: 5.5rem; padding: 0.625rem 0.75rem; }
 .pn-campo--error input, .pn-campo--error select, .pn-campo--error textarea { border-color: var(--rojo); }
 .pn-campo__ayuda { font-size: var(--pn-texto-secundario); color: var(--gris-texto); margin: 0.375rem 0 0; }
@@ -524,9 +524,6 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-sidebar { background: var(--rojo); color: #fff; }
 .pn-sidebar__logo { width: 4rem; height: 4rem; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
 .pn-sidebar__logo img { width: 3rem; height: 3rem; object-fit: contain; }
-.pn-sidebar__buscador { position: relative; margin: 0 0.875rem 0.625rem; }
-.pn-sidebar__buscador svg { position: absolute; left: 0.875rem; top: 50%; transform: translateY(-50%); color: var(--gris-texto); pointer-events: none; }
-.pn-sidebar__buscador input { width: 100%; height: 3.125rem; padding: 0 0.875rem 0 2.75rem; border-radius: 0.875rem; border: 2px solid #fff; background: #fff; color: var(--texto); font-size: 1.125rem; }
 .pn-sidebar__grupo { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 3.125rem; padding: 0 1.75rem; background: none; border: 0; color: #fff; font: 600 1.0625rem var(--font-titulo); cursor: pointer; text-align: left; }
 .pn-sidebar__sep { border-top: 1px solid rgba(255,255,255,.3); margin: 0.375rem 0.875rem; }
 .pn-sidebar__opcion { display: flex; align-items: center; gap: 0.75rem; width: calc(100% - 1.75rem); margin: 0.125rem 0.875rem; min-height: 3.125rem; padding: 0 0.875rem; border-radius: 0.875rem; background: none; border: 0; color: #fff; font: 500 1.125rem var(--font-texto); cursor: pointer; text-align: left; }
@@ -1221,8 +1218,6 @@ body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"], but
 .pn-barra-filtros > .pn-buscador { flex: 1 1 18rem; max-width: 32rem; min-width: 0; }
 /* La etiqueta no se ve, pero sigue dando el nombre al campo. */
 .pn-barra-filtros .pn-buscador .pn-etiqueta { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.pn-barra-filtros .pn-buscador input { height: 3.125rem; }
-.pn-barra-filtros .pn-buscador svg { bottom: 0.8125rem; }
 
 .pn-barra-filtros .pn-filtros { flex: 0 1 auto; flex-wrap: nowrap; align-items: flex-start; min-width: 0; max-width: 100%; }
 .pn-barra-filtros .pn-filtros--desplazable { flex: 1 1 100%; }
@@ -1273,3 +1268,6 @@ body:has(.panel-admin) :is(.text-amber-600, .text-orange-600):not(svg) { color: 
 html:not(.dark) body:has(.panel-admin) { --muted-foreground: #666666; }
 /* Ventanas hechas con Tailwind: la misma sombra que .pn-dialogo y .pn-modal. */
 body:has(.panel-admin) .bg-card.shadow-2xl { box-shadow: var(--pn-sombra-3); }
+
+.pn-icono.pn-icono--sin-borde:is(button, :hover, :active) { border: 0; background: transparent; box-shadow: none; }
+.pn-icono--sin-borde:not([aria-disabled="true"]) { color: #991B1B; }
