@@ -65,11 +65,11 @@ const ACCIONES = {
   contrato: { icono: Briefcase, tono: "rojo", estilo: "relleno" },
   anular: { icono: Ban, tono: "rojo", estilo: "contorno" },
   revisar: { icono: ShieldCheck, tono: "rojo", estilo: "relleno" },
-  tanda: { icono: ChefHat, tono: "rojo", estilo: "relleno" },
+  tanda: { icono: ChefHat, tono: "rojo", estilo: "sin-borde" },
   imprimir: { icono: Printer, tono: "neutro" },
   devolver: { icono: Undo2, tono: "neutro" },
   baja: { icono: Ban, tono: "rojo", estilo: "contorno" },
-} satisfies Record<string, { icono: LucideIcon; tono: string; estilo?: "relleno" | "contorno" }>;
+} satisfies Record<string, { icono: LucideIcon; tono: string; estilo?: "relleno" | "contorno" | "sin-borde" }>;
 
 /** ¿Lo último que hizo la persona fue pulsar Tab? Así se distingue el foco por
  *  teclado del que devuelve un diálogo o un menú al cerrarse (Escape, Enter o clic). */

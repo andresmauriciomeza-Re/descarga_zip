@@ -1,6 +1,6 @@
 import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useIdioma } from "@/shared/i18n";
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { AnimatePresence } from "motion/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertCircle, Plus, X, Check, Package, AlertTriangle, Download } from "lucide-react";
@@ -36,11 +36,11 @@ import { DatosDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
-import { BarraFiltros, FiltrosChips } from "@/shared/components/panel/FilterChips";
+import { BarraFiltros } from "@/shared/components/panel/FilterChips";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
-import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
+import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { FichaTecnicaDetalle, FichaTecnicaEditor } from "@/shared/components/TechnicalSheetEditor";
 import {
@@ -69,6 +69,7 @@ import { useSupplies } from "@/features/supplies/hooks/useSupplies";
 import { estadoStock, type Insumo, type ProductoInsumoInsumo } from "@/features/supplies/utils/supplies";
 import { type CategoriaInsumo, CATEGORIAS_INSUMO } from "@/features/supplies/utils/supplies";
 import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
+import "./supplies.css";
 
 const formatoCantidad = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 const esOtraPresentacion = (valor: string) =>
@@ -153,7 +154,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
   // Categorías con las que trabajan el buscador y los selectores: las de la
   // API (por props) o, si la pantalla se abre sin API, el catálogo local.
   const cats = categorias.length > 0 ? categorias : CATEGORIAS_INSUMO;
-  const categoriaNombre = (id: string) => categoriaNombreEn(cats, id);
+  const categoriaNombre = useCallback((id: string) => categoriaNombreEn(cats, id), [cats]);
   const categoriaDe = (id: string) => categoriaDeEn(cats, id);
   /** Solo las categorías activas entran en los selectores. */
   const categoriasActivas = cats.filter((c) => c.estado !== false);
@@ -164,7 +165,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     const ins = insumos.find((i) => normalizarTexto(i.nombre) === clave);
     return ins ? idInsumoApiDesdeFront(ins.id) : null;
   };
-  const { PER_PAGE, search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo } = useSupplies(insumos, categoriaNombre);
+  const { search, setSearch, page, setPage, filtroEstado, setFiltroEstado, filtroTipo, setFiltroTipo, filtroStockBajo, setFiltroStockBajo, filtroCategoria, setFiltroCategoria, filtered, paged, insumosStockBajo } = useSupplies(insumos, categoriaNombre);
   const [showModal, setShowModal] = useState(false);
   const [showDetalleModal, setShowDetalleModal] = useState(false);
   const [detalleItem, setDetalleItem] = useState<Insumo | ProductoInsumo | null>(null);
@@ -575,15 +576,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       });
       return;
     }
-    setInsumos(prev => {
-      const next = prev.filter(i => i.id !== id);
-      // Si la página actual queda vacía, retroceder
-      const totalPagesAfter = Math.ceil(next.length / PER_PAGE);
-      if (page > totalPagesAfter && totalPagesAfter > 0) {
-        setPage(totalPagesAfter);
-      }
-      return next;
-    });
+    setInsumos(prev => prev.filter(i => i.id !== id));
     toast.success(
       reg?.tipo === "ProductoInsumo"
         ? "Producto insumo eliminado correctamente"
@@ -837,8 +830,8 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     return (
       <div className="pn-stock">
         <div className="pn-stock__nums">
-          <span>Stock actual: {fmtCant(insumo.stockActual, insumo.unidadMedida)}</span>
-          <span>Stock mínimo: {fmtCant(insumo.stockMinimo, insumo.unidadMedida)}</span>
+          <span>Actual · {fmtCant(insumo.stockActual, insumo.unidadMedida)}</span>
+          <span>Mínimo · {fmtCant(insumo.stockMinimo, insumo.unidadMedida)}</span>
         </div>
         <div
           className="pn-stock__barra"
@@ -854,21 +847,17 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     );
   };
 
-  // Un solo grupo de botones para los filtros de siempre (estado, tipo, aviso de
-  // stock bajo) más la categoría.
-  const chip = filtroStockBajo ? "comprar"
-    : filtroEstado === "inactivos" ? "deshabilitados"
-    : filtroEstado === "activos" ? "habilitados"
-      : filtroTipo === "insumos" ? "compra"
-        : filtroTipo === "productos" ? "preparamos"
-          : filtroCategoria ? `cat:${filtroCategoria}` : "todos";
-  const cambiarChip = (v: string) => {
+  const limpiarFiltros = () => {
+    setSearch("");
+    setFiltroEstado("todos");
+    setFiltroTipo("todos");
+    setFiltroStockBajo(false);
+    setFiltroCategoria("");
     setPage(1);
-    setFiltroStockBajo(v === "comprar");
-    setFiltroEstado(v === "deshabilitados" ? "inactivos" : v === "habilitados" ? "activos" : "todos");
-    setFiltroTipo(v === "compra" ? "insumos" : v === "preparamos" ? "productos" : "todos");
-    setFiltroCategoria(v.startsWith("cat:") ? v.slice(4) : "");
   };
+  const filtrosActivos = [!!search.trim(), filtroEstado !== "todos", filtroTipo !== "todos", filtroStockBajo, !!filtroCategoria].filter(Boolean).length;
+  const opcionesCategoria = categorias.map(c => ({ value: c.id, label: c.nombre }))
+    .sort((a, b) => a.label.localeCompare(b.label, "es"));
 
   const cerrarDetalle = () => setShowDetalleModal(false);
   const nombresAComprar = insumosStockBajo.slice(0, 4).map(i => i.nombre).join(", ")
@@ -908,20 +897,20 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
   const campoBloqueado = "bg-muted/50 text-muted-foreground cursor-not-allowed";
 
   return (
-    <div className="pn-contenido">
+    <div className="pn-contenido supplies-admin">
       <EncabezadoPagina
         titulo="Insumos"
-        descripcion="Lo que hay en la bodega para cocinar y cuánto queda de cada cosa"
+        descripcion="Inventario y existencias de bodega"
         acciones={
           <>
-            <BotonAccion icono={Download} onClick={exportExcel}>Descargar en Excel</BotonAccion>
-            <BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar un insumo</BotonAccion>
+            <BotonAccion icono={Download} onClick={exportExcel}>Exportar Excel</BotonAccion>
+            <BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar insumo</BotonAccion>
           </>
         }
       />
 
       {insumosStockBajo.length > 0 && (
-        <div style={{ marginBottom: "1.25rem" }}>
+        <div className="supplies-admin__notice">
           <AvisoBanner
             titulo={`Hay que comprar ${insumosStockBajo.length} ${insumosStockBajo.length === 1 ? "insumo" : "insumos"}`}
             boton={abrirOrdenCompra ? <BotonAccion onClick={abrirOrdenCompra}>Pedir al proveedor</BotonAccion> : undefined}
@@ -931,30 +920,61 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         </div>
       )}
 
-      <BarraFiltros activos={[search.trim() !== "", chip !== "todos"].filter(Boolean).length} onLimpiar={() => { setSearch(""); setFiltroEstado("todos"); setFiltroTipo("todos"); setFiltroStockBajo(false); setFiltroCategoria(""); setPage(1); }}>
+      <BarraFiltros activos={filtrosActivos} onLimpiar={limpiarFiltros}>
         <BuscadorGrande
           etiqueta="Buscar un insumo"
           value={search}
           onChange={e => { setSearch(e.target.value); setPage(1); }}
-          placeholder="Escribe el nombre o la categoría"
+          placeholder="Nombre, código o categoría"
         />
-        <FiltrosChips desplazable
-          valor={chip}
-          onChange={cambiarChip}
-          opciones={[
-            { valor: "todos", etiqueta: "Todos" },
-            ...(insumosStockBajo.length > 0 ? [{ valor: "comprar", etiqueta: "Hay que comprar", contador: insumosStockBajo.length }] : []),
-            ...categoriasActivas.map(c => ({ valor: `cat:${c.id}`, etiqueta: c.nombre })),
-            { valor: "compra", etiqueta: "Se compra" },
-            { valor: "preparamos", etiqueta: "Lo preparamos aquí" },
-            { valor: "habilitados", etiqueta: "Habilitados" },
-            { valor: "deshabilitados", etiqueta: "Deshabilitados" },
-          ]}
-        />
+        <div className="supplies-admin__filters" role="group" aria-label="Filtros de insumos">
+          <SelectorBuscable
+            aria-label="Estado"
+            value={filtroEstado === "todos" ? "" : filtroEstado}
+            placeholder="Todos los estados"
+            permiteVaciar
+            opciones={[{ value: "activos", label: "Habilitado" }, { value: "inactivos", label: "Deshabilitado" }]}
+            onChange={value => {
+              setFiltroEstado(value === "activos" || value === "inactivos" ? value : "todos");
+              setPage(1);
+            }}
+          />
+          <SelectorBuscable
+            aria-label="Categoría"
+            title={categoriaNombreEn(categorias, filtroCategoria) || "Todas las categorías"}
+            value={filtroCategoria}
+            placeholder="Todas las categorías"
+            permiteVaciar
+            opciones={opcionesCategoria}
+            onChange={value => { setFiltroCategoria(value); setPage(1); }}
+          />
+          <SelectorBuscable
+            aria-label="Tipo"
+            value={filtroTipo === "todos" ? "" : filtroTipo}
+            placeholder="Todos los tipos"
+            permiteVaciar
+            opciones={[{ value: "insumos", label: "Se compra" }, { value: "productos", label: "Lo preparamos aquí" }]}
+            onChange={value => {
+              setFiltroTipo(value === "insumos" || value === "productos" ? value : "todos");
+              setPage(1);
+            }}
+          />
+          {(insumosStockBajo.length > 0 || filtroStockBajo) && (
+            <button
+              type="button"
+              className="supplies-admin__low-stock"
+              aria-pressed={filtroStockBajo}
+              onClick={() => { setFiltroStockBajo(!filtroStockBajo); setPage(1); }}
+            >
+              <AlertTriangle size={16} aria-hidden="true" />
+              Stock bajo ({insumosStockBajo.length})
+            </button>
+          )}
+        </div>
       </BarraFiltros>
 
       <HojaListado listado="insumos" className="pn-lista--insumos"
-        paginacion={<PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
+        paginacion={!cargando && !errorCarga && <PaginadorGrande pagina={page} total={filtered.length} onCambiar={setPage} />}
       >
         {cargando ? (
           <EsqueletoTarjetas texto="Cargando los insumos…" />
@@ -971,7 +991,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
               Agrega el primero para llevar la cuenta de la bodega.
             </VacioEstado>
           ) : (
-            <SinResultados icono={Package} busqueda={search} sinTexto="No hay insumos con ese filtro" onLimpiar={() => { setSearch(""); setFiltroEstado("todos"); setFiltroTipo("todos"); setFiltroStockBajo(false); setFiltroCategoria(""); setPage(1); }} />
+            <SinResultados icono={Package} busqueda={search} sinTexto="No hay insumos con esos filtros" onLimpiar={limpiarFiltros} />
           )
         ) : (
           paged.map(insumo => {
@@ -980,12 +1000,12 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
               <TarjetaFila
                 key={insumo.id}
                 resaltada={!apagado && estadoStock(insumo) !== "ok" ? "rojo" : undefined}
-                nombre={insumo.nombre}
-                detalle={`${categoriaDe(insumo.categoriaId)} · ${etiquetaTipo(insumo)}`}
+                nombre={<TextoRecortado texto={insumo.nombre} />}
+                detalle={<TextoRecortado texto={`${categoriaDe(insumo.categoriaId)} · ${etiquetaTipo(insumo)}`} />}
                 centro={barraStock(insumo)}
                 estado={<EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Deshabilitado" : "Habilitado"}</EstadoPill>}
                 acciones={
-                  <div className="pn-acciones-icono">
+                  <div className="pn-acciones-icono" role="group" aria-label={`Acciones de ${insumo.nombre}`}>
                     {insumo.tipo === "ProductoInsumo" && (
                       <BotonIcono
                         accion="tanda"

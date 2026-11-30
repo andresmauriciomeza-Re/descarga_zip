@@ -42,13 +42,6 @@ export const NAV_SECTIONS = [
         Icon: Settings,
         permKey: KEY("Configuración", "Roles"),
       },
-    ],
-  },
-  {
-    key: "usuarios",
-    label: "Usuarios",
-    Icon: Users,
-    items: [
       {
         screen: "users" as Screen,
         label: "Usuarios",

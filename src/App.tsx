@@ -2616,6 +2616,8 @@ function AppContent() {
                         insumos={insumos}
                         proveedores={proveedores}
                         ordenesProduccion={ordenesProduccion}
+                        produccionCargando={ordenesCargando}
+                        errorProduccion={errorOrdenes}
                         clientes={clientes}
                         loggedInUser={loggedInUser}
                         loggedInRoleName={loggedInRoleName}
@@ -2962,6 +2964,7 @@ function AppContent() {
                   {screen === "clientes" && (
                     <GestionClientesScreen
                       {...getPerms("clientes")}
+                      puedeVerPedidos={puedeVerVentas}
                       clientes={clientes}
                       setClientes={setClientes}
                       usuarios={usuarios}

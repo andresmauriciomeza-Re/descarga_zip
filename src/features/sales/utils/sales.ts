@@ -63,6 +63,7 @@ export type DevolucionTipo = "producto" | "dinero" | "mixto";
 
 export interface Venta {
   id: string;
+  clienteId?: string;
   usuario: string;
   /** Documento del cliente. Lo piden tanto el checkout del invitado como el
       pedido que crea el administrador, así que en la práctica siempre llega. */
