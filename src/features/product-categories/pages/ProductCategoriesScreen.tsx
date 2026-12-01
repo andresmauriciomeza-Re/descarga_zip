@@ -357,7 +357,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
             <div className="grid gap-5">
               <div className="pn-dos-columnas">
               <SeccionFormulario titulo="Datos de la categoría">
-                <div className="grid gap-4">
+                <div className="pn-grilla pn-grilla--dos">
                   <CampoFormulario etiqueta="Nombre" obligatorio={!fija} ayuda={fija ? "Las categorías originales no cambian de nombre" : "Así sale en el menú"} error={errs.nombre}>
                     {(p) => (
                       <input
@@ -370,15 +370,6 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                       />
                     )}
                   </CampoFormulario>
-                  {!e && <div>
-                    <p className="pn-etiqueta">¿Se ve en el menú?</p>
-                    <OpcionesBotones
-                      etiqueta="Se ve en el menú"
-                      valor={estado}
-                      onChange={v => setFormEstado(v as EstadoCategoria)}
-                      opciones={[{ valor: "Activo", etiqueta: "Sí, mostrarla" }, { valor: "Inactivo", etiqueta: "Todavía no" }]}
-                    />
-                  </div>}
                   <CampoFormulario etiqueta="Descripción" error={errs.descripcion}>
                     {(p) => (
                       <textarea
@@ -390,6 +381,15 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                       />
                     )}
                   </CampoFormulario>
+                  {!e && <div>
+                    <p className="pn-etiqueta">¿Se ve en el menú?</p>
+                    <OpcionesBotones
+                      etiqueta="Se ve en el menú"
+                      valor={estado}
+                      onChange={v => setFormEstado(v as EstadoCategoria)}
+                      opciones={[{ valor: "Activo", etiqueta: "Sí, mostrarla" }, { valor: "Inactivo", etiqueta: "Todavía no" }]}
+                    />
+                  </div>}
                 </div>
               </SeccionFormulario>
 

@@ -1126,8 +1126,13 @@ export function GestionInsumosScreen({ canCreate = true, canEdit = true, canDele
                         />
                       )}
                     </CampoFormulario>
+                    {!esPI && editingId && (
+                      <CampoFormulario etiqueta="Stock actual" ayuda="Esto lo mueven las compras y la cocina, no se cambia aquí.">
+                        {(p) => <input {...p} type="number" value={stockActual === 0 ? "" : stockActual} placeholder="0" disabled />}
+                      </CampoFormulario>
+                    )}
                     {!esPI && presentacionCompra && contenidoIndividual > 0 && unidadesPaquete > 0 && Number.isFinite(stockMinimo) && (
-                      <div className="sm:col-span-2">
+                      <div className="pn-inventario-resumen">
                         <DatosDetalle datos={[
                           { etiqueta: "Contenido por unidad", valor: `${formatoCantidad.format(contenidoIndividual)} ${unidad}` },
                           { etiqueta: "Unidades por paquete", valor: formatoCantidad.format(unidadesPaquete) },
@@ -1138,11 +1143,6 @@ export function GestionInsumosScreen({ canCreate = true, canEdit = true, canDele
                       </div>
                     )}
 
-                    {!esPI && editingId && (
-                      <CampoFormulario etiqueta="Stock actual" ayuda="Esto lo mueven las compras y la cocina, no se cambia aquí.">
-                        {(p) => <input {...p} type="number" value={stockActual === 0 ? "" : stockActual} placeholder="0" disabled />}
-                      </CampoFormulario>
-                    )}
                   </div>
                 </SeccionFormulario>
                 </div>
