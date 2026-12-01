@@ -21,7 +21,13 @@ export default function ChatbotMessages({
   useEffect(() => {
     const container = containerRef.current;
 
-    if (container && shouldScroll.current && (messages.length > 1 || isLoading)) {
+    if (!container) return;
+
+    const hasDialogue = messages.some((message) => message.role === "user");
+    if (!hasDialogue && !isLoading) {
+      container.scrollTop = 0;
+      shouldScroll.current = true;
+    } else if (shouldScroll.current) {
       container.scrollTop = container.scrollHeight;
     }
   }, [messages, isLoading]);
@@ -116,7 +122,7 @@ export default function ChatbotMessages({
                   {isUser ? (
                     <p className="whitespace-pre-wrap">{message.content}</p>
                   ) : (
-                    <ChatbotResponseText text={message.content} />
+                    <ChatbotResponseText text={message.content} rowCount={message.rowCount} />
                   )}
                 </div>
 

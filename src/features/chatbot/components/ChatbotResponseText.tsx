@@ -2,7 +2,7 @@ const bulletPattern = /^[ \t]*[-*•][ \t]+(\S.*)$/u;
 const numberedPattern = /^[ \t]*(\d+)\.[ \t]+(\S.*)$/u;
 const detailPattern = /^([\p{L}][\p{L}\p{N} /()_-]{0,49}):[ \t]+(\S.*)$/u;
 
-export default function ChatbotResponseText({ text }: { text: string }) {
+export default function ChatbotResponseText({ text, rowCount }: { text: string; rowCount?: number }) {
   const paragraphs = text.trim().split(/\r?\n(?:[ \t]*\r?\n)+/);
 
   return (
@@ -41,6 +41,16 @@ export default function ChatbotResponseText({ text }: { text: string }) {
                 </div>
               ))}
             </dl>
+          );
+        }
+
+        // Las herramientas estructuradas entregan un encabezado y una línea
+        // ya formateada por registro. Usamos esas líneas, no los valores crudos.
+        if (index > 0 && index === paragraphs.length - 1 && rowCount === lines.length) {
+          return (
+            <ul key={index} className="list-disc space-y-2 ps-5">
+              {lines.map((line, row) => <li key={row}>{line}</li>)}
+            </ul>
           );
         }
 

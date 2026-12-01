@@ -7,6 +7,9 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 const endpoint = "**/api/chatbot/consulta";
+const endEndpoint = "**/api/chatbot/conversaciones/*";
+const firstId = "a1111111-1111-4111-8111-111111111111";
+const secondId = "b2222222-2222-4222-8222-222222222222";
 const welcome = "¡Hola! Soy el asistente virtual de SIVPRO. Puedo ayudarte a consultar información administrativa de la pizzería La Sirena. ¿En qué puedo ayudarte hoy?";
 const entry = "virtual:chatbot-test";
 let server;
@@ -22,19 +25,35 @@ const fixture = {
   load(id) {
     if (id !== "\0" + entry) return null;
     return `
-      import { createElement as h, StrictMode, useState } from "react";
+      import { createElement as h, StrictMode, useRef, useState } from "react";
       import { createRoot } from "react-dom/client";
       import Chatbot from "/src/features/chatbot/components/Chatbot.tsx";
       import "/src/shared/styles/index.css";
+      import { guardarToken, borrarToken } from "/src/shared/services/authService.ts";
+      import { registrarManejadorCierreSesion } from "/src/shared/services/api.ts";
+
+      guardarToken("fixture-original");
+      registrarManejadorCierreSesion(() => {
+        window.chatbotAuthFailures = (window.chatbotAuthFailures ?? 0) + 1;
+      });
 
       function Fixture() {
         const [session, setSession] = useState({ key: "usuario-a:rol-a", authorized: true });
         const [module, setModule] = useState("inicio");
+        const [access, setAccess] = useState({ "Ventas::Ventas": ["Ver"] });
+        const closeRef = useRef(null);
+        window.setChatbotAccess = setAccess;
+        window.replaceChatbotToken = () => guardarToken("fixture-replacement");
+        window.logoutChatbot = () => {
+          closeRef.current?.();
+          borrarToken();
+          setSession({ key: null, authorized: false });
+        };
         window.setChatbotSession = (key, authorized = true) => setSession({ key, authorized });
         window.showAnotherModule = () => setModule("otro módulo");
         return h("main", { className: "panel-admin", "data-panel-texto-grande": "" },
           h("p", null, module),
-          h(Chatbot, { isAuthorized: session.authorized, sessionKey: session.key })
+          h(Chatbot, { isAuthorized: session.authorized, sessionKey: session.key, access, closeRef })
         );
       }
 
@@ -84,6 +103,7 @@ async function openPage(t, viewport = { width: 1366, height: 768 }) {
   const page = await browser.newPage({ viewport });
   t.after(() => page.close());
   page.setDefaultTimeout(10000);
+  await page.route(endEndpoint, (route) => route.fulfill({ status: 204 }));
   await page.goto(server.resolvedUrls.local[0], { waitUntil: "commit" });
   return page;
 }
@@ -106,7 +126,10 @@ async function assertNewConversation(page) {
   const suggestions = panel.getByRole("region", { name: "¿Qué deseas consultar?" });
   assert.deepEqual(await suggestions.getByRole("button").allTextContents(), [
     "Ventas de hoy",
+    "Pedidos recientes",
     "Pedidos pendientes",
+    "Comparar ventas",
+    "Ventas del mes",
   ]);
   assert.equal(await panel.getByRole("log").locator("p.whitespace-pre-wrap").count(), 1);
   assert.equal(await questionBox(page).inputValue(), "");
@@ -159,13 +182,19 @@ test("reinicia con los tres cierres y conserva el hilo al navegar abierto", asyn
   assert.deepEqual(requests, Array.from({ length: 3 }, () => ({
     question: "Primera línea\nB",
     context: [],
+    conversationId: null,
   })));
 });
 
 test("aborta al cerrar, descarta respuestas tardías y bloquea envíos simultáneos", async (t) => {
   const page = await openPage(t);
   const pending = [];
+  const cleanup = [];
   await page.route(endpoint, (route) => { pending.push(route); });
+  await page.route(endEndpoint, (route) => {
+    cleanup.push(route.request());
+    return route.fulfill({ status: 204 });
+  });
   await openChat(page);
   const first = page.waitForRequest(endpoint);
   await dialog(page).getByRole("button", { name: "Ventas de hoy" }).click();
@@ -187,20 +216,25 @@ test("aborta al cerrar, descarta respuestas tardías y bloquea envíos simultán
   assert.deepEqual((await second).postDataJSON(), {
     question: "¿Cuántos pedidos tenemos pendientes?",
     context: [],
+    conversationId: null,
   });
   await dialog(page).getByRole("status").waitFor();
-  await pending[0].fulfill({ json: { type: "success", message: "Respuesta anterior." } }).catch(() => {});
+  await pending[0].fulfill({ json: { type: "success", message: "Respuesta anterior.", conversationId: firstId } }).catch(() => {});
   assert.equal(await dialog(page).getByText("Respuesta anterior.").count(), 0);
   assert.equal(await dialog(page).getByRole("status").count(), 1);
-  await pending[1].fulfill({ json: { type: "empty", message: "Consulta actual sin registros." } });
+  await pending[1].fulfill({ json: { type: "empty", message: "Consulta actual sin registros.", conversationId: secondId } });
   await dialog(page).getByText("Consulta actual sin registros.").waitFor();
   await dialog(page).getByRole("status").waitFor({ state: "detached" });
   assert.equal(await dialog(page).getByText("Respuesta anterior.").count(), 0);
+  assert.equal(cleanup.length, 0);
 });
 
 test("cancela y aísla conversaciones al cambiar de usuario, rol o sesión", async (t) => {
   const page = await openPage(t);
-  await page.route(endpoint, () => {});
+  await page.route(endpoint, (route) => {
+    if (route.request().postDataJSON().conversationId !== null) return;
+    return route.fulfill({ json: { type: "success", message: "Sesión iniciada.", conversationId: firstId } });
+  });
   for (const [key, authorized] of [
     ["usuario-b:rol-a", true],
     ["usuario-b:rol-b", true],
@@ -209,13 +243,17 @@ test("cancela y aísla conversaciones al cambiar de usuario, rol o sesión", asy
   ]) {
     await openChat(page);
     await assertNewConversation(page);
+    await send(page, "Inicio de conversación");
+    await dialog(page).getByText("Sesión iniciada.").waitFor();
     const incoming = page.waitForRequest(endpoint);
     await send(page, "Consulta de esta sesión");
     const pending = await incoming;
     const aborted = page.waitForEvent("requestfailed", (request) => request === pending);
+    const cleanup = page.waitForRequest(endEndpoint);
     await page.evaluate(([sessionKey, canUseChat]) => window.setChatbotSession(sessionKey, canUseChat), [key, authorized]);
     await dialog(page).waitFor({ state: "detached" });
     assert.match((await aborted).failure().errorText, /ABORTED/);
+    assert.ok((await cleanup).url().endsWith(firstId));
 
     if (!authorized) {
       await page.getByRole("button", { name: "Abrir asistente" }).waitFor({ state: "detached" });
@@ -228,11 +266,12 @@ test("cancela y aísla conversaciones al cambiar de usuario, rol o sesión", asy
   await assertNewConversation(page);
 });
 
-test("distingue resultados de consulta y fallos por el contrato HTTP, y acota el contexto", async (t) => {
+test("distingue resultados de consulta y fallos por el contrato HTTP, y omite el historial visual del contexto", async (t) => {
   const page = await openPage(t);
   const longResponse = "Párrafo de prueba. ".repeat(100).trim();
   const cases = [
     [200, "error", "Orientación para una consulta fuera del alcance.", false],
+    [200, "error", "La operación solicitada está prohibida.", false],
     [200, "clarification", "Indica el periodo.", false],
     [200, "empty", "La consulta no tiene registros.", false],
     [400, "error", "Revisa la pregunta.", false],
@@ -249,7 +288,7 @@ test("distingue resultados de consulta y fallos por el contrato HTTP, y acota el
     const [status, type, message] = cases[payloads.length];
     payloads.push(route.request().postDataJSON());
     return status
-      ? route.fulfill({ status, json: { type, message } })
+      ? route.fulfill({ status, json: { type, message, ...(status === 200 && { conversationId: firstId }) } })
       : route.abort("connectionfailed");
   });
   await openChat(page);
@@ -263,13 +302,13 @@ test("distingue resultados de consulta y fallos por el contrato HTTP, y acota el
     }
     assert.equal(await dialog(page).getByText("Aviso", { exact: true }).count(), notices);
     await dialog(page).getByRole("status").waitFor({ state: "detached" });
-    if (status === 429) await dialog(page).getByText(message, { exact: true }).waitFor();
+    if (status === 429) await dialog(page).getByText(/alcanzó su límite de uso/).waitFor();
   }
 
-  assert.equal(payloads[6].context.length, 6);
-  assert.deepEqual(payloads[6].context.at(-1), { role: "assistant", content: longResponse.slice(0, 1500) });
-  assert.ok(payloads.every(({ context }) => context.length <= 6));
-  assert.ok(payloads[7].context.every(({ content }) => content !== cases[6][2]));
+  assert.equal(payloads[0].conversationId, null);
+  assert.ok(payloads.slice(1).every(({ conversationId }) => conversationId === firstId));
+  assert.ok(payloads.every(({ context }) => context.length === 0));
+  assert.equal(await page.evaluate(() => window.chatbotAuthFailures), 1);
 });
 
 test("mantiene encabezado y entrada visibles en escritorio y móvil y renderiza texto seguro", async (t) => {
@@ -282,13 +321,20 @@ test("mantiene encabezado y entrada visibles en escritorio y móvil y renderiza 
     "Fecha: 01/12/2026\nEstado: Por entregar\nTotal bruto registrado: $ 12.345,00.",
     literal,
     "Prosa de prueba. ".repeat(80),
+    "Registro de ejemplo · Activo\nRegistro de ejemplo · Inactivo",
   ].join("\n\n");
   await page.route(endpoint, (route) => route.fulfill({
-    json: { type: "success", message: formattedText },
+    json: { type: "success", message: formattedText, conversationId: firstId,
+      data: { rows: [{ campoInterno: "NO MOSTRAR" }, {}] } },
   }));
 
   for (const viewport of [
+    { width: 1920, height: 1080 },
     { width: 1366, height: 768 },
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 844 },
     { width: 375, height: 667 },
     { width: 320, height: 568 },
     { width: 667, height: 375 },
@@ -315,7 +361,8 @@ test("mantiene encabezado y entrada visibles en escritorio y móvil y renderiza 
     await send(page, "Consulta el resumen");
     await panel.getByText(literal, { exact: true }).waitFor();
     assert.equal(await panel.locator("img").count(), 0);
-    assert.equal(await panel.getByRole("listitem").count(), 4);
+    assert.equal(await panel.getByRole("listitem").count(), 6);
+    assert.equal(await panel.getByText("NO MOSTRAR").count(), 0);
     assert.equal(await panel.locator("dt").count(), 3);
     const scroll = await region.evaluate((element) => ({
       top: element.scrollTop,
@@ -333,4 +380,166 @@ test("mantiene encabezado y entrada visibles en escritorio y móvil y renderiza 
     await page.keyboard.press("Escape");
     await panel.waitFor({ state: "detached" });
   }
+});
+
+test("reutiliza el UUID y cierra remotamente por cada control sin esperar el DELETE", async (t) => {
+  const page = await openPage(t);
+  const payloads = [];
+  const cleanup = [];
+  await page.route(endpoint, (route) => {
+    payloads.push(route.request().postDataJSON());
+    return route.fulfill({ json: { type: "success", message: "Consulta de prueba terminada.", conversationId: firstId } });
+  });
+  await page.route(endEndpoint, (route) => { cleanup.push(route); });
+  for (const close of [
+    () => dialog(page).getByRole("button", { name: "Cerrar conversación" }).click(),
+    () => page.getByRole("button", { name: "Cerrar asistente" }).click(),
+    () => questionBox(page).press("Escape"),
+  ]) {
+    await openChat(page);
+    await assertNewConversation(page);
+    await send(page, "Primera consulta");
+    await dialog(page).getByText("Consulta de prueba terminada.", { exact: true }).waitFor();
+    await send(page, "Seguimiento");
+    await dialog(page).getByText("Consulta de prueba terminada.", { exact: true }).nth(1).waitFor();
+    const pending = page.waitForRequest(endEndpoint);
+    await close();
+    await dialog(page).waitFor({ state: "detached" });
+    const request = await pending;
+    assert.equal(request.method(), "DELETE");
+    assert.equal(new URL(request.url()).pathname, "/api/chatbot/conversaciones/" + firstId);
+    assert.equal(request.headers().authorization, "Bearer fixture-original");
+  }
+
+  await openChat(page);
+  await assertNewConversation(page);
+  await Promise.all(cleanup.map((route, index) => route.fulfill({ status: [204, 410, 401][index] })));
+  await assertNewConversation(page);
+  assert.equal(cleanup.length, 3);
+  assert.deepEqual(payloads.map(({ conversationId }) => conversationId), [null, firstId, null, firstId, null, firstId]);
+  const storage = await page.evaluate(() => ({
+    local: Object.keys(localStorage), session: Object.keys(sessionStorage),
+  }));
+  assert.deepEqual(storage, { local: ["sivpro.token.v1"], session: [] });
+});
+
+test("410 reinicia sin reintentar y rechaza UUID inválidos o ajenos a la respuesta", async (t) => {
+  const page = await openPage(t);
+  const payloads = [];
+  const responses = [
+    [200, "no-es-un-uuid", "Contenido con UUID inválido"],
+    [200, firstId, "Primer resultado válido"],
+    [200, secondId, "Contenido de otra conversación"],
+    [410, undefined, "Detalle interno de expiración"],
+    [200, secondId, "Resultado de la conversación nueva"],
+  ];
+  await page.route(endpoint, (route) => {
+    const [status, conversationId, message] = responses[payloads.length];
+    payloads.push(route.request().postDataJSON());
+    return route.fulfill({ status, json: { type: status === 200 ? "success" : "error", conversationId, message } });
+  });
+  await openChat(page);
+  await send(page, "Consulta con UUID inválido");
+  await dialog(page).getByText("Aviso", { exact: true }).waitFor();
+  assert.equal(await dialog(page).getByText("Contenido con UUID inválido").count(), 0);
+  await send(page, "Iniciar");
+  await dialog(page).getByText("Primer resultado válido").waitFor();
+  await send(page, "Verificar aislamiento");
+  await dialog(page).getByText("Aviso", { exact: true }).nth(1).waitFor();
+  assert.equal(await dialog(page).getByText("Contenido de otra conversación").count(), 0);
+  await send(page, "Seguimiento vencido");
+  await dialog(page).getByText(/La conversación anterior ha finalizado/).waitFor();
+  assert.equal(payloads.length, 4);
+  assert.equal(await dialog(page).getByText("Primer resultado válido").count(), 0);
+  assert.equal(await dialog(page).getByText("Aviso", { exact: true }).count(), 0);
+  assert.equal(await dialog(page).getByText(welcome, { exact: true }).count(), 1);
+  await dialog(page).getByRole("button", { name: "Pedidos recientes" }).waitFor();
+  assert.equal(await questionBox(page).inputValue(), "");
+  await send(page, "Inicio explícito");
+  await dialog(page).getByText("Resultado de la conversación nueva").waitFor();
+  assert.deepEqual(payloads.map(({ conversationId }) => conversationId), [null, null, firstId, firstId, null]);
+});
+
+test("usa el JWT de origen al cerrar sesión y un 401 tardío no afecta a la cuenta nueva", async (t) => {
+  const page = await openPage(t);
+  let deleteRoute;
+  await page.route(endpoint, (route) => route.fulfill({
+    json: { type: "success", message: "Respuesta de la sesión inicial.", conversationId: firstId },
+  }));
+  await page.route(endEndpoint, (route) => { deleteRoute = route; });
+  await openChat(page);
+  await send(page, "Consulta inicial");
+  await dialog(page).getByText("Respuesta de la sesión inicial.").waitFor();
+
+  const pending = page.waitForRequest(endEndpoint);
+  await page.evaluate(() => {
+    window.logoutChatbot();
+    window.replaceChatbotToken();
+    window.setChatbotSession("usuario-nuevo:rol-a");
+  });
+  const request = await pending;
+  assert.equal(request.headers().authorization, "Bearer fixture-original");
+  await openChat(page);
+  await assertNewConversation(page);
+  const response = page.waitForResponse(endEndpoint);
+  await deleteRoute.fulfill({ status: 401, json: { error: { code: "TOKEN_EXPIRADO" } } });
+  await response;
+  assert.equal(await page.evaluate(() => localStorage.getItem("sivpro.token.v1")), "fixture-replacement");
+  assert.equal(await page.evaluate(() => window.chatbotAuthFailures), undefined);
+});
+
+test("filtra sugerencias por permiso activo y deja seis inicialmente visibles", async (t) => {
+  const page = await openPage(t);
+  await openChat(page);
+  const panel = dialog(page);
+  await panel.getByRole("button", { name: "Pedidos recientes" }).waitFor();
+  assert.equal(await panel.getByRole("button", { name: "Pedidos y clientes" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Producción de hoy" }).count(), 0);
+
+  await page.evaluate(() => window.setChatbotAccess({
+    "Ventas::Ventas": ["Ver"],
+    "Ventas::Clientes": ["Ver"],
+    "Producción::Orden de Producción": ["Ver"],
+    "Compras::Compra": ["Ver"],
+    "Compras::Insumos": ["Ver"],
+    "Compras::Proveedores": ["Crear"],
+  }));
+  const suggestions = panel.getByRole("region", { name: "¿Qué deseas consultar?" });
+  await panel.getByRole("button", { name: "Producción de hoy" }).waitFor();
+  assert.equal(await suggestions.locator("button").count(), 7);
+  await suggestions.getByRole("button", { name: "Más sugerencias" }).click();
+  await panel.getByRole("button", { name: "Pedidos y clientes" }).waitFor();
+  assert.equal(await panel.getByRole("button", { name: "Ventas de hoy" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Proveedores activos" }).count(), 0);
+  await page.evaluate(() => window.setChatbotAccess({ "Ventas::Ventas": ["Ver"] }));
+  await panel.getByRole("button", { name: "Ventas de hoy" }).waitFor();
+  assert.equal(await panel.getByRole("button", { name: "Producción de hoy" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Pedidos y clientes" }).count(), 0);
+});
+
+test("mantiene visible el campo cuando el teclado reduce el área visible", async (t) => {
+  const page = await openPage(t, { width: 390, height: 844 });
+  await openChat(page);
+  const input = questionBox(page);
+  await input.focus();
+  await page.evaluate(() => {
+    Object.defineProperties(visualViewport, {
+      height: { configurable: true, value: 390 },
+      offsetTop: { configurable: true, value: 20 },
+    });
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+
+  const visible = await dialog(page).evaluate((panel) => {
+    const rect = panel.getBoundingClientRect();
+    return { top: rect.top, bottom: rect.bottom, keyboard: panel.hasAttribute("data-keyboard") };
+  });
+  assert.equal(visible.keyboard, true);
+  assert.ok(visible.top >= 20 && visible.bottom <= 410);
+  await page.evaluate(() => {
+    delete visualViewport.height;
+    delete visualViewport.offsetTop;
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  assert.equal(await dialog(page).getAttribute("data-keyboard"), null);
 });

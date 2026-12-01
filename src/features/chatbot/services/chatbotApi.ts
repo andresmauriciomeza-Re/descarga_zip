@@ -1,31 +1,35 @@
 import { isAxiosError } from "axios";
 import api from "@/shared/services/api";
 
-export const CHATBOT_ENDPOINT = "/api/chatbot/consulta";
+const CHATBOT_BASE = "/api/chatbot";
 export const CHATBOT_MAX_QUESTION_LENGTH = 500;
-export const CHATBOT_MAX_CONTEXT_MESSAGES = 6;
-export const CHATBOT_MAX_CONTEXT_MESSAGE_LENGTH = 1500;
+// El servidor aplica su propio plazo de 10 s. El margen permite recibir su 504.
+const REQUEST_TIMEOUT = 12_000;
 
-export interface ChatbotContextMessage {
-  role: "user" | "assistant";
-  content: string;
-}
+declare const conversationIdBrand: unique symbol;
+export type ConversationId = string & { readonly [conversationIdBrand]: true };
 
-export interface ChatbotRequest {
+interface ChatbotRequest {
   question: string;
-  context: ChatbotContextMessage[];
+  context: [];
+  conversationId: ConversationId | null;
 }
 
 const resultTypes = ["success", "clarification", "empty", "error"] as const;
-export type ChatbotResultType = (typeof resultTypes)[number];
+type ChatbotResultType = (typeof resultTypes)[number];
 
-export interface ChatbotResponse {
+interface ChatbotMessage {
   type: ChatbotResultType;
   message: string;
 }
 
+interface ChatbotResponse extends ChatbotMessage {
+  conversationId?: ConversationId;
+  data?: { rows: ReadonlyArray<Record<string, unknown>> };
+}
+
 export class ChatbotApiError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly status?: number) {
     super(message);
     this.name = "ChatbotApiError";
   }
@@ -35,63 +39,84 @@ const httpErrorMessages: Partial<Record<number, string>> = {
   400: "No se pudo procesar la pregunta. Revísala y vuelve a intentarlo.",
   401: "Tu sesión ya no es válida. Inicia sesión nuevamente.",
   403: "No tienes permiso para realizar esta consulta.",
-  429: "Has enviado demasiadas consultas. Espera un momento y vuelve a intentarlo.",
+  410: "La conversación anterior ha finalizado. Puedes comenzar una nueva consulta.",
+  429: "El asistente alcanzó su límite de uso o está ocupado. Inténtalo en unos momentos.",
   500: "El asistente tuvo un problema. Vuelve a intentarlo más tarde.",
   502: "El asistente no pudo completar la consulta. Vuelve a intentarlo en unos momentos.",
   503: "El asistente no está disponible temporalmente. Vuelve a intentarlo más tarde.",
   504: "El asistente tardó demasiado en responder. Vuelve a intentarlo.",
 };
 
-function isChatbotResponse(data: unknown): data is ChatbotResponse {
-  return (
-    typeof data === "object" &&
-    data !== null &&
-    "type" in data &&
-    resultTypes.some((type) => type === data.type) &&
-    "message" in data &&
-    typeof data.message === "string" &&
-    data.message.trim().length > 0
-  );
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isChatbotMessage(body: unknown): body is ChatbotMessage & Record<string, unknown> {
+  return isRecord(body) && resultTypes.some((type) => type === body.type) &&
+    typeof body.message === "string" && body.message.trim().length > 0;
+}
+
+function isConversationId(value: unknown): value is ConversationId {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+}
+
+function chatbotPath(path: string) {
+  return (/\/api\/*$/.test(api.defaults.baseURL ?? "") ? CHATBOT_BASE.slice(4) : CHATBOT_BASE) + path;
+}
+
+export async function endChatbotConversation(id: ConversationId, sessionToken: string): Promise<void> {
+  const { status } = await api.delete(chatbotPath("/conversaciones/" + id), {
+    sessionToken,
+    timeout: REQUEST_TIMEOUT,
+    // Un 401 de limpieza en segundo plano no debe cerrar una sesión desde un panel ya cerrado.
+    validateStatus: (status) => status === 204 || status === 410 || status === 401,
+  });
+  if (status === 401) throw new ChatbotApiError(httpErrorMessages[401], status);
 }
 
 export async function sendChatbotQuestion(
   request: ChatbotRequest,
-  signal?: AbortSignal
+  sessionToken: string,
+  signal: AbortSignal,
 ): Promise<ChatbotResponse> {
-  const endpoint = /\/api\/*$/.test(api.defaults.baseURL ?? "")
-    ? CHATBOT_ENDPOINT.slice("/api".length)
-    : CHATBOT_ENDPOINT;
-
-  let data: unknown;
-
+  let body: unknown;
   try {
-    ({ data } = await api.post<unknown>(endpoint, request, { signal }));
+    ({ data: body } = await api.post<unknown>(chatbotPath("/consulta"), request, {
+      signal,
+      sessionToken,
+      timeout: REQUEST_TIMEOUT,
+    }));
   } catch (error) {
-    // El interceptor compartido conserva el error HTTP original como causa.
     const cause = error instanceof Error && "cause" in error ? error.cause : error;
-    if (!isAxiosError(cause) || signal?.aborted) throw error;
+    if (!isAxiosError(cause) || signal.aborted) throw error;
 
     const status = cause.response?.status;
-    const body = cause.response?.data;
-    const message = isChatbotResponse(body) && body.type === "error"
-      ? body.message
-      : undefined;
-
+    const response = cause.response?.data;
     if (status === 400 || status === 403) {
-      return { type: "error", message: message ?? httpErrorMessages[status] };
+      return {
+        type: "error",
+        message: isChatbotMessage(response) ? response.message : httpErrorMessages[status],
+      };
     }
 
     throw new ChatbotApiError(
-      (status === 429 ? message : undefined) ??
-        httpErrorMessages[status ?? 0] ??
-        "No se pudo consultar al asistente en este momento. Vuelve a intentarlo."
+      httpErrorMessages[status ?? (cause.code === "ECONNABORTED" || cause.code === "ETIMEDOUT" ? 504 : 0)] ??
+        "No se pudo consultar al asistente en este momento. Vuelve a intentarlo.",
+      status,
     );
   }
 
-  // El backend también usa HTTP 200 con type "error" para una consulta fuera de alcance.
-  if (!isChatbotResponse(data)) {
+  if (!isChatbotMessage(body) || !isConversationId(body.conversationId) ||
+      (request.conversationId !== null && request.conversationId !== body.conversationId)) {
     throw new ChatbotApiError("El asistente devolvió una respuesta con un formato inesperado.");
   }
 
-  return data;
+  const rows = isRecord(body.data) ? body.data.rows : undefined;
+  return {
+    type: body.type,
+    message: body.message,
+    conversationId: body.conversationId,
+    data: body.type === "success" && Array.isArray(rows) && rows.every(isRecord) ? { rows } : undefined,
+  };
 }

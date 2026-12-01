@@ -10,9 +10,10 @@ import {
 import {
   sendChatbotQuestion,
   ChatbotApiError,
-  CHATBOT_MAX_CONTEXT_MESSAGES,
-  CHATBOT_MAX_CONTEXT_MESSAGE_LENGTH,
+  endChatbotConversation,
+  type ConversationId,
 } from "../services/chatbotApi";
+import { obtenerToken } from "@/shared/services/authService";
 
 export interface ChatMessage {
   id: string;
@@ -20,6 +21,7 @@ export interface ChatMessage {
   content: string;
   time: string;
   kind: "normal" | "welcome" | "error";
+  rowCount?: number;
 }
 
 interface ChatbotState {
@@ -30,7 +32,7 @@ interface ChatbotState {
 type ChatbotAction =
   | { type: "ADD_MESSAGE"; payload: ChatMessage }
   | { type: "SET_LOADING"; payload: boolean }
-  | { type: "RESET" };
+  | { type: "RESET"; notice?: string };
 
 function getCurrentTime(): string {
   return new Date().toLocaleTimeString("es-CO", {
@@ -83,8 +85,11 @@ function chatbotReducer(
         isLoading: action.payload,
       };
 
-    case "RESET":
-      return createInitialState();
+    case "RESET": {
+      const initial = createInitialState();
+      if (action.notice) initial.messages.push(createMessage("assistant", action.notice));
+      return initial;
+    }
 
     default:
       return state;
@@ -102,20 +107,34 @@ export default function useChatbot(maxLength?: number) {
   );
 
   const requestRef = useRef<AbortController | null>(null);
-  const cancelRequest = useCallback(() => {
+  const conversationRef = useRef<{ id: ConversationId; token: string } | null>(null);
+
+  const releaseConversation = useCallback(() => {
+    const conversation = conversationRef.current;
+    conversationRef.current = null;
     const controller = requestRef.current;
     requestRef.current = null;
     controller?.abort();
+
+    if (conversation && obtenerToken() === conversation.token) {
+      void endChatbotConversation(conversation.id, conversation.token).catch(() => {
+        // El cierre local ya ocurrió. El servidor libera el contexto al vencer.
+      });
+    }
   }, []);
+
+  const restartConversation = useCallback((notice?: string) => {
+    releaseConversation();
+    dispatch({ type: "RESET", notice });
+    setQuestion("");
+  }, [releaseConversation]);
 
   const openChatbot = () => setIsOpen(true);
 
   const closeChatbot = useCallback(() => {
-    cancelRequest();
-    dispatch({ type: "RESET" });
-    setQuestion("");
+    restartConversation();
     setIsOpen(false);
-  }, [cancelRequest]);
+  }, [restartConversation]);
 
   const sendQuestion = async (suggestedQuestion?: string) => {
     const text = (suggestedQuestion ?? question).trim();
@@ -128,17 +147,22 @@ export default function useChatbot(maxLength?: number) {
       return;
     }
 
+    const token = obtenerToken();
+    const conversation = conversationRef.current;
+    if (conversation && conversation.token !== token) {
+      restartConversation("Tu sesión cambió. Puedes comenzar una nueva consulta.");
+      return;
+    }
+    if (!token) {
+      dispatch({
+        type: "ADD_MESSAGE",
+        payload: createMessage("assistant", "Tu sesión ya no es válida. Inicia sesión nuevamente.", "error"),
+      });
+      return;
+    }
+
     const controller = new AbortController();
-
     requestRef.current = controller;
-
-    const context = state.messages
-      .filter((message) => message.kind === "normal")
-      .slice(-CHATBOT_MAX_CONTEXT_MESSAGES)
-      .map((message) => ({
-        role: message.role,
-        content: message.content.slice(0, CHATBOT_MAX_CONTEXT_MESSAGE_LENGTH),
-      }));
 
     dispatch({
       type: "ADD_MESSAGE",
@@ -156,8 +180,10 @@ export default function useChatbot(maxLength?: number) {
       const response = await sendChatbotQuestion(
         {
           question: text,
-          context,
+          context: [],
+          conversationId: conversation?.id ?? null,
         },
+        token,
         controller.signal
       );
 
@@ -165,12 +191,33 @@ export default function useChatbot(maxLength?: number) {
         return;
       }
 
+      if (obtenerToken() !== token) {
+        restartConversation("Tu sesión cambió. Puedes comenzar una nueva consulta.");
+        return;
+      }
+
+      if (response.conversationId) {
+        conversationRef.current = { id: response.conversationId, token };
+      }
       dispatch({
         type: "ADD_MESSAGE",
-        payload: createMessage("assistant", response.message),
+        payload: {
+          ...createMessage("assistant", response.message),
+          rowCount: response.data?.rows.length,
+        },
       });
     } catch (error) {
       if (requestRef.current !== controller) {
+        return;
+      }
+
+      if (obtenerToken() !== token) {
+        restartConversation("Tu sesión cambió. Puedes comenzar una nueva consulta.");
+        return;
+      }
+      if (error instanceof ChatbotApiError && error.status === 410) {
+        conversationRef.current = null;
+        restartConversation(error.message);
         return;
       }
 
@@ -199,7 +246,7 @@ export default function useChatbot(maxLength?: number) {
     }
   };
 
-  useLayoutEffect(() => cancelRequest, [cancelRequest]);
+  useLayoutEffect(() => releaseConversation, [releaseConversation]);
 
   return {
     isOpen,

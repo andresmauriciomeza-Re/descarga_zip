@@ -1,5 +1,6 @@
 
-import { useEffect, useRef } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import type { AccesosMap } from "@/features/roles/utils/roles";
 
 import ChatbotButton from "./ChatbotButton";
 import ChatbotHeader from "./ChatbotHeader";
@@ -13,15 +14,21 @@ import useChatbot from "../hooks/useChatbot";
 interface ChatbotProps {
   isAuthorized: boolean;
   sessionKey: string | null;
+  access: AccesosMap;
+  closeRef?: Ref<() => void>;
   maxQuestionLength?: number;
 }
 
 interface ChatbotPanelProps {
+  access: AccesosMap;
+  closeRef?: Ref<() => void>;
   maxQuestionLength?: number;
 }
 
 function ChatbotPanel({
   maxQuestionLength,
+  access,
+  closeRef,
 }: ChatbotPanelProps) {
   const {
     isOpen,
@@ -33,6 +40,8 @@ function ChatbotPanel({
     closeChatbot,
     sendQuestion,
   } = useChatbot(maxQuestionLength);
+
+  useImperativeHandle(closeRef, () => closeChatbot, [closeChatbot]);
 
   const panelRef = useRef<HTMLElement>(null);
   const launcherRef = useRef<HTMLDivElement>(null);
@@ -69,6 +78,31 @@ function ChatbotPanel({
     };
   }, [isOpen, closeChatbot]);
 
+  useEffect(() => {
+    const panel = panelRef.current;
+    const viewport = window.visualViewport;
+    if (!isOpen || !panel || !viewport) return;
+
+    const adjustToViewport = () => {
+      // En móvil el teclado puede reducir solo el área visible, no 100dvh.
+      const keyboardIsVisible = viewport.scale === 1 && window.innerHeight - viewport.height > 100;
+      panel.toggleAttribute("data-keyboard", keyboardIsVisible);
+      if (keyboardIsVisible) {
+        const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+        panel.style.setProperty("--chatbot-visible-bottom", bottom + "px");
+        panel.style.setProperty("--chatbot-visible-height", viewport.height + "px");
+      }
+    };
+
+    adjustToViewport();
+    viewport.addEventListener("resize", adjustToViewport);
+    viewport.addEventListener("scroll", adjustToViewport);
+    return () => {
+      viewport.removeEventListener("resize", adjustToViewport);
+      viewport.removeEventListener("scroll", adjustToViewport);
+    };
+  }, [isOpen]);
+
   const hasUserMessages = messages.some(
     (message) => message.role === "user"
   );
@@ -88,6 +122,8 @@ function ChatbotPanel({
             sm:bottom-[calc(6rem+env(safe-area-inset-bottom))] sm:right-6
             grid h-[650px] max-h-[calc(100dvh-5.75rem-env(safe-area-inset-bottom))]
             sm:max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom))]
+            data-[keyboard]:bottom-[calc(var(--chatbot-visible-bottom)+.75rem)]
+            data-[keyboard]:max-h-[calc(var(--chatbot-visible-height)-1.5rem)]
             w-[420px] max-w-[calc(100vw-1.5rem)] grid-rows-[auto_minmax(0,1fr)_auto]
             overflow-hidden rounded-2xl border bg-background shadow-2xl outline-none
           "
@@ -100,6 +136,7 @@ function ChatbotPanel({
           >
             {!hasUserMessages && (
               <SuggestedQuestions
+                access={access}
                 onSelect={(text) => {
                   panelRef.current?.focus({ preventScroll: true });
                   void sendQuestion(text);
@@ -133,6 +170,8 @@ function ChatbotPanel({
 export default function Chatbot({
   isAuthorized,
   sessionKey,
+  access,
+  closeRef,
   maxQuestionLength = CHATBOT_MAX_QUESTION_LENGTH,
 }: ChatbotProps) {
   if (!isAuthorized || !sessionKey) {
@@ -142,6 +181,8 @@ export default function Chatbot({
   return (
     <ChatbotPanel
       key={sessionKey}
+      access={access}
+      closeRef={closeRef}
       maxQuestionLength={Math.min(maxQuestionLength, CHATBOT_MAX_QUESTION_LENGTH)}
     />
   );
