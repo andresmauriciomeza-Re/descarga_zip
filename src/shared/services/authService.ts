@@ -121,6 +121,7 @@ export interface ClienteListadoApi {
   id_rol: string | number;
   rol: string;
   rol_estado: boolean;
+  cuenta_protegida?: boolean;
   /** Pedidos del cliente (tb_venta sin estado 'Anulado'); los cuenta el backend. */
   pedidos?: number | string | null;
 }
@@ -197,13 +198,17 @@ export async function crearCliente(datos: {
 }
 
 export async function editarCliente(id: string, datos: {
-  nombre: string; correo: string; telefono: string;
+  nombre: string; correo: string | null; telefono: string | null;
 }): Promise<void> {
   await api.put(`/clientes/${encodeURIComponent(id)}`, datos);
 }
 
 export async function cambiarEstadoCliente(id: string, estado: boolean): Promise<void> {
   await api.patch(`/clientes/${encodeURIComponent(id)}/estado`, { estado });
+}
+
+export async function eliminarCliente(id: string): Promise<void> {
+  await api.delete(`/clientes/${encodeURIComponent(id)}`);
 }
 
 export interface ClientePorDocumentoApi {

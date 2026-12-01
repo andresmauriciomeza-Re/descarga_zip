@@ -121,6 +121,7 @@ export function ventaApiAVenta(row: VentaApi): Venta {
     id: String(row.id_venta),
     clienteId: String(row.id_cliente),
     usuario: row.cliente_nombre ?? 'Cliente',
+    correoCliente: row.correo ?? undefined,
     documento: row.id_usuario ?? undefined,
     fecha: formatDateBogota(row.fecha),
     fechaCompletado: row.estado === "Completado" ? row.fecha_estado_local?.slice(0, 10) : undefined,

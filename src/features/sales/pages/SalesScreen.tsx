@@ -34,7 +34,7 @@ import type { OrdenProduccion } from "@/features/production-orders/utils/product
 import { buscarClientePorDocumento, buscarClientesPorNombre, listarClientes, type ClienteListadoApi, type ClientePorNombreApi } from "@/shared/services/authService";
 import type { ApiErrorConEstado } from "@/types/api";
 import { hoyISO } from "@/shared/utils/dates";
-import { imprimirFactura } from "@/features/sales/services/saleInvoice";
+import { descargarTirillaPDF, enviarTirillaPorCorreo, imprimirFactura, type AnchoTirilla } from "@/features/sales/services/saleInvoice";
 import { exportToExcel } from "@/features/sales/services/exportExcel";
 import { adelantarVentaApi, crearVentaPanel, anularVentaApi, marcarDevolucionApi, marcarVentaListaApi, obtenerVentaPanel, obtenerVentasPanel, verificarVentaApi, confirmarPagoVenta, obtenerPagosVenta, type ResumenPagosVenta } from "@/features/sales/services/salesApi";
 import { useSubirArchivo } from "@/shared/hooks/useFileUpload";
@@ -46,7 +46,7 @@ import { ConfirmModal } from "@/features/sales/components/ConfirmModal";
 import { CampoComprobante } from "@/features/sales/components/ReceiptField";
 import { PagoPill } from "@/features/sales/components/PaymentPill";
 import { VentanaAccesible } from "@/shared/components/panel/ConfirmDialog";
-import { Asterisco, TextoError } from "@/shared/components/panel/FormField";
+import { Asterisco, CampoFormulario, TextoError } from "@/shared/components/panel/FormField";
 
 const SERIF = "var(--font-titulo)";
 const MONO = "var(--font-texto)";
@@ -1260,6 +1260,8 @@ const hoyFecha = () => {
 // ─────────────────────────── VENTAS SCREEN ───────────────────────────
 
 export function VentasScreen({
+  pedidoInicial,
+  onPedidoInicialAbierto,
   cargando = false,
   errorCarga,
   onReintentar,
@@ -1274,6 +1276,8 @@ export function VentasScreen({
   canEdit = true,
   canExportExcel = true,
 }: {
+  pedidoInicial?: Venta | null;
+  onPedidoInicialAbierto?: () => void;
   cargando?: boolean;
   errorCarga?: string | null;
   onReintentar?: () => void;
@@ -1291,9 +1295,7 @@ export function VentasScreen({
 }) {
   const { search, setSearch, estadoFiltro, setEstadoFiltro, page, setPage, filtered, paged } = useSales(pedidos);
   const [showCreate, setShowCreate] = useState(false);
-  const [detailItem, setDetailItem] = useState<Venta | null>(
-    null,
-  );
+  const [detailItem, setDetailItem] = useState<Venta | null>(null);
   // ── Verificación de pago ──
   // Motivo elegido en el modal de rechazo (vacío = ninguno todavía).
   const [motivoSel, setMotivoSel] = useState<MotivoRechazoOpcion | "">("");
@@ -1411,6 +1413,40 @@ export function VentasScreen({
   const [visorSrc, setVisorSrc] = useState<string | null>(null);
   /** Venta cuya factura se va a emitir. */
   const [facturaVenta, setFacturaVenta] = useState<Venta | null>(null);
+  const [anchoTirilla, setAnchoTirilla] = useState<AnchoTirilla>(80);
+  const [correoTirilla, setCorreoTirilla] = useState("");
+  const [errorTirilla, setErrorTirilla] = useState("");
+  const [accionTirilla, setAccionTirilla] = useState<"descargar" | "imprimir" | "correo" | null>(null);
+  const tirillaEnCurso = useRef(false);
+
+  const abrirTirilla = (venta: Venta) => {
+    setAnchoTirilla(80);
+    setCorreoTirilla(venta.correoCliente ?? "");
+    setErrorTirilla("");
+    setFacturaVenta(venta);
+  };
+  const cerrarTirilla = () => {
+    if (!tirillaEnCurso.current) setFacturaVenta(null);
+  };
+  const ejecutarTirilla = async (accion: NonNullable<typeof accionTirilla>) => {
+    if (!facturaVenta || tirillaEnCurso.current || (accion === "correo" && !canEdit)) return;
+    tirillaEnCurso.current = true;
+    setAccionTirilla(accion);
+    setErrorTirilla("");
+    try {
+      if (accion === "descargar") await descargarTirillaPDF(facturaVenta.id, anchoTirilla);
+      else if (accion === "imprimir") await imprimirFactura(facturaVenta.id, anchoTirilla);
+      else {
+        await enviarTirillaPorCorreo(facturaVenta.id, correoTirilla.trim(), anchoTirilla);
+        toast.success("El proveedor de correo aceptó el envío del comprobante.");
+      }
+    } catch (error) {
+      setErrorTirilla(error instanceof Error ? error.message : "No se pudo procesar el comprobante.");
+    } finally {
+      tirillaEnCurso.current = false;
+      setAccionTirilla(null);
+    }
+  };
 
   /** Última hora registrada en el historial: es la hora en que se colocó el
       estado actual y la que se muestra a la derecha de la columna Estado. */
@@ -1436,6 +1472,11 @@ export function VentasScreen({
     resetVerificacion();
     setDetailItem(v);
   };
+  useEffect(() => {
+    if (!pedidoInicial || operacionPagoRef.current) return;
+    abrirDetalle(pedidoInicial);
+    onPedidoInicialAbierto?.();
+  }, [pedidoInicial, onPedidoInicialAbierto, operacionPago]);
   const cerrarDetalle = () => {
     if (operacionPagoRef.current) return;
     resetVerificacion();
@@ -2009,7 +2050,7 @@ export function VentasScreen({
                   {botonPrincipalVenta(p)}
                   <BotonIcono accion="ver" texto="verPedido" onClick={() => abrirDetalle(p)} />
                   {!["Por verificar", "En espera", "Anulado", "Devolucion"].includes(p.estado) && (
-                    <BotonIcono accion="imprimir" texto="imprimirFactura" onClick={() => setFacturaVenta(p)} />
+                    <BotonIcono accion="imprimir" texto="imprimirFactura" onClick={() => abrirTirilla(p)} />
                   )}
                   {canEdit && p.estado === "Completado" && (
                     <BotonIcono accion="devolver" texto="clienteDevolvio" onClick={() => setVentaDevolver(p)} />
@@ -2698,13 +2739,13 @@ export function VentasScreen({
       {/* ── Elegir cómo emitir la factura ── */}
       <AnimatePresence>
         {facturaVenta && (
-          <VentanaAccesible onCerrar={() => setFacturaVenta(null)} className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <VentanaAccesible onCerrar={cerrarTirilla} className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               transition={{ duration: 0.16 }}
-              className="bg-card rounded-2xl w-full max-w-md shadow-2xl border border-border overflow-hidden"
+              className="pn-cuadro-admin bg-card rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl border border-border"
             >
               <div className="flex items-center justify-between px-5 py-4 border-b border-border">
                 <div className="flex items-center gap-2 min-w-0">
@@ -2712,67 +2753,47 @@ export function VentasScreen({
                     <Printer className="w-5 h-5 text-violet-600 dark:text-violet-400" />
                   </div>
                   <div className="min-w-0">
-                    <p data-titulo className="text-sm font-bold text-foreground">Imprimir factura</p>
+                    <p data-titulo className="text-base font-bold text-foreground">Comprobante de venta</p>
                     <p className="text-xs text-muted-foreground truncate">
                       Pedido #{facturaVenta.id} · {facturaVenta.usuario}
                     </p>
                   </div>
                 </div>
                 <button aria-label="Cerrar"
-                  onClick={() => setFacturaVenta(null)}
+                  disabled={!!accionTirilla}
+                  onClick={cerrarTirilla}
                   className="p-1.5 max-md:p-3.5 max-md:-m-2 rounded-lg hover:bg-muted cursor-pointer text-muted-foreground shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-4 space-y-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    toast.error("El envío de facturas por correo aún no está disponible.");
-                  }}
-                  className="w-full flex items-center gap-3 p-3.5 text-left bg-card border border-border rounded-xl hover:border-sky-400 hover:bg-sky-500/5 transition-colors cursor-pointer"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5 text-sky-600 dark:text-sky-400" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">
-                      Enviar factura al correo
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Envío por correo no disponible
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    imprimirFactura(facturaVenta);
-                    toast.success("Enviando a la impresora");
-                    setFacturaVenta(null);
-                  }}
-                  className="w-full flex items-center gap-3 p-3.5 text-left bg-card border border-border rounded-xl hover:border-emerald-400 hover:bg-emerald-500/5 transition-colors cursor-pointer"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center shrink-0">
-                    <Printer className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">Imprimir factura</p>
-                    <p className="text-xs text-muted-foreground">
-                      Ticket de 80 mm para la impresora del sistema
-                    </p>
-                  </div>
-                </button>
-
-                <p className="pt-1 text-[0.6875rem] text-muted-foreground text-center">
-                  Total a facturar:{" "}
-                  <span className="font-bold text-foreground">
-                    {fmtCOP(facturaVenta.total)}
-                  </span>
-                </p>
+              <div className="p-4 grid gap-3" aria-busy={!!accionTirilla}>
+                <CampoFormulario etiqueta="Ancho de papel">
+                  {p => (
+                    <select {...p} value={anchoTirilla} disabled={!!accionTirilla} onChange={e => setAnchoTirilla(e.target.value === "58" ? 58 : 80)}>
+                      <option value={80}>80 mm</option>
+                      <option value={58}>58 mm</option>
+                    </select>
+                  )}
+                </CampoFormulario>
+                <div className="flex flex-wrap gap-2">
+                  <BotonAccion icono={FileText} disabled={!!accionTirilla} onClick={() => void ejecutarTirilla("descargar")}>
+                    {accionTirilla === "descargar" ? "Generando…" : "Descargar PDF"}
+                  </BotonAccion>
+                  <BotonAccion icono={Printer} disabled={!!accionTirilla} onClick={() => void ejecutarTirilla("imprimir")}>
+                    {accionTirilla === "imprimir" ? "Preparando…" : "Abrir para imprimir"}
+                  </BotonAccion>
+                </div>
+                {canEdit && <form className="grid gap-2 border-t border-border pt-3" onSubmit={e => { e.preventDefault(); void ejecutarTirilla("correo"); }}>
+                  <CampoFormulario etiqueta="Correo del destinatario" obligatorio>
+                    {p => <input {...p} type="email" value={correoTirilla} required maxLength={254} disabled={!!accionTirilla} onChange={e => setCorreoTirilla(e.target.value)} />}
+                  </CampoFormulario>
+                  <BotonAccion type="submit" variante="principal" className="justify-self-start" disabled={!!accionTirilla}>
+                    {accionTirilla === "correo" ? "Enviando…" : "Enviar comprobante"}
+                  </BotonAccion>
+                </form>}
+                {errorTirilla && <p className="pn-campo__error" role="alert">{errorTirilla}</p>}
               </div>
             </motion.div>
           </VentanaAccesible>

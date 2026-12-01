@@ -22,24 +22,16 @@ const SERIF = "var(--font-titulo)";
 
 const CELDAS: Celda[] = [
   { nombre: "Dashboard",     modulo: "Dashboard" },
-  { nombre: "Configuración", modulo: "Configuración", subs: ["Roles"] },
-  // El sidebar agrupa Usuarios y Empleados bajo una sección "Usuarios", de ahí
-  // que compartan celda. Sigue siendo "un módulo simple" en permisos: cada
-  // sub-opción ofrece las 4 acciones de accionesDe("Configuración").
-  { nombre: "Usuarios",      modulo: "Configuración", subs: ["Usuarios"] },
+  { nombre: "Configuración", modulo: "Configuración" },
   { nombre: "Compras",       modulo: "Compras" },
   { nombre: "Producción",    modulo: "Producción" },
   { nombre: "Ventas",        modulo: "Ventas" },
 ];
 
-// Ícono de cada celda, indexado por nombre de celda y NO por módulo: la celda
-// "Usuarios" apunta al módulo "Configuración" y debe mostrar las personas, no
-// el engranaje. Son los mismos iconos que usa el sidebar. Una celda sin entrada
-// aquí se sigue mostrando por su nombre, solo sin icono.
+// Íconos del menú lateral en el resumen de permisos.
 const CELDA_ICONOS: Record<string, typeof Home> = {
   Dashboard:     Home,
   Configuración: Settings,
-  Usuarios:      Users,
   Compras:       ShoppingBag,
   Producción:    Layers,
   Ventas:        DollarSign,
@@ -57,7 +49,7 @@ export const esRolBase = (r?: Rol | null): boolean => {
 // Un rol se puede editar salvo los dos fijos por simplicidad de cuenta:
 // "Administrador" y "Cliente". "Empleado" y todo rol extra/creado sí se editan.
 export const rolEditable = (r?: Rol | null): boolean => {
-  return !esRolBase(r);
+  return !!r?.activo && !esRolBase(r);
 };
 
 // "Permisos" = sub-módulos con al menos un privilegio asignado.
@@ -152,23 +144,19 @@ export function GestionConfigScreen({
   };
 
   const saveRol = async (id: string | null, nombre: string, desc: string, activo: boolean, accesos: AccesosMap) => {
-    if (!id) return;
+    if (!canEdit || !id || id === loggedInRolId) return;
     const rol = roles.find(x => x.id === id);
     if (!rol) return;
     if (esRolBase(rol)) {
       toast.error("Este rol base no se puede editar");
       return;
     }
-    if (rol.activo) {
-      toast.error("Desactiva el rol antes de editarlo");
-      return;
-    }
-    if (activo) {
-      toast.error("Guarda el rol inactivo y actívalo después desde su estado.");
+    if (!rol.activo) {
+      toast.error("Activa el rol antes de editarlo");
       return;
     }
     try {
-      const actualizado = await editarRolApi(idRolUiAApi(id), payloadRolApi(nombre, desc, false, accesos));
+      const actualizado = await editarRolApi(idRolUiAApi(id), payloadRolApi(nombre, desc, activo, accesos));
       const nuevo = adaptarRolApi(actualizado);
       setRoles(p => p.map(x => x.id === id ? nuevo : x));
       setEditItem(null);
@@ -178,17 +166,14 @@ export function GestionConfigScreen({
     }
   };
 
-  const aplicarEstado = async (rol: Rol, activo: boolean, confirmado = false) => {
+  const aplicarEstado = async (rol: Rol, activo: boolean) => {
+    if (!canEdit || estadoEnCurso) return false;
     if (esRolBase(rol) && !activo) {
       toast.error("No se puede desactivar un rol base.");
       return false;
     }
     if (rol.id === loggedInRolId) {
       toast.error("No puedes modificar tu propio rol.");
-      return false;
-    }
-    if (rol.activo && !activo && (rol.usuariosAsignados ?? 0) > 0 && !confirmado) {
-      setDesactivarId(rol.id);
       return false;
     }
     setEstadoEnCurso(rol.id);
@@ -207,13 +192,14 @@ export function GestionConfigScreen({
     }
   };
 
-  const confirmarDesactivacion = async () => {
+  const confirmarEstado = async () => {
     const rol = roles.find(r => r.id === desactivarId);
-    if (rol) await aplicarEstado(rol, false, true);
+    if (rol) await aplicarEstado(rol, !rol.activo);
   };
 
   const handleDelete = async (id: string) => {
     const rol = roles.find(r => r.id === id);
+    if (!canDelete || !rol?.activo || id === loggedInRolId) return;
     const asignados = rol?.usuariosAsignados ?? 0;
     if (esRolBase(rol) || asignados > 0) {
       toast.error(esRolBase(rol)
@@ -255,43 +241,31 @@ export function GestionConfigScreen({
         acciones={
           fijo ? (
             <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
-          ) : r.activo ? (
+          ) : (
             <div className="pn-acciones-icono">
               <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
               {canEdit && (
+                <BotonIcono accion="editar" texto="cambiarPermisos"
+                  deshabilitado={!r.activo || propio || ocupado}
+                  motivo={!r.activo ? "Activa el registro primero" : propio ? "No puedes modificar un cargo asignado a tu cuenta" : undefined}
+                  onClick={() => setEditItem(r)} />
+              )}
+              {canDelete && (
+                <BotonIcono accion="borrar" texto="borrarCargo"
+                  deshabilitado={!r.activo || propio || ocupado}
+                  motivo={!r.activo ? "Activa el registro primero" : propio ? "No puedes eliminar tu propio cargo" : undefined}
+                  onClick={() => setDeleteId(r.id)} />
+              )}
+              {canEdit && (
                 <BotonIcono
-                  accion="apagar"
+                  accion={r.activo ? "apagar" : "activar"}
+                  texto={r.activo ? "apagar" : "encender"}
                   deshabilitado={propio || ocupado}
                   motivo={propio ? "Es tu propio cargo: no puedes apagarlo ni borrarlo." : undefined}
                   onClick={() => setDesactivarId(r.id)}
                 />
               )}
-              </div>
-              ) : (
-              <div className="pn-acciones-icono">
-                <BotonIcono accion="ver" texto="verPuede" onClick={() => setDetailItem(r)} />
-                {canEdit && (
-                  <BotonIcono accion="editar" texto="cambiarPermisos" onClick={() => setEditItem(r)} />
-                )}
-                {canEdit && (
-                  <BotonIcono
-                    accion="activar"
-                    texto="encender"
-                    deshabilitado={propio || ocupado}
-                    motivo={propio ? "Es tu propio cargo: no puedes apagarlo ni borrarlo." : undefined}
-                    onClick={() => void aplicarEstado(r, true)}
-                  />
-                )}
-                {canDelete && (
-                  <BotonIcono
-                    accion="borrar"
-                    texto="borrarCargo"
-                    deshabilitado={propio}
-                    motivo="Es tu propio cargo: no puedes apagarlo ni borrarlo."
-                    onClick={() => setDeleteId(r.id)}
-                  />
-                )}
-              </div>
+            </div>
           )
         }
       />
@@ -391,7 +365,7 @@ export function GestionConfigScreen({
       {detailItem && (
         <DetalleCargo
           rol={detailItem}
-          puedeCambiar={canEdit && rolEditable(detailItem)}
+          puedeCambiar={canEdit && rolEditable(detailItem) && detailItem.id !== loggedInRolId}
           onClose={() => setDetailItem(null)}
           onIrAEmpleados={onIrAEmpleados}
         />
@@ -401,17 +375,16 @@ export function GestionConfigScreen({
       <DialogoConfirmacion
         abierto={!!rolApagar}
         onCambiarAbierto={abierto => { if (!abierto) setDesactivarId(null); }}
-        titulo={`¿Apagar el cargo ${rolApagar?.nombre ?? ""}?`}
-        queVaAPasar={[
+        titulo={`¿${rolApagar?.activo ? "Apagar" : "Encender"} el cargo ${rolApagar?.nombre ?? ""}?`}
+        queVaAPasar={rolApagar?.activo ? [
           personasApagar > 0
             ? `${personasApagar === 1 ? "La persona que lo tiene no podrá" : `Las ${personasApagar} personas que lo tienen no podrán`} usar ${textoPuedeUsar(rolApagar?.accesos ?? {})} mientras esté apagado`
             : "Nadie lo tiene ahora, así que a nadie le cambia nada",
-          "Mientras esté apagado podrás cambiar sus permisos",
-          "Cuando termines, lo enciendes y todo vuelve a funcionar",
-        ]}
-        textoAccion="Sí, apagar el cargo"
-        tono="neutro"
-        onConfirmar={() => void confirmarDesactivacion()}
+          "Sus permisos quedan guardados para cuando lo enciendas.",
+        ] : ["Las personas asignadas recuperarán los permisos de este cargo."]}
+        textoAccion={rolApagar?.activo ? "Sí, apagar el cargo" : "Sí, encender el cargo"}
+        tono={rolApagar?.activo ? "neutro" : "verde"}
+        onConfirmar={() => void confirmarEstado()}
       />
 
       {/* Borrar un cargo: sin personas se confirma; con personas se explica por qué no */}

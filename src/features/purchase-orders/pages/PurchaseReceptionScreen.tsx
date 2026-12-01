@@ -332,13 +332,13 @@ export function RecepcionCompraScreen({
     const configuradas = presentacionesPorInsumo[item.idInsumo] ?? [];
     return (
       factorUnidadDirecta(unidad, base) ??
-      factorDePresentacion(unidad, base, configuradas) ??
       (unidad === item.unidad
         ? item.factorPresentacion ??
           ((item.tipoItem ?? "insumo") === "producto"
             ? item.unidadesPorEmpaque ?? 1
             : undefined)
-        : undefined)
+        : undefined) ??
+      factorDePresentacion(unidad, base, configuradas)
     );
   };
 

@@ -3,6 +3,13 @@ import type { CategoriaInsumo } from "@/features/supplies/utils/supplies";
 import type { Insumo } from "@/features/supplies/utils/supplies";
 import { mapearFichaApi, type FichaApi } from "@/features/products/services/technicalSheetsApi";
 import { idInsumoFront, type FichaVersion } from "@/shared/utils/technicalSheets";
+import type { PresentacionInventario } from "@/shared/utils/units";
+
+type ConfiguracionCompra = {
+  presentacion_compra?: PresentacionInventario | null;
+  unidades_por_paquete?: number | null;
+  stock_minimo_unidades?: number | null;
+};
 
 /** Fila de categoría de insumos tal como la devuelve el backend. */
 export interface CategoriaInsumoApi {
@@ -12,7 +19,9 @@ export interface CategoriaInsumoApi {
 }
 
 /** Insumo tal como lo devuelve el backend (`mapearInsumo` del servidor). */
-export interface InsumoApi {
+export interface InsumoApi extends ConfiguracionCompra {
+  stock_maximo_observado?: number | null;
+  historial_stock_desde?: string | null;
   id_insumo: number | string;
   id_categoria_insumo: number | string;
   categoria_nombre: string;
@@ -72,6 +81,11 @@ export const mapearInsumoApi = (row: InsumoApi): { insumo: Insumo; ficha: FichaV
     nombre: row.nombre,
     unidadMedida: row.unidad_medida,
     pesoMedida: row.peso_medida == null ? null : Number(row.peso_medida),
+    presentacionCompra: row.presentacion_compra,
+    unidadesPorPaquete: row.unidades_por_paquete,
+    stockMinimoUnidades: row.stock_minimo_unidades,
+    stockMaximoObservado: row.stock_maximo_observado,
+    historialStockDesde: row.historial_stock_desde,
     costoUnitario: Number(row.costo_unitario ?? 0),
     precioUnitario: null,
     iva: row.iva == null ? null : Number(row.iva),
@@ -128,7 +142,7 @@ export interface FichaInsumoPayload {
   insumos: { id_insumo: number; cantidad: number; medida: string }[];
 }
 
-export const crearInsumo = async (payload: {
+export const crearInsumo = async (payload: ConfiguracionCompra & {
   nombre: string;
   tipo: "Insumo" | "Producto insumo";
   id_categoria_insumo: number;
@@ -158,7 +172,7 @@ export const crearInsumo = async (payload: {
     rechaza en un Producto insumo). */
 export const actualizarInsumo = async (
   id: string,
-  payload: {
+  payload: ConfiguracionCompra & {
     nombre: string;
     id_categoria_insumo: number;
     stock_minimo: number;

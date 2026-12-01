@@ -216,10 +216,10 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
   };
 
   const handleEdit = async () => {
-    if (!editItem || guardando) return;
+    if (!canEdit || !editItem || guardando || !categorias.some(c => c.id === editItem.id && !apagada(c))) return;
     const esFija = CATEGORIAS_FIJAS.has(editItem.id);
     // Las originales conservan nombre e ícono, así que no se valida lo que no
-    // se puede tocar: solo cambian su descripción y su estado.
+    // se puede tocar: solo se edita la descripción.
     const errs: Record<string, string> = esFija
       ? {}
       : validarCategoria(editItem.nombre, editItem.icono ?? "", editItem.id);
@@ -227,7 +227,6 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
     if (errDescripcion) errs.descripcion = errDescripcion;
     setEditErrors(errs);
     if (Object.keys(errs).length) return;
-    const estado = (editItem.estado ?? "Activo") === "Activo";
     // La descripción se guarda en las dos ramas: es un dato nuevo (P17a), así
     // que es editable también en las originales, cuyo bloqueo sigue siendo
     // solo de nombre e ícono.
@@ -237,8 +236,8 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
       await onEditar(
         editItem.id,
         esFija
-          ? { descripcion, estado }
-          : { nombre: nombreLimpio(editItem.nombre), emoji: editItem.icono, descripcion, estado },
+          ? { descripcion }
+          : { nombre: nombreLimpio(editItem.nombre), emoji: editItem.icono, descripcion },
       );
       setEditItem(null);
       toast.success("Categoría actualizada");
@@ -255,6 +254,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
   /** Abre la confirmación de borrado solo si se puede borrar; si no, avisa
       con el mismo mensaje que daría el backend. */
   const pedirEliminar = (c: CategoriaProducto) => {
+    if (!canDelete || apagada(c)) return;
     if (CATEGORIAS_FIJAS.has(c.id) || (c.totalProductos ?? 0) > 0) {
       setBloqueoBorrar(c);
       return;
@@ -263,7 +263,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
   };
 
   const handleDelete = async (id: string) => {
-    if (guardando) return;
+    if (!canDelete || guardando || !categorias.some(c => c.id === id && !apagada(c))) return;
     setGuardando(true);
     try {
       await onEliminar(id);
@@ -304,6 +304,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
       productosMenu: c.productosMenu ?? 0,
     });
   const abrirEditar = (c: CategoriaProducto) => {
+    if (!canEdit || apagada(c)) return;
     setEditErrors({});
     setEditItem({ ...c });
     // Grupo del selector donde vive el emoji actual (0 si no se encuentra).
@@ -369,15 +370,15 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                       />
                     )}
                   </CampoFormulario>
-                  <div>
+                  {!e && <div>
                     <p className="pn-etiqueta">¿Se ve en el menú?</p>
                     <OpcionesBotones
                       etiqueta="Se ve en el menú"
                       valor={estado}
-                      onChange={v => (e ? setEditItem(x => x && ({ ...x, estado: v as EstadoCategoria })) : setFormEstado(v as EstadoCategoria))}
+                      onChange={v => setFormEstado(v as EstadoCategoria)}
                       opciones={[{ valor: "Activo", etiqueta: "Sí, mostrarla" }, { valor: "Inactivo", etiqueta: "Todavía no" }]}
                     />
-                  </div>
+                  </div>}
                   <CampoFormulario etiqueta="Descripción" error={errs.descripcion}>
                     {(p) => (
                       <textarea
@@ -567,7 +568,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                     acciones={
                       <div className="pn-acciones-icono">
                         <BotonIcono accion="ver" texto="verProductos" onClick={() => setDetailItem(c)} />
-                        {canEdit && <BotonIcono accion="editar" texto="cambiarNombreDibujo" onClick={() => abrirEditar(c)} />}
+                        {canEdit && <BotonIcono accion="editar" texto="cambiarNombreDibujo" deshabilitado={apagada(c)} motivo="Activa el registro primero" onClick={() => abrirEditar(c)} />}
                         {canEdit && (
                           <BotonIcono
                             accion={apagada(c) ? "activar" : "desactivar"}
@@ -575,7 +576,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
                             onClick={() => pedirCambioEstado(c)}
                           />
                         )}
-                        {canDelete && <BotonIcono accion="borrar" onClick={() => pedirEliminar(c)} />}
+                        {canDelete && <BotonIcono accion="borrar" deshabilitado={apagada(c)} motivo="Activa el registro primero" onClick={() => pedirEliminar(c)} />}
                       </div>
                     }
                   />

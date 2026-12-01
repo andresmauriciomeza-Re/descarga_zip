@@ -43,8 +43,14 @@ const TITULO_SUPER_ADMIN = "Cuenta de super administrador";
 
 export function GestionEmpleadosScreen({
   clientes,
+  canCreate = true,
+  canEdit = true,
+  correoSesion,
 }: {
   clientes: Cliente[];
+  canCreate?: boolean;
+  canEdit?: boolean;
+  correoSesion?: string;
 }) {
   const [search,      setSearch]    = useState("");
   const [filterEstado,setFiltro]    = useState("todos");
@@ -54,6 +60,7 @@ export function GestionEmpleadosScreen({
   const [detailItem,  setDetailItem] = useState<Empleado | null>(null);
   const [verTodoHistorial, setVerTodoHistorial] = useState(false);
   const [editItem,    setEditItem]  = useState<Empleado | null>(null);
+  const [revisionCargos, setRevisionCargos] = useState<"alta" | "edicion" | "contrato" | null>(null);
   const [showCreate,  setShowCreate] = useState(false);
 
   const { empleados, cargosApi, nombresRoles, cargando, errorCarga, cargarEmpleados } = useEmployees();
@@ -210,7 +217,7 @@ export function GestionEmpleadosScreen({
 
   const toggleEstado = async (id: string) => {
     const cur = empleados.find(e => e.id === id);
-    if (!cur) return;
+    if (!canEdit || !cur || esCuentaPropia(cur)) return;
     // El super administrador no se desactiva (el backend también lo rechaza); si
     // por datos viejos estuviera inactivo, sí se puede reactivar.
     if (esSuperAdmin(cur) && cur.activo) {
@@ -230,13 +237,8 @@ export function GestionEmpleadosScreen({
   // como los recibe el backend.
   const cargosParaApi = (rolIds: string[]) => extrasDe(rolIds);
 
-  // ── Edición de empleado (solo INACTIVO) ─────────────────────────────────
-  // Los datos de la persona (nombre, correo, teléfono, documento y fecha de
-  // inicio) son de solo lectura: aquí solo se editan cargos, estado y fecha
-  // final. Cargos y fecha final se guardan si hay contratación abierta o si el
-  // guardado deja al empleado Activo (en ese caso el backend crea una
-  // contratación nueva con inicio = hoy, hora de Bogotá).
-  const puedeEditarContrato = (e: Empleado) => !!e.contratoAbierto || e.activo;
+  const esCuentaPropia = (e: Empleado) => !!correoSesion && e.correo.toLowerCase() === correoSesion.toLowerCase();
+  const puedeEditarContrato = (e: Empleado) => e.activo && !!e.contratoAbierto && !esSuperAdmin(e) && !esCuentaPropia(e);
 
   // Validación en tiempo real del formulario, recalculada en cada cambio de
   // `editItem` (pintada bajo cada campo y bloqueando "Guardar cambios").
@@ -256,22 +258,18 @@ export function GestionEmpleadosScreen({
   };
 
   const handleEdit = async () => {
-    if (!editItem || guardando) return;
+    if (!canEdit || !editItem || guardando) return;
     const e = editItem;
+    const actual = empleados.find(empleado => empleado.id === e.id);
+    if (!actual || !puedeEditarContrato(actual)) return;
     const errs = erroresDeEdicion(e);
     if (Object.values(errs).some(Boolean)) { setEditErrors(errs); return; }
 
     setGuardando(true);
     try {
-      // Solo cargos, estado y fecha final; sin PATCH extra: el estado viaja
-      // dentro del mismo PUT. Cargos/fechaFinal solo cuando hay contratación
-      // abierta o cuando el guardado deja al empleado Activo.
-      const enviarContrato = puedeEditarContrato(e);
       const res = await editarEmpleado(Number(e.id), {
-        estado: e.activo,
-        ...(enviarContrato
-          ? { cargos: cargosParaApi(e.rolIds), fechaFinal: e.fechaFinal }
-          : {}),
+        cargos: cargosParaApi(e.rolIds),
+        fechaFinal: e.fechaFinal,
       });
       setEditItem(null);
       setEditErrors({});
@@ -301,6 +299,7 @@ export function GestionEmpleadosScreen({
   };
 
   const handleCreate = async () => {
+    if (!canCreate) return;
     const nombreNormalizado = normalizarNombre(newNombre);
     const errs: Record<string, string> = {};
     if (!nombreNormalizado) errs.nombre = "El nombre es obligatorio";
@@ -382,6 +381,7 @@ export function GestionEmpleadosScreen({
 
   // Reenvía la invitación con un token NUEVO (el enlace anterior deja de servir).
   const reenviarInvitacionDe = async (e: Empleado) => {
+    if (!canEdit || !e.activo) return;
     if (reenviando) return;
     setReenviando(e.numeroDocumento);
     try {
@@ -494,6 +494,7 @@ export function GestionEmpleadosScreen({
   const [reenviarItem, setReenviarItem] = useState<Empleado | null>(null);
   const [desactivarItem, setDesactivarItem] = useState<Empleado | null>(null);
   const abrirContratoNuevo = (e: Empleado) => {
+    if (!canEdit || esCuentaPropia(e)) return;
     resetContratacion();
     setCtrEmpleadoId(e.id);
     setShowContrat(true);
@@ -505,14 +506,23 @@ export function GestionEmpleadosScreen({
     const pendiente = invitacionesPendientes.has(e.numeroDocumento);
     return (
       <div className="pn-acciones-icono">
-        {pendiente && (
+        {canEdit && pendiente && e.activo && (
           <BotonIcono accion="invitar" deshabilitado={reenviando === e.numeroDocumento} onClick={() => setReenviarItem(e)} />
         )}
-        {!pendiente && !e.activo && <BotonIcono accion="contrato" onClick={() => abrirContratoNuevo(e)} />}
         <BotonIcono accion="ver" texto="verDatos" onClick={() => { setVerTodoHistorial(false); setDetailItem(e); }} />
-        {!pendiente && !e.activo && <BotonIcono accion="editar" texto="corregirDatos" onClick={() => { setEditItem({ ...e }); setEditErrors({}); }} />}
-        {!pendiente && e.activo && (
-          <BotonIcono accion="desactivar" deshabilitado={esSuperAdmin(e)} motivo={TITULO_SUPER_ADMIN} onClick={() => setDesactivarItem(e)} />
+        {canEdit && !pendiente && (
+          <BotonIcono accion="editar" texto="corregirDatos" deshabilitado={!puedeEditarContrato(e)}
+            motivo={!e.activo ? "Activa el registro primero" : esSuperAdmin(e) ? TITULO_SUPER_ADMIN : esCuentaPropia(e) ? "No puedes editar tu propio contrato" : "Requiere una contratación abierta"}
+            onClick={() => { setEditItem({ ...e }); setEditErrors({}); }} />
+        )}
+        {canEdit && !pendiente && (
+          <BotonIcono accion={e.activo ? "desactivar" : "activar"} deshabilitado={esCuentaPropia(e) || (e.activo && esSuperAdmin(e))}
+            motivo={esCuentaPropia(e) ? "No puedes cambiar el estado de tu propio contrato" : e.activo && esSuperAdmin(e) ? TITULO_SUPER_ADMIN : undefined}
+            onClick={() => {
+              if (!e.activo && (!e.contratoAbierto || (e.fechaInicio && e.fechaInicio > hoyISO()) || !e.rolIds.some(id => roles.find(rol => rol.id === id)?.activo && extrasDe([id]).length > 0))) {
+                abrirContratoNuevo(e);
+              } else setDesactivarItem(e);
+            }} />
         )}
       </div>
     );
@@ -535,14 +545,14 @@ export function GestionEmpleadosScreen({
       <DialogoConfirmacion
         abierto={!!desactivarItem}
         onCambiarAbierto={a => { if (!a) setDesactivarItem(null); }}
-        titulo={`¿Desactivar a ${desactivarItem?.nombre ?? ""}?`}
-        queVaAPasar={[
+        titulo={`¿${desactivarItem?.activo ? "Desactivar" : "Activar"} a ${desactivarItem?.nombre ?? ""}?`}
+        queVaAPasar={desactivarItem?.activo ? [
           `Ya no podrá entrar al panel como ${desactivarItem ? cargoTexto(desactivarItem.rolIds).toLowerCase() : "empleado"}`,
           "Su cargo y su contrato quedan guardados",
           "Puede seguir comprando como cliente",
-        ]}
-        textoAccion="Sí, desactivar"
-        tono="neutro"
+        ] : ["Recuperará el acceso a los permisos de su contratación vigente."]}
+        textoAccion={desactivarItem?.activo ? "Sí, desactivar" : "Sí, activar"}
+        tono={desactivarItem?.activo ? "neutro" : "verde"}
         onConfirmar={() => { if (desactivarItem) void toggleEstado(desactivarItem.id); }}
       />
     </>
@@ -625,7 +635,7 @@ export function GestionEmpleadosScreen({
               </div>
               <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "calc(var(--pn-form-separacion) + 0.5rem)", justifyContent: "flex-start" }}>
                 <BotonAccion variante="normal" onClick={cerrarCrear}>Cancelar</BotonAccion>
-                <BotonAccion variante="principal" disabled={creando} onClick={() => void handleCreate()}>
+                <BotonAccion variante="principal" disabled={creando} onClick={() => setRevisionCargos("alta")}>
                   {creando ? "Agregando…" : "Agregar y mandar la invitación"}
                 </BotonAccion>
                 <LeyendaObligatorio />
@@ -675,12 +685,6 @@ export function GestionEmpleadosScreen({
                       {!editaContrato && <p className="pn-campo__ayuda">Sin contrato abierto: los cargos y la fecha final se guardan cuando vuelva a trabajar.</p>}
                     </div>
                     <div>
-                      <p className="pn-etiqueta">¿Está trabajando?</p>
-                      <OpcionesBotones etiqueta="Estado del empleado" deshabilitado={esSuperAdmin(editItem)}
-                        valor={esSuperAdmin(editItem) || editItem.activo ? "activo" : "inactivo"}
-                        onChange={v => setEditItem(x => x && ({ ...x, activo: v === "activo" }))} opciones={sino} />
-                    </div>
-                    <div>
                       <p className="pn-etiqueta">Empezó a trabajar</p>
                       <div className="pn-lectura">{fechaLarga(editItem.fechaInicio)}</div>
                       <p className="pn-campo__ayuda">No se cambia aquí</p>
@@ -694,9 +698,12 @@ export function GestionEmpleadosScreen({
                   </div>
                 </SeccionFormulario>
               </div>
-              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "1.75rem", justifyContent: "flex-start" }}>
+              <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "0.75rem", justifyContent: "flex-start" }}>
                 <BotonAccion variante="normal" onClick={() => setEditItem(null)}>Cancelar</BotonAccion>
-                <BotonAccion variante="principal" disabled={guardando || editBloqueado} onClick={() => void handleEdit()}>
+                <BotonAccion variante="principal" disabled={guardando || editBloqueado} onClick={() => {
+                  if (editaContrato) setRevisionCargos("edicion");
+                  else void handleEdit();
+                }}>
                   {guardando ? "Guardando…" : "Guardar cambios"}
                 </BotonAccion>
                 {editItem.activo && <LeyendaObligatorio />}
@@ -771,7 +778,7 @@ export function GestionEmpleadosScreen({
               </div>
               <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "calc(var(--pn-form-separacion) + 0.5rem)", justifyContent: "flex-start" }}>
                 <BotonAccion variante="normal" onClick={cerrarContrat}>Cancelar</BotonAccion>
-                <BotonAccion variante="principal" disabled={guardandoCtr} onClick={() => void handleNuevaContratacion()}>
+                <BotonAccion variante="principal" disabled={guardandoCtr} onClick={() => setRevisionCargos("contrato")}>
                   {guardandoCtr ? "Guardando…" : "Guardar y activarla"}
                 </BotonAccion>
                 <LeyendaObligatorio />
@@ -779,6 +786,23 @@ export function GestionEmpleadosScreen({
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
+      )}
+      {revisionCargos && (
+        <DialogoConfirmacion
+          abierto
+          onCambiarAbierto={abierto => { if (!abierto) setRevisionCargos(null); }}
+          titulo="Revisar cargos antes de guardar"
+          queVaAPasar={cargosMostrados(revisionCargos === "alta" ? newRolIds
+            : revisionCargos === "edicion" ? editItem?.rolIds : ctrRolIds)}
+          textoSeguro="Volver"
+          textoAccion="Confirmar"
+          onConfirmar={() => {
+            setRevisionCargos(null);
+            if (revisionCargos === "alta") void handleCreate();
+            else if (revisionCargos === "edicion") void handleEdit();
+            else void handleNuevaContratacion();
+          }}
+        />
       )}
     </>
   );
@@ -862,12 +886,12 @@ export function GestionEmpleadosScreen({
         descripcion="Quién trabaja, su cargo y hasta cuándo va su contrato"
         acciones={
           <>
-            <BotonAccion icono={Briefcase} onClick={() => { resetContratacion(); setShowContrat(true); }}>
+            {canEdit && <BotonAccion icono={Briefcase} onClick={() => { resetContratacion(); setShowContrat(true); }}>
               Nuevo contrato a alguien que ya trabajó
-            </BotonAccion>
-            <BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>
+            </BotonAccion>}
+            {canCreate && <BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>
               Agregar un empleado
-            </BotonAccion>
+            </BotonAccion>}
           </>
         }
       />
@@ -914,7 +938,7 @@ export function GestionEmpleadosScreen({
           </AvisoBanner>
         ) : paged.length === 0 ? (
           empleados.length === 0 ? (
-            <VacioEstado icono={Users} titulo="Todavía no hay empleados" accion={<BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>Agregar un empleado</BotonAccion>}>
+            <VacioEstado icono={Users} titulo="Todavía no hay empleados" accion={canCreate && <BotonAccion variante="principal" icono={UserPlus} onClick={() => { resetCreate(); setShowCreate(true); }}>Agregar un empleado</BotonAccion>}>
               Agrega el primero para verlo aquí.
             </VacioEstado>
           ) : (

@@ -7,12 +7,9 @@ import { AlertCircle, Plus, X, Check, Package, AlertTriangle, Download } from "l
 import { toast } from "sonner";
 import { UnidadSelect } from "@/features/purchases/components/UnitSelect";
 import {
-  OTRA_PRESENTACION_G,
-  OTRA_PRESENTACION_ML,
-  PRESENTACIONES_INSUMO,
+  PRESENTACIONES_INVENTARIO,
   UNIDADES_INSUMO,
-  UNIDADES_Y_PRESENTACIONES_INSUMO,
-  resolverPresentacionUnidad,
+  type PresentacionInventario,
 } from "@/shared/utils/units";
 import { BotonDescargarExcel } from "@/shared/components/buttons/DownloadExcelButton";
 import { exportarExcelEstilizado } from "@/shared/utils/styledExcelExport";
@@ -71,15 +68,8 @@ import { type CategoriaInsumo, CATEGORIAS_INSUMO } from "@/features/supplies/uti
 import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
 import "./supplies.css";
 
-const formatoCantidad = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
-const esOtraPresentacion = (valor: string) =>
-  valor === OTRA_PRESENTACION_G || valor === OTRA_PRESENTACION_ML;
-const etiquetaContenido = (valor: string, contenido: number, unidadBase: "g" | "ml") =>
-  PRESENTACIONES_INSUMO.find((presentacion) => presentacion.valor === valor)?.etiqueta ??
-  (contenido > 0 ? `${formatoCantidad.format(contenido)} ${unidadBase}` : `… ${unidadBase}`);
-const unidadBaseDeSeleccion = (valor: string): "g" | "ml" | null =>
-  resolverPresentacionUnidad(valor, 1)?.unidadBase ??
-  (valor === OTRA_PRESENTACION_G ? "g" : valor === OTRA_PRESENTACION_ML ? "ml" : null);
+const formatoCantidad = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 8 });
+const unidadesSelector = UNIDADES_INSUMO.map(({ valor, etiqueta }) => ({ valor, etiqueta }));
 
 /** Estilo de los inputs del modal (comparte lenguaje visual con
     FichaTecnicaEditor, cuya clase por defecto es casi idéntica). */
@@ -117,6 +107,9 @@ const fmtCOP = (n: number): string =>
 
 // ─────────────────────────── Componente ───────────────────────────
 interface Props {
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
   insumos: Insumo[];
   setInsumos: React.Dispatch<React.SetStateAction<Insumo[]>>;
   /** Categorías de insumos desde la API (GET /categorias-insumos). En los
@@ -149,7 +142,7 @@ interface Props {
   abrirOrdenCompra?: () => void;
 }
 
-export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando, errorCarga, onReintentar, fichas, setFichas, idsConFicha, productosMenu = [], abrirOrdenProduccion, recargarProduccion, verOrdenProduccion, abrirOrdenCompra }: Props) {
+export function GestionInsumosScreen({ canCreate = true, canEdit = true, canDelete = true, insumos, setInsumos, categorias, cargando, errorCarga, onReintentar, fichas, setFichas, idsConFicha, productosMenu = [], abrirOrdenProduccion, recargarProduccion, verOrdenProduccion, abrirOrdenCompra }: Props) {
   const { t: textoUi } = useIdioma();
   // Categorías con las que trabajan el buscador y los selectores: las de la
   // API (por props) o, si la pantalla se abre sin API, el catálogo local.
@@ -188,12 +181,17 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
 
   // Form state - solo Insumo
   const [unidad, setUnidad] = useState(UNIDADES_INSUMO[0].valor);
-  const [contenidoPresentacion, setContenidoPresentacion] = useState(0);
+  const [presentacionCompra, setPresentacionCompra] = useState<PresentacionInventario | "">("individual");
+  const [unidadesPersonalizadas, setUnidadesPersonalizadas] = useState(0);
   const [stockActual, setStockActual] = useState(0);
   /** Peso de medida (cantidad exacta en la unidad elegida, ej. 1200 g).
       0 = vacío. Obligatorio al crear; los insumos antiguos lo traen en
       NULL y se completan al editar. */
   const [pesoMedida, setPesoMedida] = useState(0);
+  const contenidoIndividual = unidad === "und" && presentacionCompra ? 1 : pesoMedida;
+  const unidadesPaquete = presentacionCompra
+    ? PRESENTACIONES_INVENTARIO[presentacionCompra].unidades ?? unidadesPersonalizadas
+    : 0;
 
   // Form state - solo Producto Insumo. La ficha técnica única (la comparte
   // con Producción > Productos y con Orden de Producción) es donde vive todo
@@ -220,24 +218,6 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
   }>({ tipo: null, mensaje: "" });
   /** "Guardando…" mientras habla la API: bloquea el doble clic. */
   const [guardando, setGuardando] = useState(false);
-
-  // Alerta de stock bajo al cargar (A5.5): solo activos, contando los que
-  // están en 0 ("Sin stock") y los que llegaron al mínimo ("Stock bajo").
-  useEffect(() => {
-    const bajos = insumos.filter(i => i.estado === "activo" && estadoStock(i) !== "ok");
-    if (bajos.length > 0) {
-      const nombres = bajos.map(b => b.nombre).join(", ");
-      toast.warning(
-        bajos.length === 1
-          ? `1 insumo con stock bajo: ${nombres}`
-          : `${bajos.length} insumos con stock bajo: ${nombres}`,
-        { duration: 2000, icon: <AlertTriangle className="w-4 h-4" /> }
-      );
-    }
-  }, []);
-
-
-
 
   // Descarga del listado completo (buscador + estado + tipo, sin importar
   // la página actual del paginador).
@@ -289,7 +269,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       tiempo?: string;
       cantidad?: string;
       unidad?: string;
-      contenidoPresentacion?: string;
+      paquete?: string;
       insumos?: string;
       pesoMedida?: string;
     } = {};
@@ -302,33 +282,26 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     // queda vacío ahí.
     if (!categoriaId) e.categoria = "Selecciona una categoría.";
     if (!Number.isFinite(stockMinimo) || stockMinimo < 0)
-      e.stockMinimo = "El stock mínimo no puede ser negativo.";
+      e.stockMinimo = "Indica un stock mínimo de cero o más.";
     if (tipoForm === "producto-insumo") {
       if (!(piFicha.tiempoPreparacion > 0))
         e.tiempo = "El tiempo de preparación debe ser mayor a 0.";
       if (!(piFicha.rendimiento && piFicha.rendimiento > 0))
         e.cantidad = "La cantidad a hacer debe ser mayor a 0.";
       if (!piUnidadMedida) e.unidad = "Selecciona una unidad de medida.";
-      if (esOtraPresentacion(piUnidadMedida) && !(contenidoPresentacion > 0))
-        e.contenidoPresentacion = "El contenido debe ser mayor a 0.";
       if (!piFicha.insumos.some(r => r.cantidad > 0))
         e.insumos = "Agrega al menos un insumo con cantidad mayor a 0.";
     } else {
-      if (esOtraPresentacion(unidad) && !(contenidoPresentacion > 0))
-        e.contenidoPresentacion = "El contenido debe ser mayor a 0.";
-      // Peso de medida: obligatorio al crear. En edición se tolera vacío
-      // SOLO si el registro ya tenía NULL (insumos antiguos) y no se cambió.
-      if (pesoMedida < 0) e.pesoMedida = "El contenido por paquete no puede ser negativo.";
-      else if (!(pesoMedida > 0)) {
-        const pesoOriginal = editingId
-          ? insumos.find(i => i.id === editingId)?.pesoMedida ?? null
-          : null;
-        if (!(editingId && pesoOriginal == null))
-          e.pesoMedida = "El contenido por paquete es obligatorio.";
+      const pesoOriginal = insumos.find(i => i.id === editingId)?.pesoMedida;
+      if (contenidoIndividual < 0 || (!(contenidoIndividual > 0) && (presentacionCompra || pesoOriginal != null))) {
+        e.pesoMedida = "El contenido por unidad debe ser mayor a cero.";
+      }
+      if (presentacionCompra === "paq" && (!Number.isInteger(unidadesPaquete) || unidadesPaquete <= 0)) {
+        e.paquete = "Indica una cantidad entera mayor a cero.";
       }
     }
     return e;
-  }, [nombre, categoriaId, editingId, stockMinimo, tipoForm, piFicha, piUnidadMedida, unidad, contenidoPresentacion, pesoMedida, insumos]);
+  }, [nombre, categoriaId, editingId, stockMinimo, tipoForm, piFicha, piUnidadMedida, contenidoIndividual, presentacionCompra, unidadesPaquete, insumos]);
 
   /** Marca un campo como tocado en los formularios que validan al salir del campo. */
   const tocar = (campo: string) =>
@@ -340,28 +313,8 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       ? intentoGuardar ? msg : undefined
       : intentoGuardar || tocado[campo] ? msg : undefined;
 
-  const presentacionUnidad = resolverPresentacionUnidad(unidad, contenidoPresentacion);
-  const presentacionProducto = resolverPresentacionUnidad(piUnidadMedida, contenidoPresentacion);
-  /** Sufijo del campo "Peso de medida": la unidad corta en la que se
-      expresa (g/ml cuando es presentación, si no la unidad elegida). */
-  const unidadPeso =
-    presentacionUnidad?.unidadBase ??
-    (esOtraPresentacion(unidad) ? (unidad === OTRA_PRESENTACION_G ? "g" : "ml") : unidad);
-  const unidadProductoGuardada = presentacionProducto?.unidadBase ?? piUnidadMedida;
-  const cantidadProductoGuardada =
-    piFicha.rendimiento && piFicha.rendimiento > 0
-      ? piFicha.rendimiento * (presentacionProducto?.contenido ?? 1)
-      : 1;
-  const etiquetaContenidoProducto = presentacionProducto
-    ? etiquetaContenido(piUnidadMedida, presentacionProducto.contenido, presentacionProducto.unidadBase)
-    : "";
-  const presentacionProductoParaFicha = presentacionProducto
-    ? {
-        contenido: presentacionProducto.contenido,
-        unidadBase: presentacionProducto.unidadBase,
-        etiquetaContenido: etiquetaContenidoProducto,
-      }
-    : undefined;
+  const unidadProductoGuardada = piUnidadMedida;
+  const cantidadProductoGuardada = piFicha.rendimiento || 1;
 
   const cambiarFichaPI = (sig: FichaVersion) => setPiFicha(sig);
 
@@ -382,7 +335,8 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     setCategoriaId("");
     setStockMinimo(0);
     setUnidad(UNIDADES_INSUMO[0].valor);
-    setContenidoPresentacion(0);
+    setPresentacionCompra("individual");
+    setUnidadesPersonalizadas(0);
     setStockActual(0);
     setPesoMedida(0);
     setPiFicha(emptyFichaVersion(1));
@@ -392,11 +346,13 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
   };
 
   const openCreate = () => {
+    if (!canCreate) return;
     limpiarFormulario();
     setShowModal(true);
   };
 
   const openEdit = (insumo: Insumo) => {
+    if (!canEdit) return;
     if (insumo.estado === "inactivo") {
       toast.error("Habilita el insumo para editarlo.");
       return;
@@ -404,7 +360,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     limpiarFormulario();
     setEditingId(insumo.id);
     setNombre(insumo.nombre);
-    setStockMinimo(insumo.stockMinimo);
+    setStockMinimo(insumo.stockMinimoUnidades ?? insumo.stockMinimo);
     if (insumo.tipo === "ProductoInsumo") {
       // Editar producto insumo: el modal abre con el Tipo bloqueado y solo
       // se modifica la ficha técnica (tiempo, cantidad a hacer e insumos).
@@ -427,7 +383,6 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         : { ...emptyFichaVersion(1), destino: { tipo: "producto-insumo", insumoId: insumo.id } };
       setPiFicha(borrador);
       setPiUnidadMedida(insumo.unidadMedida);
-      setContenidoPresentacion(0);
     } else {
       // Editar insumo normal. Los registros viejos pueden traer un
       // categoriaId ajeno al catálogo: en edición solo se MUESTRA (no se
@@ -438,7 +393,8 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           : cats[0].id,
       );
       setUnidad(insumo.unidadMedida);
-      setContenidoPresentacion(0);
+      setPresentacionCompra(insumo.presentacionCompra ?? "");
+      setUnidadesPersonalizadas(insumo.unidadesPorPaquete ?? 0);
       setStockActual(insumo.stockActual);
       setPesoMedida(insumo.pesoMedida ?? 0);
     }
@@ -477,22 +433,12 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
 
   const handleSave = async () => {
     setIntentoGuardar(true);
-    // Peso de medida: vacío permitido solo si se está editando un insumo
-    // antiguo que ya tenía NULL (no se tocó el campo).
-    const pesoOriginal = editingId
-      ? insumos.find(i => i.id === editingId)?.pesoMedida ?? null
-      : null;
-    const pesoVacioPermitido = !!editingId && pesoOriginal == null;
-    // Si hay errores no se guarda: quedan visibles bajo cada campo.
-    if (
-      !nombreLimpio(nombre) ||
-      !categoriaId ||
-      nombreDuplicado(nombreLimpio(nombre)) ||
-      !(stockMinimo >= 0) ||
-      (esOtraPresentacion(unidad) && !(contenidoPresentacion > 0)) ||
-      (tipoForm === "insumo" && !(pesoMedida > 0) && !pesoVacioPermitido)
-    ) return;
-    if (guardando) return;
+    if (guardando || !(editingId ? canEdit : canCreate) || Object.keys(errores).length) return;
+    const configuracion = presentacionCompra ? {
+      presentacion_compra: presentacionCompra,
+      unidades_por_paquete: unidadesPaquete,
+      stock_minimo_unidades: stockMinimo,
+    } : {};
 
     if (editingId) {
       // PUT con nombre, categoría, stock mínimo y descripción (+ IVA
@@ -500,28 +446,25 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       // (resta), nunca este formulario. Descripción e IVA no tienen campo en
       // el modal: viajan con su valor actual.
       const original = insumos.find(i => i.id === editingId);
-      if (!original) return;
+      if (!original || original.estado === "inactivo") return;
       setGuardando(true);
       try {
         const actualizado = await actualizarInsumo(editingId, {
           nombre: nombreParaGuardar(nombre),
           id_categoria_insumo: Number(categoriaId),
-          stock_minimo: stockMinimo,
+          stock_minimo: presentacionCompra ? stockMinimo * contenidoIndividual : stockMinimo,
           descripcion: original.descripcion ?? null,
           ...(original.tipo === "Insumo"
             ? {
                 iva: original.iva ?? 0,
                 // Se omite si queda vacío (insumo antiguo con NULL): no cambia.
-                ...(pesoMedida > 0 ? { peso_medida: pesoMedida } : {}),
+                ...(contenidoIndividual > 0 ? { peso_medida: contenidoIndividual } : {}),
+                ...configuracion,
               }
             : {}),
         });
         setInsumos(prev => prev.map(i => (i.id === editingId ? actualizado : i)));
-        if (estadoStock(actualizado) !== "ok") {
-          toast.warning(`Alerta: el stock de ${actualizado.nombre} está bajo (${actualizado.stockActual} ${actualizado.unidadMedida}, mínimo ${actualizado.stockMinimo} ${actualizado.unidadMedida})`, { duration: 2000 });
-        } else {
-          toast.success(`Insumo "${actualizado.nombre}" actualizado`);
-        }
+        toast.success(`Insumo "${actualizado.nombre}" actualizado`);
         cerrarModal();
       } catch (error) {
         toast.error(mensajeErrorInsumos(error, "No se pudo actualizar el insumo."));
@@ -539,19 +482,13 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         nombre: nombreParaGuardar(nombre),
         tipo: "Insumo",
         id_categoria_insumo: Number(categoriaId),
-        unidad_medida: resolverPresentacionUnidad(unidad, contenidoPresentacion)?.unidadBase ?? unidad,
-        peso_medida: pesoMedida,
-        stock_minimo: stockMinimo * (resolverPresentacionUnidad(unidad, contenidoPresentacion)?.contenido ?? 1),
+        unidad_medida: unidad,
+        peso_medida: contenidoIndividual,
+        stock_minimo: stockMinimo * contenidoIndividual,
+        ...configuracion,
       });
       setInsumos(prev => [creado.insumo, ...prev]);
-      // El stock nace en 0 por diseño, así que solo se avisa si el stock
-      // MÍNIMO pedido queda por encima; el aviso permanente es el badge del
-      // listado.
-      if (creado.insumo.stockActual < creado.insumo.stockMinimo) {
-        toast.warning(`Alerta: el stock de ${creado.insumo.nombre} está bajo (${creado.insumo.stockActual} ${creado.insumo.unidadMedida}, mínimo ${creado.insumo.stockMinimo} ${creado.insumo.unidadMedida})`, { duration: 2000 });
-      } else {
-        toast.success(`Insumo "${creado.insumo.nombre}" creado`);
-      }
+      toast.success(`Insumo "${creado.insumo.nombre}" creado`);
       cerrarModal();
     } catch (error) {
       // 409 (nombre repetido) o 400: el mensaje del servidor se muestra en el
@@ -563,7 +500,9 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
   };
 
   const handleDelete = async (id: string) => {
+    if (!canDelete) return;
     const reg = insumos.find(i => i.id === id);
+    if (!reg || reg.estado === "inactivo") return;
     try {
       await eliminarInsumo(id);
     } catch (error) {
@@ -586,6 +525,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
 
   // ─────────────────────────── Estado Activo/Inactivo ───────────────────────────
   const toggleEstado = (id: string) => {
+    if (!canEdit) return;
     const insumo = insumos.find(i => i.id === id);
     if (!insumo) return;
     const nuevoEstado = insumo.estado === "activo" ? "inactivo" : "activo";
@@ -613,12 +553,12 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       setStockActual(0);
       // La unidad de la ficha arranca vacía: es un campo obligatorio.
       setPiUnidadMedida("");
-      setContenidoPresentacion(0);
+      setPresentacionCompra("individual");
+      setUnidadesPersonalizadas(0);
     } else {
       // Campos propios del producto insumo que no aplican aquí.
       setPiFicha(emptyFichaVersion(1));
       setPiUnidadMedida("");
-      setContenidoPresentacion(0);
     }
     setTipoForm(tipo);
     setTocado({});
@@ -626,6 +566,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
   };
 
   const handleGuardarProducto = () => {
+    if (!(editingId ? canEdit : canCreate)) return;
     setIntentoGuardar(true);
     // Los errores se muestran solo después de intentar guardar la ficha.
     const e = errores;
@@ -633,7 +574,6 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       { mensaje: e.nombre, selector: '[data-producto-insumo-campo="nombre"]' },
       { mensaje: e.categoria, selector: '[data-producto-insumo-campo="categoria"]' },
       { mensaje: e.unidad, selector: '[data-producto-insumo-campo="unidad"]' },
-      { mensaje: e.contenidoPresentacion, selector: '[data-producto-insumo-campo="contenidoPresentacion"]' },
       { mensaje: e.stockMinimo, selector: '[data-producto-insumo-campo="stockMinimo"]' },
       { mensaje: e.tiempo, selector: '[data-producto-insumo-campo="tiempo"]' },
       { mensaje: e.cantidad, selector: '[data-producto-insumo-campo="cantidad"]' },
@@ -700,7 +640,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
             tipo: "Producto insumo",
             id_categoria_insumo: Number(categoriaId),
             unidad_medida: unidadProductoGuardada,
-            stock_minimo: stockMinimo * (presentacionProducto?.contenido ?? 1),
+            stock_minimo: stockMinimo,
             ficha: {
               cantidad: cantidadProductoGuardada,
               tiempo_preparacion: piFicha.tiempoPreparacion,
@@ -783,7 +723,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
       criterio que `mismoNombre`). */
   const intentarEliminar = (id: string) => {
     const reg = insumos.find(i => i.id === id);
-    if (!reg) return;
+    if (!canDelete || !reg || reg.estado === "inactivo") return;
     const clave = normalizarTexto(reg.nombre);
     const usadosEn: string[] = [];
     for (const [idRegistro, versiones] of Object.entries(fichas)) {
@@ -825,7 +765,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
     const frase = apagado
       ? "Deshabilitado · no se cuenta para comprar"
       : stock === "sin-stock" ? "Se acabó · comprar"
-        : stock === "bajo" ? "Por debajo del mínimo · comprar"
+        : stock === "bajo" ? "Al mínimo o por debajo · comprar"
           : "Alcanza bien";
     return (
       <div className="pn-stock">
@@ -879,21 +819,8 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
   const cerrarBloqueo = () => { setBloqueoBorrado(null); cancelarConfirmacion(); };
   const regBloqueo = bloqueo?.id ? insumos.find(i => i.id === bloqueo.id) ?? null : null;
 
-  const sufijoMinimo = tipoForm === "producto-insumo"
-    ? (presentacionProducto
-        ? ` (× ${etiquetaContenidoProducto})`
-        : esOtraPresentacion(piUnidadMedida)
-          ? ` (× ${etiquetaContenido(piUnidadMedida, contenidoPresentacion, unidadBaseDeSeleccion(piUnidadMedida)!)})`
-          : piUnidadMedida ? ` (${piUnidadMedida})` : "")
-    : (presentacionUnidad
-        ? ` (× ${etiquetaContenido(unidad, presentacionUnidad.contenido, presentacionUnidad.unidadBase)})`
-        : esOtraPresentacion(unidad)
-          ? ` (× ${etiquetaContenido(unidad, contenidoPresentacion, unidadBaseDeSeleccion(unidad)!)})`
-          : "");
-
   const esPI = tipoForm === "producto-insumo";
   const unidadForm = esPI ? piUnidadMedida : unidad;
-  const presentacionForm = esPI ? presentacionProducto : presentacionUnidad;
   const campoBloqueado = "bg-muted/50 text-muted-foreground cursor-not-allowed";
 
   return (
@@ -904,7 +831,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
         acciones={
           <>
             <BotonAccion icono={Download} onClick={exportExcel}>Exportar Excel</BotonAccion>
-            <BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar insumo</BotonAccion>
+            {canCreate && <BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar insumo</BotonAccion>}
           </>
         }
       />
@@ -987,7 +914,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
           </AvisoBanner>
         ) : paged.length === 0 ? (
           insumos.length === 0 ? (
-            <VacioEstado icono={Package} titulo="Todavía no hay insumos" accion={<BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar un insumo</BotonAccion>}>
+            <VacioEstado icono={Package} titulo="Todavía no hay insumos" accion={canCreate && <BotonAccion variante="principal" icono={Plus} onClick={openCreate}>Agregar un insumo</BotonAccion>}>
               Agrega el primero para llevar la cuenta de la bodega.
             </VacioEstado>
           ) : (
@@ -1006,29 +933,29 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                 estado={<EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Deshabilitado" : "Habilitado"}</EstadoPill>}
                 acciones={
                   <div className="pn-acciones-icono" role="group" aria-label={`Acciones de ${insumo.nombre}`}>
-                    {insumo.tipo === "ProductoInsumo" && (
+                    {insumo.tipo === "ProductoInsumo" && abrirOrdenProduccion && !apagado && (
                       <BotonIcono
                         accion="tanda"
                         texto="programarTanda"
-                        deshabilitado={!fichaVigente(fichas, insumo) || apagado}
-                        motivo={apagado ? "Está deshabilitado" : !fichaVigente(fichas, insumo) ? "Registra su receta primero" : undefined}
+                        deshabilitado={!fichaVigente(fichas, insumo)}
+                        motivo="Registra su receta primero"
                         onClick={() => { cerrarDetalle(); abrirOrdenProduccion?.(insumo.id); }}
                       />
                     )}
                     <BotonIcono accion="ver" onClick={() => { setDetalleItem(insumo); setShowDetalleModal(true); }} />
-                    <BotonIcono
+                    {canEdit && <BotonIcono
                       accion="editar"
                       texto="cambiarDatos"
                       deshabilitado={apagado}
-                      motivo="Habilítalo para poder cambiarlo"
+                      motivo="Activa el registro primero"
                       onClick={() => openEdit(insumo)}
-                    />
-                    <BotonIcono
+                    />}
+                    {canEdit && <BotonIcono
                       accion={apagado ? "activar" : "desactivar"}
                       texto={apagado ? "habilitar" : "deshabilitar"}
                       onClick={() => toggleEstado(insumo.id)}
-                    />
-                    <BotonIcono accion="borrar" onClick={() => intentarEliminar(insumo.id)} />
+                    />}
+                    {canDelete && <BotonIcono accion="borrar" deshabilitado={apagado} motivo="Activa el registro primero" onClick={() => intentarEliminar(insumo.id)} />}
                   </div>
                 }
               />
@@ -1066,7 +993,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                   />
                 </SeccionFormulario>
 
-                <SeccionFormulario numero={2} titulo="Sus datos" ayuda={editingId ? (editandoProducto ? "Aquí solo se puede cambiar la receta." : "Aquí solo se puede cambiar el contenido por paquete y el stock mínimo.") : undefined}>
+                <SeccionFormulario numero={2} titulo="Sus datos" ayuda={editandoProducto ? "Aquí puedes cambiar la receta." : undefined}>
                   <div className="pn-grilla pn-grilla--dos">
                     <CampoFormulario etiqueta="Nombre" obligatorio={!editingId} error={errorDe("nombre", errores.nombre)}>
                       {(p) => (
@@ -1107,48 +1034,24 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                         <UnidadSelect
                           value={unidadForm}
                           onChange={(value) => {
-                            if (esPI) setPiUnidadMedida(value); else setUnidad(value);
-                            setContenidoPresentacion(0);
+                            if (esPI) setPiUnidadMedida(value);
+                            else { setUnidad(value); setPesoMedida(value === "und" ? 1 : 0); }
                           }}
                           disabled={!!editingId}
-                          unidades={UNIDADES_Y_PRESENTACIONES_INSUMO}
+                          unidades={unidadesSelector}
                           placeholder="Escoge la unidad"
                           ariaLabel="Unidad de medida"
                           obligatorio={esPI && !editingId}
                           dataField={esPI ? "unidad" : undefined}
-                          mostrarValorSeleccionadoCorto
-                          fieldClassName={`h-[2.875rem] border-2 border-[var(--pn-borde-campo)] rounded-[0.875rem] text-base ${editingId ? campoBloqueado : "bg-white text-foreground"}`}
+                          fieldClassName={editingId ? campoBloqueado : undefined}
                         />
-                        {esOtraPresentacion(unidadForm) && (
-                          <div className="relative w-40 shrink-0">
-                            <input
-                              type="number"
-                              min={0.01}
-                              step={0.01}
-                              data-producto-insumo-campo="contenidoPresentacion"
-                              value={contenidoPresentacion || ""}
-                              placeholder="¿Cuánto trae?"
-                              aria-label="Contenido"
-                              aria-required="true"
-                              onChange={(e) => setContenidoPresentacion(numeroDeInput(limpiarNumeroInput(e.target.value)))}
-                              style={{ paddingRight: "2.75rem" }}
-                            />
-                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-base text-muted-foreground">
-                              {unidadForm === OTRA_PRESENTACION_G ? "g" : "ml"}
-                            </span>
-                          </div>
-                        )}
                       </div>
-                      {esOtraPresentacion(unidadForm) && errorDe("contenidoPresentacion", errores.contenidoPresentacion) && (
-                        <p className="pn-campo__error" role="alert"><AlertCircle size={20} aria-hidden="true" /><span>{errores.contenidoPresentacion}</span></p>
-                      )}
                     </CampoFormulario>
 
                     {!esPI && (
                       <CampoFormulario
-                        etiqueta="Contenido por paquete"
-                        obligatorio={!editingId || (insumos.find(i => i.id === editingId)?.pesoMedida ?? null) != null}
-                        ayuda={`En ${unidadPeso === "g" ? "gramos" : unidadPeso === "ml" ? "mililitros" : unidadPeso}. Ej.: una bolsa de 500 g`}
+                        etiqueta="Contenido por unidad"
+                        obligatorio={!!presentacionCompra}
                         error={errorDe("pesoMedida", errores.pesoMedida)}
                       >
                         {(p) => (
@@ -1156,9 +1059,10 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                             <input
                               {...p}
                               type="number"
-                              min={0.01}
-                              step={0.01}
-                              value={pesoMedida === 0 ? "" : pesoMedida}
+                              min={0.0001}
+                              step={0.0001}
+                              value={contenidoIndividual || ""}
+                              readOnly={unidad === "und" && !!presentacionCompra}
                               placeholder="Ej: 500"
                               onChange={e => {
                                 setPesoMedida(numeroDeInput(limpiarNumeroInput(e.target.value)));
@@ -1168,16 +1072,40 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                               style={{ paddingRight: "3.5rem" }}
                             />
                             <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-base text-muted-foreground">
-                              {unidadPeso}
+                              {unidad === "lt" ? "L" : unidad}
                             </span>
                           </div>
                         )}
                       </CampoFormulario>
                     )}
 
+                    {!esPI && (
+                      <CampoFormulario etiqueta="Presentación de compra" obligatorio={!editingId}>
+                        {p => (
+                          <select {...p} value={presentacionCompra} onChange={e => {
+                            const siguiente = e.target.value as PresentacionInventario;
+                            if (!presentacionCompra && stockMinimo > 0) {
+                              const peso = unidad === "und" ? 1 : contenidoIndividual;
+                              setStockMinimo(peso > 0 ? stockMinimo / peso : Number.NaN);
+                            }
+                            setPresentacionCompra(siguiente);
+                          }}>
+                            {!presentacionCompra && <option value="" disabled>Sin configurar</option>}
+                            {Object.entries(PRESENTACIONES_INVENTARIO).map(([valor, opcion]) => (
+                              <option key={valor} value={valor}>{opcion.etiqueta}</option>
+                            ))}
+                          </select>
+                        )}
+                      </CampoFormulario>
+                    )}
+                    {!esPI && presentacionCompra === "paq" && (
+                      <CampoFormulario etiqueta="Cantidad de unidades por paquete" obligatorio error={errorDe("paquete", errores.paquete)}>
+                        {p => <input {...p} type="number" min={1} step={1} value={unidadesPersonalizadas || ""} onChange={e => setUnidadesPersonalizadas(Number(e.target.value))} />}
+                      </CampoFormulario>
+                    )}
                     <CampoFormulario
-                      etiqueta={`Stock mínimo${sufijoMinimo}`}
-                      ayuda={`Cuando en bodega quede menos de esta cantidad, el sistema avisa que hay que comprar.${presentacionForm ? ` ${formatoCantidad.format(stockMinimo)} × ${esPI ? etiquetaContenidoProducto : etiquetaContenido(unidad, presentacionForm.contenido, presentacionForm.unidadBase)} = ${formatoCantidad.format(stockMinimo * presentacionForm.contenido)} ${presentacionForm.unidadBase}` : ""}`}
+                      etiqueta={`Stock mínimo (${!esPI && presentacionCompra ? "unidades individuales" : unidadForm || "unidad de medida"})`}
+                      ayuda="Al llegar a este saldo se activa el aviso de stock."
                       error={errorDe("stockMinimo", errores.stockMinimo)}
                     >
                       {(p) => (
@@ -1186,8 +1114,8 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                           type="number"
                           data-producto-insumo-campo="stockMinimo"
                           min={0}
-                          step={presentacionForm || esOtraPresentacion(unidadForm) ? 0.01 : undefined}
-                          value={stockMinimo === 0 ? "" : stockMinimo}
+                          step="any"
+                          value={Number.isFinite(stockMinimo) ? stockMinimo || "" : ""}
                           placeholder="0"
                           onChange={e => {
                             setStockMinimo(numeroDeInput(limpiarNumeroInput(e.target.value)));
@@ -1198,6 +1126,17 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                         />
                       )}
                     </CampoFormulario>
+                    {!esPI && presentacionCompra && contenidoIndividual > 0 && unidadesPaquete > 0 && Number.isFinite(stockMinimo) && (
+                      <div className="sm:col-span-2">
+                        <DatosDetalle datos={[
+                          { etiqueta: "Contenido por unidad", valor: `${formatoCantidad.format(contenidoIndividual)} ${unidad}` },
+                          { etiqueta: "Unidades por paquete", valor: formatoCantidad.format(unidadesPaquete) },
+                          { etiqueta: "Contenido por paquete", valor: `${formatoCantidad.format(contenidoIndividual * unidadesPaquete)} ${unidad}` },
+                          { etiqueta: "Stock mínimo individual", valor: formatoCantidad.format(stockMinimo) },
+                          { etiqueta: "Stock mínimo equivalente", valor: `${formatoCantidad.format(stockMinimo * contenidoIndividual)} ${unidad}` },
+                        ]} />
+                      </div>
+                    )}
 
                     {!esPI && editingId && (
                       <CampoFormulario etiqueta="Stock actual" ayuda="Esto lo mueven las compras y la cocina, no se cambia aquí.">
@@ -1224,14 +1163,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                         inputCls={ICLS_MODAL}
                         /* La cantidad a hacer se expresa en la unidad elegida
                            aquí al lado (la del propio Producto Insumo). */
-                        unidadCantidad={
-                          presentacionProducto
-                            ? undefined
-                            : esOtraPresentacion(piUnidadMedida)
-                              ? undefined
-                              : piUnidadMedida || undefined
-                        }
-                        presentacionCantidad={presentacionProductoParaFicha}
+                        unidadCantidad={piUnidadMedida || undefined}
                         errorTiempo={errorDe("tiempo", errores.tiempo)}
                         errorCantidad={errorDe("cantidad", errores.cantidad)}
                         errorInsumos={errorDe("insumos", errores.insumos)}
@@ -1242,7 +1174,7 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                 )}
                 </div>
 
-                <div className="pn-dialogo__botones pn-dialogo__botones--fin">
+                <div className="pn-dialogo__botones pn-dialogo__botones--fin pn-pie-fijo">
                   <BotonAccion variante="normal" onClick={esPI ? handleCancelarProducto : cerrarModal}>Cancelar</BotonAccion>
                   <BotonAccion
                     variante="principal"
@@ -1288,7 +1220,12 @@ export function GestionInsumosScreen({ insumos, setInsumos, categorias, cargando
                       { etiqueta: "Stock actual", valor: fmtCant(d.stockActual, d.unidadMedida) },
                       { etiqueta: "Stock mínimo", valor: fmtCant(d.stockMinimo, d.unidadMedida) },
                       ...(!esProd ? [
-                        { etiqueta: "Contenido por paquete", valor: d.pesoMedida != null ? `${formatoCantidad.format(d.pesoMedida)} ${d.unidadMedida}` : "—" },
+                        { etiqueta: "Contenido por unidad", valor: d.pesoMedida != null ? fmtCant(d.pesoMedida, d.unidadMedida) : "—" },
+                        ...(d.presentacionCompra && d.unidadesPorPaquete && d.pesoMedida ? [
+                          { etiqueta: "Presentación de compra", valor: `${PRESENTACIONES_INVENTARIO[d.presentacionCompra].etiqueta} · ${d.unidadesPorPaquete} und` },
+                          { etiqueta: "Saldo equivalente", valor: fmtCant(d.stockActual / d.pesoMedida, "und") },
+                          { etiqueta: "Mínimo en unidades", valor: fmtCant(d.stockMinimoUnidades ?? 0, "und") },
+                        ] : []),
                         { etiqueta: "Costo", valor: fmtCOP(d.costoUnitario) },
                         { etiqueta: "IVA", valor: d.iva !== null ? `${d.iva}%` : "—" },
                       ] : [

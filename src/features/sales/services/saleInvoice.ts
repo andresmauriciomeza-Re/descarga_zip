@@ -1,3 +1,66 @@
+import api from "@/shared/services/api";
+
+export type AnchoTirilla = 58 | 80;
+
+async function obtenerTirilla(id: string, ancho: AnchoTirilla): Promise<Blob> {
+  try {
+    const { data, headers } = await api.get<ArrayBuffer>(`/ventas/${encodeURIComponent(id)}/tirilla`, {
+      params: { ancho },
+      responseType: "arraybuffer",
+    });
+    if (!String(headers["content-type"] ?? "").includes("application/pdf")) throw new Error("El servidor no devolvió un comprobante PDF.");
+    return new Blob([data], { type: "application/pdf" });
+  } catch (error) {
+    const respuesta = (error as { cause?: { response?: { data?: unknown } } } | null)?.cause?.response?.data;
+    if (respuesta instanceof ArrayBuffer) {
+      const cuerpo = new TextDecoder().decode(respuesta);
+      let mensaje: string | undefined;
+      try { mensaje = JSON.parse(cuerpo)?.error?.message; } catch { /* Conserva el error de conexión. */ }
+      if (mensaje) throw new Error(mensaje);
+    }
+    throw error;
+  }
+}
+
+export async function descargarTirillaPDF(id: string, ancho: AnchoTirilla): Promise<void> {
+  const url = URL.createObjectURL(await obtenerTirilla(id, ancho));
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = `Comprobante-${id}.pdf`;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function imprimirFactura(id: string, ancho: AnchoTirilla): Promise<void> {
+  const visor = window.open("", "_blank");
+  if (!visor) throw new Error("Permite ventanas emergentes para abrir la tirilla de impresión.");
+  visor.opener = null;
+  visor.document.body.textContent = "Preparando la tirilla…";
+  try {
+    const url = URL.createObjectURL(await obtenerTirilla(id, ancho));
+    if (visor.closed) { URL.revokeObjectURL(url); return; }
+    // El visor PDF del navegador imprime únicamente el documento térmico.
+    visor.location.replace(url);
+    const comprobarCierre = window.setInterval(() => {
+      if (!visor.closed) return;
+      window.clearInterval(comprobarCierre);
+      URL.revokeObjectURL(url);
+    }, 1000);
+  } catch (error) {
+    visor.close();
+    throw error;
+  }
+}
+
+export async function enviarTirillaPorCorreo(id: string, correo: string, ancho: AnchoTirilla): Promise<void> {
+  const { data } = await api.post<{ aceptado: boolean }>(
+    `/ventas/${encodeURIComponent(id)}/tirilla/correo`, { correo, ancho },
+  );
+  if (data.aceptado !== true) throw new Error("El proveedor de correo no confirmó la aceptación.");
+}
+
 import logoSirena from "@/assets/img/logoclaro2-128.webp?inline";
 
 /**
@@ -182,33 +245,4 @@ export function descargarFactura(v: FacturaVenta): void {
   // Se libera en el siguiente turno: si se revoca de inmediato, algunos
   // navegadores cancelan la descarga antes de que arranque.
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/**
- * Manda la factura a la impresora del sistema con el ancho de un ticket de
- * 80 mm. Se usa un iframe oculto en vez de imprimir la página para que salga
- * solo el comprobante y no la aplicación de fondo.
- */
-export function imprimirFactura(v: FacturaVenta): void {
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("aria-hidden", "true");
-  iframe.style.cssText =
-    "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentDocument;
-  if (!doc) {
-    document.body.removeChild(iframe);
-    return;
-  }
-  doc.open();
-  doc.write(documentoHTML(v, true));
-  doc.close();
-
-  // El layout necesita un turno para aplicarse antes de abrir el diálogo.
-  setTimeout(() => {
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-    setTimeout(() => document.body.removeChild(iframe), 1000);
-  }, 150);
 }

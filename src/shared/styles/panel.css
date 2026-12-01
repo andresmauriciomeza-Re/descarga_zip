@@ -8,7 +8,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-:is(.panel-admin, .pn-dialogo, .pn-modal, .pn-tooltip, .pn-lista-buscador) {
+:is(.panel-admin, .pn-dialogo, .pn-modal, .pn-tooltip, .pn-lista-buscador, .pn-cuadro-admin) {
   --pn-carbon: #2B1D16;
 }
 
@@ -149,19 +149,20 @@ body:has([data-panel-texto-grande]) {
 
 /* ── Buscador y campos ── */
 /* Borde de los campos del panel: 3:1 o más contra blanco y crema. */
-:root { --pn-borde-campo: #8F8275; }
+:root { --pn-borde-campo: #8F8275; --pn-alto-campo: 2.375rem; }
 :root { --pn-borde-boton: #BFB3A6; --pn-tono-azul: #1565C0; --pn-tono-ambar: #8A5A00; }
 /* Campos y desplegables hechos con Tailwind. Desde <body> para cubrir los
    modales en portal. Error (también el rojo al enfocar), deshabilitado y solo
    lectura conservan su borde. .w-8 es el botón de icono de EstadoSelect. */
 body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"]):is(.border-border, .border-input):not(:disabled, [readonly], [aria-invalid="true"], .border-red-300, .border-red-400, .border-destructive, .border-primary, .focus\:border-red-400:focus, .pn-campo--error *, .w-8) { border-color: var(--pn-borde-campo); }
-.pn-etiqueta { display: block; font-size: var(--pn-texto-etiqueta); font-weight: 600; color: var(--texto); margin-bottom: 0.5rem; }
+.pn-etiqueta { display: block; font-size: var(--pn-texto-etiqueta); font-weight: 600; color: var(--texto); margin-bottom: 0.3rem; }
 .pn-buscador { position: relative; }
-/* Icono de 1.5rem centrado en el campo de 2.875rem: (2.875 - 1.5) / 2. */
-.pn-buscador svg { position: absolute; left: 0.75rem; bottom: 0.5rem; color: var(--gris-texto); pointer-events: none; }
-.pn-buscador input { width: 100%; height: 2.5rem; padding: 0 0.875rem 0 2.875rem; font-size: 1rem; border: 1px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
-.pn-campo input, .pn-campo select, .pn-campo textarea { width: 100%; height: 2.5rem; padding: 0 0.75rem; font-size: 1rem; border: 1px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); }
-.pn-campo textarea { height: auto; min-height: 5.5rem; padding: 0.625rem 0.75rem; }
+.pn-buscador svg { position: absolute; left: 0.65rem; bottom: calc(var(--pn-alto-campo) / 2); transform: translateY(50%); width: 1.2rem; height: 1.2rem; color: var(--gris-texto); pointer-events: none; }
+.pn-buscador input { width: 100%; height: var(--pn-alto-campo); padding: 0 0.75rem 0 2.25rem; font-size: 1rem; border: 1px solid var(--pn-borde-campo); border-radius: 0.65rem; background: #fff; color: var(--texto); }
+.pn-campo :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { width: 100%; height: var(--pn-alto-campo); padding: 0 0.625rem; font-size: 1rem; border: 1px solid var(--pn-borde-campo); border-radius: 0.65rem; background: #fff; color: var(--texto); }
+.pn-campo textarea { height: auto; min-height: 4rem; padding: 0.5rem 0.625rem; }
+:is(.panel-admin, .pn-dialogo, .pn-modal, .pn-cuadro-admin) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button[role="combobox"]).border-2 { border-width: 1px; }
+:is(.panel-admin, .pn-dialogo, .pn-modal, .pn-cuadro-admin) :is(input, select, textarea, button[role="combobox"]):focus-visible { outline: 2px solid var(--pn-carbon); outline-offset: 1px; box-shadow: none; }
 .pn-campo--error input, .pn-campo--error select, .pn-campo--error textarea { border-color: var(--rojo); }
 .pn-campo__ayuda { font-size: var(--pn-texto-secundario); color: var(--gris-texto); margin: 0.375rem 0 0; }
 .pn-campo__error { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 1rem; font-weight: 600; color: var(--rojo-texto); margin: 0.375rem 0 0; }
@@ -413,13 +414,11 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
   .pn-prov__camara .pn-campo > :is(label, .pn-campo__error) { grid-column: 1 / -1; }
 }
 @container (min-width: 44rem) {
-  .pn-prov__columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pn-prov__columnas--empresa { grid-template-columns: minmax(0, 1fr); }
+  .pn-prov__columnas--empresa { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .pn-prov__columnas--empresa > section + section { border-left: 1px solid var(--borde-suave); padding-left: 1rem; }
 }
-@container (min-width: 66rem) {
-  .pn-prov__columnas--empresa { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .pn-prov__columnas > section + section { border-left: 1px solid var(--borde-suave); padding-left: 1.5rem; }
-  .pn-prov__franja > section { border: 0; padding: 0; }
+@container (min-width: 36rem) {
+  .pn-prov__seccion:not(.pn-prov__camara) .pn-grilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Pantalla Agregar / Cambiar datos: recuadro ancho y cabecera baja. */
@@ -434,55 +433,9 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-prov-tipo h2 { font: 600 var(--pn-texto-subseccion)/1.3 var(--font-titulo); margin: 0; }
 .pn-dialogo__botones.pn-prov-botones { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--borde-suave); }
 
-/* Escritorio: campos y botones más grandes, solo en este formulario (pantalla
-   y diálogo de Compras). En ventanas de menos de 768px de alto el diálogo no
-   cabría sin scroll y conserva los tamaños de antes. */
-@media (min-width: 821px) and (min-height: 768px) {
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) { --prov-alto: 3.5rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov :is(.pn-campo input, .pn-campo select, .pn-campo button[role="combobox"], .pn-lectura) { height: var(--prov-alto); min-height: var(--prov-alto); font-size: 1.125rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov .pn-campo input[type="file"] { padding-block: 0; line-height: var(--prov-alto); }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov input::placeholder { font-size: 1rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov .pn-etiqueta { font-size: 1.125rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov .pn-grilla { row-gap: 1rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov__columnas { row-gap: 1.25rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov__seccion h2 { margin-bottom: 0.875rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov__camara h2 { margin-bottom: 0.5rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-opcion { min-height: var(--prov-alto); padding-inline: 1.375rem; font-size: 1.125rem; }
-  .pn-prov-pantalla .pn-prov-botones .pn-boton,
-  .pn-prov-dialogo > div:last-child button { height: var(--prov-alto); min-height: var(--prov-alto); font-size: 1.125rem; }
+.pn-prov .pn-campo input[type="file"] { min-height: var(--pn-alto-campo); padding-block: 0.25rem; }
+.pn-prov .pn-prov__seccion h2 { margin-bottom: 0.5rem; }
 
-  /* Con errores a la vista se junta todo un poco para que siga sin scroll. */
-  :is(.pn-prov-pantalla, .pn-prov-dialogo):has(.pn-campo__error) .pn-campo__error { gap: 0.25rem; line-height: 1.15; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo):has(.pn-campo__error) .pn-campo__error svg { width: 1rem; height: 1rem; }
-}
-@media (min-width: 821px) and (min-height: 768px) and (max-height: 879px) {
-  :is(.pn-prov-pantalla, .pn-prov-dialogo):has(.pn-campo__error) .pn-prov .pn-grilla { row-gap: 0.625rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo):has(.pn-campo__error) .pn-prov__columnas { row-gap: 0.75rem; }
-  .pn-prov-pantalla:has(.pn-campo__error) .pn-prov-tipo { padding-block: 0.25rem; margin-bottom: 0.5rem; }
-  .pn-prov-pantalla:has(.pn-campo__error) .pn-prov-botones { margin-top: auto; padding-top: 0.5rem; }
-}
-/* Pantalla en ventanas bajas (portátil con las barras del navegador). */
-@media (min-width: 821px) and (max-height: 767px) {
-  .pn-prov-pantalla .pn-prov :is(.pn-campo input, .pn-campo select, .pn-campo button[role="combobox"], .pn-lectura) { height: 3.125rem; min-height: 3.125rem; }
-  .pn-prov-pantalla .pn-prov .pn-campo input[type="file"] { padding-block: 0; line-height: 3.125rem; }
-  .pn-prov-pantalla .pn-opcion,
-  .pn-prov-pantalla .pn-prov-botones .pn-boton { min-height: 3.125rem; }
-  .pn-prov-pantalla .pn-prov-tipo { padding-block: 0.25rem; margin-bottom: 0.5rem; }
-  .pn-prov-pantalla .pn-dialogo__botones.pn-prov-botones { padding-top: 0.5rem; }
-}
-/* Pantallas altas: más aire entre filas. */
-@media (min-width: 821px) and (min-height: 880px) {
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov .pn-grilla { row-gap: 1.75rem; }
-  :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov__seccion h2 { margin-bottom: 1.25rem; }
-}
-/* Columna angosta: «Nombre o razón social *» ocupa dos líneas; la etiqueta
-   vecina toma el mismo alto para que los dos campos queden alineados. Hasta
-   22rem hay una sola columna y desde 28rem cabe en una línea. */
-@media (min-width: 821px) and (min-height: 768px) {
-  @container (min-width: 22.0625rem) and (max-width: 28rem) {
-    :is(.pn-prov-pantalla, .pn-prov-dialogo) .pn-prov__columnas--empresa > section:first-child .pn-grilla > :nth-child(-n+2) > label { display: block; min-height: 2lh; align-content: end; }
-  }
-}
 /* Pantalla: el recuadro llega hasta abajo; el espacio libre se reparte entre
    las secciones y los botones quedan pegados al borde inferior. */
 @media (min-width: 821px) {
@@ -618,9 +571,9 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 /* ═══════════ Roles ═══════════ */
 .pn-nota { font-size: 1.125rem; color: var(--gris-texto); margin: 1.375rem 0 0; }
 .pn-modal { position: fixed; z-index: 61; inset: 1rem; overflow-y: auto; background: var(--crema); color: var(--texto); border-radius: 1.375rem; padding: 1.5rem 1.75rem 2rem; font-family: var(--font-texto); }
-.pn-modal--medio { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(96vw, 60rem); max-height: 94dvh; }
+.pn-modal--medio { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(96vw, 64rem); max-height: 94dvh; }
 /* Formularios de crear/editar: caja centrada; solo hace scroll si no cabe. */
-.pn-modal--formulario { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(96vw, 56rem); max-height: 94dvh; }
+.pn-modal--formulario { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(96vw, 64rem); max-height: 94dvh; }
 /* Alto fijo en escritorio: al crecer el contenido el modal no se mueve. */
 @media (min-width: 821px) { .pn-modal.pn-modal--alto-fijo { height: 94dvh; } }
 /* Modales a dos columnas. 1280px: con la letra base de 12px del panel, 80rem
@@ -628,7 +581,6 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
 .pn-columna { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .pn-miniatura { width: 8rem; height: 6rem; object-fit: cover; border-radius: 0.75rem; border: 2px solid var(--borde-suave); }
-.pn-modal--ancho { overflow-x: hidden; }
 .pn-modal--ancho .pn-seccion { padding: 1rem 1.25rem; min-width: 0; }
 .pn-modal--ancho .pn-seccion h2 { font-size: var(--pn-texto-subseccion); margin-bottom: 0.625rem; }
 .pn-modal--ancho .pn-seccion__ayuda { font-size: 1rem; margin: -0.375rem 0 0.625rem; }
@@ -651,7 +603,7 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
   .pn-modal--receta .pn-modal__cab { flex: none; }
   .pn-modal--receta .pn-modal__cuerpo { display: flex; flex-direction: column; min-height: 0; }
   .pn-modal--receta .pn-dos-columnas { min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .pn-modal--receta .pn-columna { min-height: 0; overflow-y: auto; }
+  .pn-modal--receta .pn-columna { min-width: 0; }
   .pn-modal--receta .pn-columna > * { flex: none; }
   .pn-modal--receta .pn-columna--receta > .pn-seccion { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .pn-modal--receta .pn-ficha { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -677,9 +629,6 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 }
 .pn-modal__cab { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-bottom: 1.125rem; }
 .pn-modal__titulo { font: 600 var(--pn-texto-ventana)/1.2 var(--font-titulo); letter-spacing: -0.01em; margin: 0; }
-.pn-cargo-form { display: grid; grid-template-columns: minmax(0, 1fr) 23.75rem; gap: 1.375rem; align-items: start; }
-.pn-cargo-form__izq { display: grid; gap: 1.375rem; min-width: 0; }
-.pn-cargo-form__der { position: sticky; top: 0; }
 .pn-cargo-detalle { display: grid; grid-template-columns: minmax(0, 1fr) 17.5rem; gap: 1.125rem; margin-top: 1.125rem; }
 /* `isolation`: las celdas fijas de la matriz no pasan por encima del pie de la ventana. */
 .pn-matriz-caja { isolation: isolate; overflow-x: auto; border: 2px solid var(--borde-suave); border-radius: 1rem; }
@@ -708,8 +657,7 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
   .pn-modal { inset: 0; border-radius: 0; padding: 1.125rem 0.875rem 1.75rem; }
   .pn-modal--medio, .pn-modal--formulario { inset: 0; left: 0; top: 0; transform: none; width: 100%; max-height: none; }
   .pn-modal__titulo { font-size: 1.5rem; }
-  .pn-cargo-form, .pn-cargo-detalle { grid-template-columns: minmax(0, 1fr); }
-  .pn-cargo-form__der { position: static; }
+  .pn-cargo-detalle { grid-template-columns: minmax(0, 1fr); }
   .pn-permisos__fila { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -735,8 +683,7 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 @media (min-width: 821px) {
   .pn-modal.pn-modal--ancho.pn-venta { width: min(96vw, 1440px); }
 }
-/* Dos columnas: el modal no hace scroll; lo hacen el catálogo y la lista de
-   elegidos, así agregar productos no mueve el catálogo. */
+/* En escritorio cada columna se desplaza una sola vez. */
 @media (min-width: 1024px) {
   .pn-modal.pn-venta { display: flex; flex-direction: column; overflow: hidden; }
   .pn-venta .pn-modal__cab { flex: none; }
@@ -745,9 +692,9 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
   .pn-venta__col > * { flex: none; }
   .pn-venta__col > .pn-venta__catalogo { flex: 1 1 14rem; min-height: 14rem; display: flex; flex-direction: column; }
   .pn-venta__catalogo-caja { flex: 1; min-height: 0; }
-  .pn-venta__grilla { flex: 1; min-height: 0; overflow-y: auto; }
+  .pn-venta__grilla { flex: 1; min-height: 0; }
   .pn-venta__col > .pn-venta__lleva { flex: 1 1 9rem; min-height: 9rem; display: flex; flex-direction: column; }
-  .pn-venta__lista { flex: 1; min-height: 0; overflow-y: auto; }
+  .pn-venta__lista { flex: 1; min-height: 0; }
   .pn-venta__pie { position: sticky; bottom: 0; background: var(--crema); }
 }
 
@@ -841,8 +788,10 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-ficha button { font-size: 1.0625rem; }
 
 /* ═══════════ Proveedores / formularios compartidos ═══════════ */
-.pn-lectura { display: flex; align-items: center; min-height: 2.875rem; padding: 0 0.75rem; font-size: 1rem; background: var(--gris-suave); border: 2px solid var(--borde-suave); border-radius: 0.75rem; color: var(--gris-texto); }
-.pn-campo button[role="combobox"] { min-height: 2.875rem; font-size: 1rem; border: 2px solid var(--pn-borde-campo); border-radius: 0.75rem; background: #fff; color: var(--texto); padding: 0 0.75rem; }
+.pn-lectura { display: flex; align-items: center; min-height: var(--pn-alto-campo); padding: 0 0.625rem; font-size: 1rem; background: var(--gris-suave); border: 1px solid var(--borde-suave); border-radius: 0.65rem; color: var(--gris-texto); }
+.pn-campo button[role="combobox"] { min-height: var(--pn-alto-campo); font-size: 1rem; border: 1px solid var(--pn-borde-campo); border-radius: 0.65rem; background: #fff; color: var(--texto); padding: 0 0.625rem; }
+.pn-campo :is(input, textarea, select, button[role="combobox"]):is(:disabled, [readonly]) { background: var(--gris-suave); color: var(--gris-texto); }
+.pn-campo :is(input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"], button[role="combobox"][aria-invalid="true"]) { border-color: var(--rojo); }
 .pn-campo input[type="file"] { height: auto; min-height: 2.875rem; padding: 0.375rem 0.75rem; font-size: 1rem; }
 
 /* ═══════════ Facturas y órdenes de compra ═══════════ */
@@ -1252,7 +1201,7 @@ body:has(.panel-admin) :is(input, select, textarea, button[role="combobox"], but
 .pn-modal--ancho .pn-dialogo__botones.pn-pie-fijo { padding-block: 0.5rem; }
 
 /* ═══════════ Formularios cortos: menos aire vertical (solo escritorio) ═══════════ */
-:root { --pn-form-relleno: 1rem; --pn-form-hueco: 0.75rem; --pn-form-separacion: 0.875rem; }
+:root { --pn-form-relleno: 0.75rem; --pn-form-hueco: 0.625rem; --pn-form-separacion: 0.75rem; }
 @media (min-width: 821px) {
   .pn-modal--compacto .pn-seccion { padding-block: var(--pn-form-relleno); }
   .pn-modal--compacto .pn-grilla { row-gap: var(--pn-form-hueco); }
@@ -1271,3 +1220,22 @@ body:has(.panel-admin) .bg-card.shadow-2xl { box-shadow: var(--pn-sombra-3); }
 
 .pn-icono.pn-icono--sin-borde:is(button, :hover, :active) { border: 0; background: transparent; box-shadow: none; }
 .pn-icono--sin-borde:not([aria-disabled="true"]) { color: #991B1B; }
+
+.pn-stock-historico__leyenda { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 0.75rem; }
+.pn-stock-historico__leyenda span { display: inline-flex; align-items: center; gap: 0.375rem; }
+.pn-stock-historico__leyenda i { display: inline-block; width: 1rem; height: 0.65rem; border-radius: 0.2rem; }
+.pn-stock-historico__leyenda span:first-child i, .pn-stock-historico__barras i:first-child { background: rgba(153, 27, 27, .24); }
+.pn-stock-historico__leyenda span:last-child i, .pn-stock-historico__barras i:last-child { background: #991B1B; }
+.pn-stock-historico h4 { font-weight: 600; padding-block: 0.25rem; border-bottom: 1px solid var(--borde-suave); }
+.pn-stock-historico__fila { display: grid; width: 100%; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 0.625rem; padding: 0.4rem 0.3rem; text-align: left; overflow-wrap: anywhere; }
+.pn-stock-historico__barras { position: relative; display: block; height: 1.15rem; border-left: 1px solid var(--borde-suave); }
+.pn-stock-historico__barras i { position: absolute; inset: 0 auto 0 0; border-radius: 0 0.2rem 0.2rem 0; }
+.pn-stock-historico__barras i:last-child { inset-block: 0.27rem; }
+
+.pn-historial-cliente .pn-paginador { flex-wrap: nowrap; gap: 0.375rem; justify-content: center; }
+.pn-historial-cliente .pn-paginador__info { text-align: center; line-height: 1.25; }
+.pn-historial-cliente .pn-paginador button { flex: 0 0 auto; min-width: 0; }
+@media (max-width: 560px) {
+  .pn-historial-cliente .pn-paginador button { padding-inline: 0.45rem; }
+  .pn-historial-cliente .pn-paginador button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

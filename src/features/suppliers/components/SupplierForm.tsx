@@ -29,8 +29,8 @@ import {
 // orden exacto de la especificación:
 //   · Persona Natural → Tipo de documento, Número de documento, Nombre
 //     completo, Teléfono, Email, Dirección y Estado. SIN NIT y SIN DV.
-//   · Persona Jurídica → Datos de la empresa, Representante legal y Contacto
-//     comercial en columnas; Cámara de Comercio y Estado en una franja abajo.
+//   · Persona Jurídica → Datos de la empresa y Representante legal, incluidos
+//     los datos de contacto; Cámara de Comercio y Estado en una franja abajo.
 // Como los tres módulos renderizan ESTE componente, el cambio se propaga solo.
 //
 // Estilo: títulos Montserrat (los de pantalla), textos/labels e inputs Poppins
@@ -39,7 +39,7 @@ import {
 
 // El alto de los campos lo fija el panel (.pn-campo en panel.css).
 const inputCls =
-  "w-full px-3 py-2 min-h-[2.875rem] bg-muted rounded-xl border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30";
+  "w-full px-2.5 bg-muted rounded-lg border border-border text-sm text-foreground";
 
 const lecturaCls = "pn-lectura";
 
@@ -434,7 +434,7 @@ export function ProveedorFormCampos({
                   />
                 </Campo>
                 {/* 7. Estado */}
-                <div>
+                {pideNit && <div>
                   <p className={labelCls}>¿El proveedor está activo?</p>
                   <OpcionesBotones
                     etiqueta="Estado del proveedor"
@@ -442,7 +442,7 @@ export function ProveedorFormCampos({
                     onChange={(nuevoEstado) => form.setCampo("estado", nuevoEstado as "activo" | "inactivo")}
                     opciones={OPCIONES_ESTADO}
                   />
-                </div>
+                </div>}
               </div>
             </Bloque>
             </>
@@ -567,7 +567,7 @@ export function ProveedorFormCampos({
                         className={`${inputCls} transition-colors ${form.campoCls("repLegalNombreCompleto")}`}
                       />
                     </Campo>
-                    <Campo form={form} label={<>Teléfono {req}</>} campo="repLegalTelefono">
+                    <Campo form={form} label={<>Teléfono del representante {req}</>} campo="repLegalTelefono">
                       <input
                         aria-required="true"
                         type="tel"
@@ -580,7 +580,7 @@ export function ProveedorFormCampos({
                         className={`${inputCls} transition-colors ${form.campoCls("repLegalTelefono")}`}
                       />
                     </Campo>
-                    <Campo form={form} label={<>Email {req}</>} campo="repLegalEmail">
+                    <Campo form={form} label={<>Correo del representante {req}</>} campo="repLegalEmail">
                       <input
                         aria-required="true"
                         type="email"
@@ -616,7 +616,7 @@ export function ProveedorFormCampos({
                         className={`${inputCls} transition-colors ${form.campoCls("contactoTelefonoFijo")}`}
                       />
                     </Campo>
-                    <Campo form={form} label={<>Email {req}</>} campo="contactoEmail">
+                    <Campo form={form} label={<>Correo del contacto {req}</>} campo="contactoEmail">
                       <input
                         aria-required="true"
                         type="email"
@@ -686,7 +686,7 @@ export function ProveedorFormCampos({
               </Bloque>
 
               {/* Estado: último elemento del formulario, sin barra de título */}
-              <div>
+              {pideNit && <div>
                   <p className={labelCls}>¿El proveedor está activo?</p>
                   <OpcionesBotones
                     etiqueta="Estado del proveedor"
@@ -694,7 +694,7 @@ export function ProveedorFormCampos({
                     onChange={(nuevoEstado) => form.setCampo("estado", nuevoEstado as "activo" | "inactivo")}
                     opciones={OPCIONES_ESTADO}
                   />
-              </div>
+              </div>}
               </div>
             </>
           )}

@@ -1,3 +1,4 @@
+import type { PresentacionInventario } from "@/shared/utils/units";
 
 export interface Insumo {
   id: string;
@@ -7,6 +8,11 @@ export interface Insumo {
       Opcional en el modelo: los insumos antiguos lo tienen en NULL hasta
       que se editan. */
   pesoMedida?: number | null;
+  presentacionCompra?: PresentacionInventario | null;
+  unidadesPorPaquete?: number | null;
+  stockMinimoUnidades?: number | null;
+  stockMaximoObservado?: number | null;
+  historialStockDesde?: string | null;
   costoUnitario: number;
   precioUnitario: number | null;
   iva: number | null;

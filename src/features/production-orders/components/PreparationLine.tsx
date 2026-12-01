@@ -40,7 +40,7 @@ export function LineaPreparacion({
     : undefined;
   const productoSeleccionado = productos.find((p) => p.id === linea.idProducto);
   const esPizza = tipoSelector === "producto" && esPizzaProducto(productoSeleccionado);
-  const bajo = !!pi && pi.stockActual < pi.stockMinimo;
+  const bajo = !!pi && pi.stockActual <= pi.stockMinimo;
   const ficha = fichaVigente(fichas, linea.idProducto);
   const requeridos = requeridosDeLinea(linea, fichas);
   // C8: "Necesita: …" de ESTA línea, con el mismo número que descuenta el

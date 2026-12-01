@@ -254,6 +254,7 @@ function AppContent() {
   // la cierra como siempre.
   const sesionRestaurandose =
     isLoggedIn && sesionActiva !== null && !restauracionSesionLista;
+  const [pedidoDesdeCliente, setPedidoDesdeCliente] = useState<Venta | null>(null);
   const [ventas, setVentas] = useState<Venta[]>([]);
   const [ventasCargando, setVentasCargando] = useState(true);
   const [ventasError, setVentasError] = useState<string | null>(null);
@@ -2615,6 +2616,8 @@ function AppContent() {
                         noConformidades={noConformidades}
                         productos={productos}
                         insumos={insumos}
+                        insumosCargando={insumosCargando}
+                        errorInsumos={errorInsumos}
                         proveedores={proveedores}
                         ordenesProduccion={ordenesProduccion}
                         produccionCargando={ordenesCargando}
@@ -2865,6 +2868,8 @@ function AppContent() {
                     // desaparece del picker sin tocar VentasScreen.
                     <VentasScreen
                       {...getPerms("ventas-pedidos")}
+                      pedidoInicial={puedeVerVentas ? pedidoDesdeCliente : null}
+                      onPedidoInicialAbierto={() => setPedidoDesdeCliente(null)}
                       cargando={ventasCargando}
                       errorCarga={ventasError}
                       onReintentar={() => void reintentarVentas()}
@@ -2966,6 +2971,11 @@ function AppContent() {
                     <GestionClientesScreen
                       {...getPerms("clientes")}
                       puedeVerPedidos={puedeVerVentas}
+                      onVerPedido={venta => {
+                        if (!puedeVerVentas) return;
+                        setPedidoDesdeCliente(venta);
+                        navigate("ventas-pedidos");
+                      }}
                       clientes={clientes}
                       setClientes={setClientes}
                       usuarios={usuarios}
@@ -2983,6 +2993,8 @@ function AppContent() {
                   )}
                   {screen === "empleados" && (
                     <GestionEmpleadosScreen
+                      {...getPerms("empleados")}
+                      correoSesion={loggedInUser?.correo}
                       clientes={clientes}
                     />
                   )}
@@ -3132,7 +3144,7 @@ function AppContent() {
                         ...insumos.map((i) => i.id),
                       ]}
                       productosMenu={productos.map((p) => ({ id: p.id, nombre: p.nombre }))}
-                      abrirOrdenProduccion={abrirOrdenProduccion}
+                      abrirOrdenProduccion={getPerms("production-orders").canCreate && (loggedInAccesos[SCREEN_PERM_KEY["production-orders"]!]?.includes("Ver") ?? false) ? abrirOrdenProduccion : undefined}
                       /* A2: al crear un producto insumo la API crea su orden
                          automática y el toast ofrece "Ver orden". */
                       recargarProduccion={async () => { await recargarProduccion(); }}
