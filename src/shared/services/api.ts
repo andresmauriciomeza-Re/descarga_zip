@@ -5,6 +5,7 @@ import { borrarToken, obtenerToken } from "./authService";
 declare module "axios" {
   export interface AxiosRequestConfig {
     checkoutAuth?: boolean;
+    sessionToken?: string;
   }
 }
 
@@ -40,7 +41,7 @@ export function registrarManejadorCierreSesion(
 }
 
 api.interceptors.request.use((config) => {
-  const token = obtenerToken();
+  const token = config.sessionToken ?? obtenerToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -58,7 +59,9 @@ api.interceptors.response.use(
       error.config?.checkoutAuth === true &&
       status === 401 &&
       !CODIGOS_SESION.has(codigo ?? "");
-    if (status === 401 && !esLogin(error.config?.url) && token && !checkout401Generico) {
+    const sesionVigente = error.config?.sessionToken === undefined ||
+      (error.config.sessionToken === token && !error.config.signal?.aborted);
+    if (status === 401 && !esLogin(error.config?.url) && token && !checkout401Generico && sesionVigente) {
       if (codigo === "SESION_INVALIDADA") {
         mensaje =
           "Tu contraseña fue cambiada o tu sesión ya no es válida. Inicia sesión con tu nueva contraseña.";

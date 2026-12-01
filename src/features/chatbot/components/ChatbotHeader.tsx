@@ -12,12 +12,13 @@ export default function ChatbotHeader({
     <header
       className="
         flex shrink-0 items-center justify-between
-        gap-3 border-b bg-primary px-4 py-4
+        gap-3 border-b bg-primary px-4 py-2 sm:py-4
+        [@media(max-height:520px)]:py-1
         text-primary-foreground
       "
     >
       <div className="flex items-center gap-3">
-        <div className="rounded-full bg-white/15 p-3">
+        <div className="rounded-full bg-white/15 p-2 sm:p-3">
           <Bot size={26} aria-hidden="true" />
         </div>
 
@@ -46,7 +47,7 @@ export default function ChatbotHeader({
           focus-visible:ring-2 focus-visible:ring-white
         "
       >
-        <X size={22} />
+        <X size={22} aria-hidden="true" />
       </button>
     </header>
   );

@@ -1,16 +1,19 @@
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Bot, UserRound, LoaderCircle, AlertCircle } from "lucide-react";
 import type { ChatMessage } from "../hooks/useChatbot";
+import ChatbotResponseText from "./ChatbotResponseText";
 
 interface ChatbotMessagesProps {
   messages: ChatMessage[];
   isLoading: boolean;
+  children?: ReactNode;
 }
 
 export default function ChatbotMessages({
   messages,
   isLoading,
+  children,
 }: ChatbotMessagesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const shouldScroll = useRef(true);
@@ -18,7 +21,13 @@ export default function ChatbotMessages({
   useEffect(() => {
     const container = containerRef.current;
 
-    if (container && shouldScroll.current) {
+    if (!container) return;
+
+    const hasDialogue = messages.some((message) => message.role === "user");
+    if (!hasDialogue && !isLoading) {
+      container.scrollTop = 0;
+      shouldScroll.current = true;
+    } else if (shouldScroll.current) {
       container.scrollTop = container.scrollHeight;
     }
   }, [messages, isLoading]);
@@ -26,10 +35,9 @@ export default function ChatbotMessages({
   return (
     <div
       ref={containerRef}
-      role="log"
+      role="region"
       aria-label="Conversación con el asistente"
-      aria-live="polite"
-      aria-relevant="additions text"
+      tabIndex={0}
       onScroll={() => {
         const container = containerRef.current;
 
@@ -41,93 +49,100 @@ export default function ChatbotMessages({
         }
       }}
       className="
-        min-h-0 flex-1 space-y-5
-        overflow-y-auto overflow-x-hidden
-        bg-muted/20 p-4
+        min-h-0 min-w-0 space-y-4
+        overflow-y-auto overflow-x-hidden overscroll-contain
+        bg-muted/20 p-3 sm:p-4
+        focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
       "
     >
-      {messages.map((message) => {
-        const isUser = message.role === "user";
+      <div role="log" aria-label="Mensajes" className="space-y-4">
+        {messages.map((message) => {
+          const isUser = message.role === "user";
 
-        return (
-          <div
-            key={message.id}
-            className={`flex items-start gap-2 ${
-              isUser ? "flex-row-reverse" : ""
-            }`}
-          >
+          return (
             <div
-              className={`
-                flex h-9 w-9 shrink-0
-                items-center justify-center rounded-full
-                ${
-                  isUser
-                    ? "bg-primary text-primary-foreground"
-                    : "border bg-background text-primary"
-                }
-              `}
+              key={message.id}
+              className={`flex items-start gap-2 ${
+                isUser ? "flex-row-reverse" : ""
+              }`}
             >
-              {isUser ? (
-                <UserRound size={18} />
-              ) : (
-                <Bot size={20} />
-              )}
-            </div>
-
-            <div className="min-w-0 max-w-[82%]">
-              <p
-                className={`mb-1 text-xs font-medium text-muted-foreground ${
-                  isUser ? "text-right" : ""
-                }`}
-              >
-                {isUser ? "Tú" : "Asistente"}
-              </p>
-
               <div
                 className={`
-                  whitespace-pre-wrap break-words
-                  rounded-2xl px-4 py-3
-                  text-[15px] leading-relaxed
+                  flex h-9 w-9 shrink-0
+                  items-center justify-center rounded-full
                   ${
                     isUser
-                      ? "rounded-tr-sm bg-primary text-primary-foreground"
-                      : "rounded-tl-sm border bg-background text-foreground"
-                  }
-                  ${
-                    message.kind === "error"
-                      ? "border-destructive/40"
-                      : ""
+                      ? "bg-primary text-primary-foreground"
+                      : "border bg-background text-primary"
                   }
                 `}
               >
-                {message.kind === "error" && (
-                  <div className="mb-2 flex items-center gap-2 text-destructive">
-                    <AlertCircle size={18} />
-                    <span className="font-medium">
-                      Aviso
-                    </span>
-                  </div>
+                {isUser ? (
+                  <UserRound size={18} aria-hidden="true" />
+                ) : (
+                  <Bot size={20} aria-hidden="true" />
                 )}
-
-                {message.content}
               </div>
 
-              <p
-                className={`mt-1 text-xs text-muted-foreground ${
-                  isUser ? "text-right" : ""
-                }`}
-              >
-                {message.time}
-              </p>
+              <div className="min-w-0 max-w-[82%]">
+                <p
+                  className={message.kind === "welcome"
+                    ? "sr-only"
+                    : `mb-1 text-xs font-medium text-muted-foreground ${isUser ? "text-right" : ""}`}
+                >
+                  {isUser ? "Tú" : "Asistente"}
+                </p>
+
+                <div
+                  className={`
+                    wrap-anywhere
+                    rounded-2xl px-3 py-2 sm:px-4 sm:py-3
+                    text-[15px] leading-relaxed
+                    ${
+                      isUser
+                        ? "rounded-tr-sm bg-primary text-primary-foreground"
+                        : "rounded-tl-sm border bg-background text-foreground"
+                    }
+                    ${
+                      message.kind === "error"
+                        ? "border-destructive/40"
+                        : ""
+                    }
+                  `}
+                >
+                  {message.kind === "error" && (
+                    <div className="mb-2 flex items-center gap-2 text-destructive">
+                      <AlertCircle size={18} aria-hidden="true" />
+                      <span className="font-medium">
+                        Aviso
+                      </span>
+                    </div>
+                  )}
+
+                  {isUser ? (
+                    <p className="whitespace-pre-wrap">{message.content}</p>
+                  ) : (
+                    <ChatbotResponseText text={message.content} rowCount={message.rowCount} />
+                  )}
+                </div>
+
+                {message.kind !== "welcome" && (
+                  <p className={`mt-1 text-xs text-muted-foreground ${isUser ? "text-right" : ""}`}>
+                    {message.time}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+
+      {children}
 
       {isLoading && (
         <div className="flex items-center gap-3">
           <div className="rounded-full border bg-background p-2 text-primary">
-            <Bot size={20} />
+            <Bot size={20} aria-hidden="true" />
           </div>
 
           <div
@@ -140,7 +155,8 @@ export default function ChatbotMessages({
           >
             <LoaderCircle
               size={18}
-              className="animate-spin"
+              className="motion-safe:animate-spin"
+              aria-hidden="true"
             />
 
             Consultando información...

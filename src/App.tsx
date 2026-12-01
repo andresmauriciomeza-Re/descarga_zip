@@ -1817,12 +1817,14 @@ function AppContent() {
    * aviso es otro y dos toasts seguidos solo enredan).
    * `aviso` permite reemplazar el mensaje de cierre (p. ej. inactividad).
    * `destino` permite ir directo a "login" sin pasar por la landing. */
+  const cerrarChatbotRef = useRef<(() => void) | null>(null);
   const logout = async (opciones?: {
     silenciarAviso?: boolean;
     aviso?: string;
     destino?: Screen;
     conservarCarrito?: boolean;
   }) => {
+    cerrarChatbotRef.current?.();
     const silenciarAviso = opciones?.silenciarAviso ?? false;
     const aviso = opciones?.aviso ?? "Has cerrado sesión correctamente";
     const destino: Screen = esRutaLicencias() ? "licencias" : opciones?.destino ?? "landing";
@@ -3227,10 +3229,13 @@ function AppContent() {
 
       {/* Asistente virtual SIVPRO */}
       <Chatbot
+        closeRef={cerrarChatbotRef}
+        access={loggedInAccesos}
         isAuthorized={
           isAdmin &&
           isLoggedIn &&
           restauracionSesionLista &&
+          canViewPermission(loggedInAccesos, KEY("Ventas", "Ventas")) &&
           (
             esSuperAdminSesion ||
             normalizarNombreRol(loggedInRoleName) === "administrador"
@@ -3241,14 +3246,6 @@ function AppContent() {
             ? `${loggedInUserId}:${rolActivoIdValido ?? ""}`
             : null
         }
-        allowedModules={[
-          "ventas",
-          "compras",
-          "insumos",
-          "pedidos",
-          "produccion",
-          "devoluciones",
-        ]}
       />
 
       <style>{`
