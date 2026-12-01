@@ -1,3 +1,5 @@
+import { isAxiosError } from "axios";
+import api from "@/shared/services/api";
 
 export const CHATBOT_ENDPOINT = "/api/chatbot/consulta";
 
@@ -6,19 +8,13 @@ export interface ChatbotContextMessage {
   content: string;
 }
 
-// Tipos internos del frontend.
-// No representan todavía el contrato HTTP definitivo.
-
 export interface ChatbotRequest {
   question: string;
   context: ChatbotContextMessage[];
 }
 
-export type ChatbotResultType =
-  | "success"
-  | "clarification"
-  | "empty"
-  | "error";
+const resultTypes = ["success", "clarification", "empty", "error"] as const;
+export type ChatbotResultType = (typeof resultTypes)[number];
 
 export interface ChatbotResponse {
   type: ChatbotResultType;
@@ -32,36 +28,59 @@ export class ChatbotApiError extends Error {
   }
 }
 
+const httpErrorMessages: Partial<Record<number, string>> = {
+  400: "No se pudo procesar la pregunta. Revísala y vuelve a intentarlo.",
+  401: "Tu sesión ya no es válida. Inicia sesión nuevamente.",
+  403: "No tienes permiso para realizar esta consulta.",
+  429: "Has enviado demasiadas consultas. Espera un momento y vuelve a intentarlo.",
+  502: "El asistente no pudo completar la consulta. Vuelve a intentarlo en unos momentos.",
+  503: "El asistente no está disponible temporalmente. Vuelve a intentarlo más tarde.",
+  504: "El asistente tardó demasiado en responder. Vuelve a intentarlo.",
+};
+
+function isChatbotResponse(data: unknown): data is ChatbotResponse {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "type" in data &&
+    resultTypes.some((type) => type === data.type) &&
+    "message" in data &&
+    typeof data.message === "string" &&
+    data.message.trim().length > 0
+  );
+}
+
 export async function sendChatbotQuestion(
-  _request: ChatbotRequest,
+  request: ChatbotRequest,
   signal?: AbortSignal
 ): Promise<ChatbotResponse> {
-  if (signal?.aborted) {
-    throw new DOMException(
-      "Solicitud cancelada",
-      "AbortError"
-    );
+  const endpoint = /\/api\/*$/.test(api.defaults.baseURL ?? "")
+    ? CHATBOT_ENDPOINT.slice("/api".length)
+    : CHATBOT_ENDPOINT;
+
+  const { data } = await api.post<unknown>(endpoint, request, { signal }).catch(
+    (error: unknown) => {
+      // El interceptor compartido conserva el error HTTP original como causa.
+      const cause = error instanceof Error && "cause" in error ? error.cause : error;
+      if (!isAxiosError(cause) || signal?.aborted) {
+        throw error;
+      }
+
+      const response = cause.response;
+      if (isChatbotResponse(response?.data) && response.data.type === "error") {
+        throw new ChatbotApiError(response.data.message);
+      }
+
+      throw new ChatbotApiError(
+        httpErrorMessages[response?.status ?? 0] ??
+          "No se pudo consultar al asistente en este momento. Vuelve a intentarlo."
+      );
+    }
+  );
+
+  if (!isChatbotResponse(data)) {
+    throw new ChatbotApiError("El asistente devolvió una respuesta con un formato inesperado.");
   }
 
-  /*
-   * INTEGRACIÓN PENDIENTE — T-02-02
-   *
-   * Cuando el backend esté disponible:
-   *
-   * 1. Importar el cliente HTTP compartido de SIVPRO.
-   * 2. Adaptar la solicitud al contrato aprobado.
-   * 3. Enviar POST a CHATBOT_ENDPOINT.
-   * 4. Reutilizar la autenticación existente.
-   * 5. Validar la estructura de la respuesta.
-   * 6. Gestionar los códigos HTTP correspondientes.
-   * 7. Respetar la cancelación de solicitudes.
-   *
-   * No llamar directamente a Anthropic.
-   * No almacenar credenciales en el frontend.
-   * No devolver datos administrativos ficticios.
-   */
-
-  throw new ChatbotApiError(
-    "La conexión con el asistente todavía está pendiente de configuración."
-  );
+  return data;
 }
