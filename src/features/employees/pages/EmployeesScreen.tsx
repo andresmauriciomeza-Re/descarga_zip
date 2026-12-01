@@ -576,7 +576,7 @@ export function GestionEmpleadosScreen({
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Agregar un empleado</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario titulo="Datos de la persona">
-                  <div className="pn-grilla">
+                  <div className="pn-grilla pn-grilla--dos pn-campos-identidad pn-campos-identidad--cinco">
                     <CampoFormulario etiqueta="Tipo de documento" obligatorio error={createErrors.tipoDocumento}>
                       {(p) => (
                         <select {...p} value={newTipoDoc}
@@ -613,12 +613,16 @@ export function GestionEmpleadosScreen({
                   </div>
                 </SeccionFormulario>
                 <SeccionFormulario titulo="Su trabajo">
-                  <div className="pn-grilla">
-                    <div style={{ gridColumn: "1 / -1" }}>
+                  <div className="pn-grilla pn-grilla--dos">
+                    <div>
                       <p className="pn-etiqueta">Cargo</p>
                       <SelectorRoles roles={roles} value={newRolIds}
                         onChange={ids => { setNewRolIds(ids); if (createErrors.cargo) setCreateErrors(prev => ({ ...prev, cargo: undefined })); }}
                         error={createErrors.cargo} />
+                    </div>
+                    <div>
+                      <p className="pn-etiqueta">¿Ya está trabajando?</p>
+                      <OpcionesBotones etiqueta="Estado del empleado" valor={newActivo ? "activo" : "inactivo"} onChange={v => setNewActivo(v === "activo")} opciones={sino} />
                     </div>
                     <CampoFormulario etiqueta="Empieza a trabajar" obligatorio error={createErrors.fechaInicio}>
                       {(p) => <input {...p} type="date" value={newFechaInicio} onChange={e => { setNewFechaInicio(e.target.value); if (createErrors.fechaInicio) setCreateErrors(prev => ({ ...prev, fechaInicio: undefined })); }} />}
@@ -626,10 +630,6 @@ export function GestionEmpleadosScreen({
                     <CampoFormulario etiqueta="Termina el contrato" error={createErrors.fechaFinal}>
                       {(p) => <input {...p} type="date" value={newFechaFinal} onChange={e => { setNewFechaFinal(e.target.value); if (createErrors.fechaFinal) setCreateErrors(prev => ({ ...prev, fechaFinal: undefined })); }} />}
                     </CampoFormulario>
-                    <div>
-                      <p className="pn-etiqueta">¿Ya está trabajando?</p>
-                      <OpcionesBotones etiqueta="Estado del empleado" valor={newActivo ? "activo" : "inactivo"} onChange={v => setNewActivo(v === "activo")} opciones={sino} />
-                    </div>
                   </div>
                 </SeccionFormulario>
               </div>
@@ -654,7 +654,7 @@ export function GestionEmpleadosScreen({
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Corregir los datos de {editItem.nombre}</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario titulo="Sus datos">
-                  <div className="pn-grilla">
+                  <div className="pn-grilla pn-grilla--dos">
                     <div>
                       <p className="pn-etiqueta">Documento</p>
                       <div className="pn-lectura"><Lock size={20} aria-hidden="true" style={{ marginRight: "0.625rem" }} />{documentoLegible(editItem.tipoDocumento, editItem.numeroDocumento)}</div>
@@ -676,7 +676,7 @@ export function GestionEmpleadosScreen({
                   <p className="pn-campo__ayuda" style={{ marginTop: "0.875rem" }}>Estos datos los cambia cada persona desde su perfil.</p>
                 </SeccionFormulario>
                 <SeccionFormulario titulo="Su trabajo">
-                  <div className="pn-grilla">
+                  <div className="pn-grilla pn-grilla--dos">
                     <div style={{ gridColumn: "1 / -1" }}>
                       <p className="pn-etiqueta">Cargo{editItem.activo && <Asterisco />}</p>
                       <SelectorRoles roles={roles} value={editItem.rolIds ?? []} disabled={!editaContrato} obligatorio={editItem.activo}
@@ -722,7 +722,7 @@ export function GestionEmpleadosScreen({
               <div className="pn-modal__cab"><Dialog.Title className="pn-modal__titulo">Nuevo contrato</Dialog.Title></div>
               <div className="grid gap-5">
                 <SeccionFormulario titulo="El contrato nuevo">
-                  <div className="pn-grilla">
+                  <div className="pn-grilla pn-grilla--dos">
                     <CampoFormulario etiqueta="¿A quién?" obligatorio error={ctrErrors.empleado}>
                       {(p) => (
                         <SelectorBuscable
