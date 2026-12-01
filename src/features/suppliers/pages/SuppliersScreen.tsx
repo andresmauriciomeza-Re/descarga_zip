@@ -215,7 +215,7 @@ export function SuppliersScreen({
   };
 
   const handleEdit = async () => {
-    if (!editItem || guardando) return;
+    if (!canEdit || !editItem || guardando || !suppliers.some(s => s.id === editItem.id && s.estado === "activo")) return;
     // Se ignoran DOS llaves que este formulario no gestiona como dato
     // editable: el NIT (queda congelado) y el nombre (se deriva de la
     // identificación al guardar). Sin esta lista el modal no se podría
@@ -251,7 +251,7 @@ export function SuppliersScreen({
       // en Persona Natural se conservan los valores anteriores.
       ...contactoGuardado(v, editItem),
       direccion: (v.direccion ?? "").trim() || (editItem.direccion ?? ""),
-      estado: v.estado,
+      estado: editItem.estado,
       tipoPersona: v.tipoPersona,
       ...datosNuevosProveedor(v),
     };
@@ -282,6 +282,7 @@ export function SuppliersScreen({
   /** Punto 3: SIEMPRE se abre una alerta. Si hay movimientos, la informativa;
    *  si no, la de confirmación. */
   const alPedirEliminar = (s: Supplier) => {
+    if (!canDelete || s.estado !== "activo") return;
     if (tieneMovimientos(s)) {
       setBloqueoItem(s);
       return;
@@ -290,6 +291,7 @@ export function SuppliersScreen({
   };
 
   const handleDelete = async (s: Supplier) => {
+    if (!canDelete || !suppliers.some(actual => actual.id === s.id && actual.estado === "activo")) return;
     try {
       await eliminarProveedor(s.id);
     } catch (error) {
@@ -469,9 +471,6 @@ export function SuppliersScreen({
           <div className="pn-recuadro">
             <EncabezadoPagina
               titulo={enAlta ? "Agregar un proveedor" : `Cambiar datos de ${editItem?.nombre ?? ""}`}
-              descripcion={enAlta
-                ? "Anota quién es, cómo se le llama y con quién se habla para pedirle."
-                : "Aquí cambias los datos del proveedor. El documento o NIT no se puede cambiar."}
             />
             <div className="grid">
               <div className="pn-prov-tipo">
@@ -619,7 +618,7 @@ export function SuppliersScreen({
                 acciones={
                   <div className="pn-acciones-icono">
                     <BotonIcono accion="ver" texto="verTodos" onClick={() => setDetailItem(s)} />
-                    {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => setEditItem({ ...s })} />}
+                    {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" deshabilitado={apagado} motivo="Activa el registro primero" onClick={() => setEditItem({ ...s })} />}
                     {canEdit && (
                       <BotonIcono
                         accion={apagado ? "activar" : "desactivar"}
@@ -627,7 +626,7 @@ export function SuppliersScreen({
                         onClick={() => setConfirmToggleId(s.id)}
                       />
                     )}
-                    {canDelete && <BotonIcono accion="borrar" onClick={() => alPedirEliminar(s)} />}
+                    {canDelete && <BotonIcono accion="borrar" deshabilitado={apagado} motivo="Activa el registro primero" onClick={() => alPedirEliminar(s)} />}
                   </div>
                 }
               />

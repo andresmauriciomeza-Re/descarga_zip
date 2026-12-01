@@ -612,6 +612,7 @@ export function GestionProductosScreen({
 
   // ── Edit-ficha helpers (todo escribe sobre el borrador) ──────────
   const openEdit = (p: Producto) => {
+    if (!canEdit || p.estado === "Descontinuado") return;
     setErrorNombreServidor("");
     // Materializa la lista de imágenes: los productos viejos solo traen
     // `imagen`, y el editor siempre debe trabajar sobre un arreglo.
@@ -1207,7 +1208,7 @@ export function GestionProductosScreen({
 
   const handleEdit = async () => {
     if (guardandoRef.current) return;
-    if (!editItem) return;
+    if (!canEdit || !editItem || !productos.some(p => p.id === editItem.id && p.estado !== "Descontinuado")) return;
     // Bloque 1.1: mismo control que al crear, sin compararse consigo mismo.
     // Se permite renombrar; las referencias heredadas se resuelven también por
     // nombre normalizado y el menú se refresca con la respuesta del servidor.
@@ -1351,7 +1352,7 @@ export function GestionProductosScreen({
       tuviera ventas, órdenes o compras detrás). Se puede volver a "Disponible"
       o "No disponible" desde la pastilla de estado de la lista. */
   const handleDescontinuar = async (id: string) => {
-    if (guardandoRef.current) return;
+    if (!canDelete || guardandoRef.current || !productos.some(p => p.id === id && p.estado !== "Descontinuado")) return;
     guardandoRef.current = true;
     setGuardando(true);
     try {
@@ -2631,12 +2632,14 @@ export function GestionProductosScreen({
                           setDetailVIdx(Math.max(0, (fichas[p.id]?.length ?? 1) - 1));
                         }}
                         onEdit={canEdit ? () => openEdit(p) : undefined}
+                        editDisabled={p.estado === "Descontinuado"}
+                        editTitle="Activa el registro primero"
                         onDelete={canDelete ? () => setDeleteId(p.id) : undefined}
                         // Bloque 1.2: la acción es "Descontinuar", no borrar.
                         deleteLabel="Descontinuar"
                         deleteTitle={
                           p.estado === "Descontinuado"
-                            ? "Ya está descontinuado"
+                            ? "Activa el registro primero"
                             : "Descontinuar"
                         }
                         deleteDisabled={p.estado === "Descontinuado"}
@@ -2858,7 +2861,7 @@ export function GestionProductosScreen({
                 acciones={
                   <div className="pn-acciones-icono">
                     <BotonIcono accion="ver" onClick={() => abrirDetalle(p)} />
-                    {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" onClick={() => openEdit(p)} />}
+                    {canEdit && <BotonIcono accion="editar" texto="cambiarDatos" deshabilitado={p.estado === "Descontinuado"} motivo="Activa el registro primero" onClick={() => openEdit(p)} />}
                     {canEdit && (fuera
                       ? <BotonIcono accion="activar" texto="volverMenu" onClick={() => ponerEnMenu(p)} />
                       : <BotonIcono accion="desactivar" texto="sacarMenu" onClick={() => sacarDelMenu(p)} />)}

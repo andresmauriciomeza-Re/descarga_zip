@@ -59,7 +59,7 @@ export function GestionUsuariosScreen({
   };
 
   const eliminar = async () => {
-    if (!deleteItem) return;
+    if (!canDelete || !deleteItem?.estado || deleteItem.esSuperAdmin) return;
     const nombreBorrado = deleteItem.nombre;
     try {
       const respuesta = await eliminarUsuario(String(deleteItem.id_usuario));
@@ -236,8 +236,8 @@ export function GestionUsuariosScreen({
                   {canDelete && (
                     <BotonIcono
                       accion="borrar"
-                      deshabilitado={Boolean(u.esSuperAdmin)}
-                      motivo="Cuenta de super administrador"
+                      deshabilitado={Boolean(u.esSuperAdmin) || !u.estado}
+                      motivo={u.esSuperAdmin ? "Cuenta de super administrador" : "Activa el registro primero"}
                       onClick={() => setDeleteItem(u)}
                     />
                   )}

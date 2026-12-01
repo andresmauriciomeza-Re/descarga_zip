@@ -57,8 +57,8 @@ const { InsumosSolicitadosTable } = await compilarComponente("../src/features/pu
 // Catálogos (deben coincidir con el backend)
 // ---------------------------------------------------------------------------
 
-test("catálogo de unidades de Compras: paca y sixpack, en el orden del backend", () => {
-  assert.deepEqual(UNIDADES, ["kg", "g", "lt", "ml", "und", "paq", "paca", "caja", "bolsa", "sixpack"]);
+test("catálogo de Compras incluye las presentaciones nuevas y legadas en el orden del backend", () => {
+  assert.deepEqual(UNIDADES, ["kg", "g", "lt", "ml", "und", "paq", "paca", "caja", "bolsa", "sixpack", "individual", "docena"]);
 });
 
 test("MODOS_IVA tiene los tres modos, en el orden del backend", () => {

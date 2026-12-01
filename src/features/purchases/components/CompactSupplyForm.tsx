@@ -125,6 +125,7 @@ export interface CompactInsumoFormProps {
    *  LECTURA — la define el ítem del catálogo y no se edita ni al agregar ni
    *  al editar una fila. Sustituye al UnidadSelect sin ocultar el campo. */
   medidaSoloLectura?: boolean;
+  presentacionPredeterminada?: string | null;
   /** Punto 5: la MEDIDA del bloque Contenido queda de SOLO LECTURA y muestra
    *  la unidad base del ítem elegido ("lt", "kg", "und"…). Lo pasan en true
    *  Nueva Compra y Nueva Orden de Compra; Recepción (insumo no solicitado)
@@ -242,6 +243,7 @@ export function CompactInsumoForm({
   variante = "normal",
   ocultarMedida = false,
   medidaSoloLectura = false,
+  presentacionPredeterminada,
   medidaContenidoBloqueada = false,
   contenidoPorLinea = false,
   ivaObligatorio = false,
@@ -430,6 +432,7 @@ export function CompactInsumoForm({
 
   const requiereContenido =
     esEmpaque(unidad) && !medidaSoloLectura && unidad !== baseUnidad;
+  const contenidoFijo = unidad === presentacionPredeterminada;
   const opcionesMedidaContenido: OpcionUnidad[] = medidasBase.filter(({ valor }) =>
     unidadBaseEditable
       ? true
@@ -970,6 +973,7 @@ export function CompactInsumoForm({
                   }}
                   placeholder="Ej. 12"
                   disabled={bloqueado || guardandoPresentacion}
+                  readOnly={contenidoFijo}
                   className={`${esCompacta ? inputClsCompacta : compactInputCls}${
                     errorFactor ? " border-destructive" : ""
                   }`}

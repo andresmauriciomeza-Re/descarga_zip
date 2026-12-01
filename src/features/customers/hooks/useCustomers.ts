@@ -13,6 +13,7 @@ function adaptarClienteApi(c: ClienteListadoApi, index: number): Cliente {
     avatarColor: AVATAR_COLORS[index % AVATAR_COLORS.length], correo: c.correo ?? "",
     tipoDocumento: c.tipo_documento ?? "", numeroDocumento: String(c.id_usuario),
     telefono: c.telefono ?? "", pedidos: Number(c.pedidos ?? 0), activo: c.cliente_estado && c.usuario_estado,
+    cuentaProtegida: c.cuenta_protegida ?? c.rol?.trim().toLowerCase() !== "cliente",
   };
 }
 

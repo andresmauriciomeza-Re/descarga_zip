@@ -23,8 +23,8 @@ import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/componen
 import { DOC_TIPOS, fmtDoc } from "@/features/users/utils/users";
 import type { Usuario } from "@/features/users/utils/users";
 import type { Rol } from "@/features/roles/utils/roles";
-import { filtrarCorreo, filtrarDocumento, filtrarNombre, normalizarNombre, soloDigitos, validarCorreoBasico, validarDocumento, validarNombre, validarTelefono } from "@/shared/components/FormInputs";
-import { cambiarEstadoCliente, crearCliente } from "@/shared/services/authService";
+import { filtrarCorreo, filtrarNombre, normalizarNombre, soloDigitos, validarCorreoBasico, validarDocumento, validarNombre, validarTelefono } from "@/shared/components/FormInputs";
+import { cambiarEstadoCliente, crearCliente, editarCliente, eliminarCliente } from "@/shared/services/authService";
 import { useCustomers } from "@/features/customers/hooks/useCustomers";
 import type { Cliente } from "@/features/customers/utils/customers";
 import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
@@ -33,8 +33,9 @@ const SERIF = "var(--font-titulo)";
 const MONO  = "var(--font-texto)";
 
 
-export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeVerPedidos = false, canDelete: _canDelete = true, clientes: _clientes, setClientes: _setClientes, usuarios, roles = [], sesionCorreo = "" }: {
+export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeVerPedidos = false, onVerPedido, canDelete = true, clientes: _clientes, setClientes: _setClientes, usuarios, roles = [], sesionCorreo = "" }: {
   puedeVerPedidos?: boolean;
+  onVerPedido?: (venta: Venta) => void;
   canCreate?: boolean; canEdit?: boolean; canDelete?: boolean;
   clientes: Cliente[];
   setClientes: React.Dispatch<React.SetStateAction<Cliente[]>>;
@@ -47,6 +48,9 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
   const { clientes, cargando, errorCarga, cargarClientes, search, setSearch, filterEstado, setFiltro, sortBy, setSortBy, setPage, total, inact, filtered, pageActual, paged } = useCustomers();
   const [detailItem,   setDetailItem] = useState<Cliente | null>(null);
   const [showCreate,   setShowCreate] = useState(false);
+  const [editItem, setEditItem] = useState<Cliente | null>(null);
+  const [deleteItem, setDeleteItem] = useState<Cliente | null>(null);
+  const [operando, setOperando] = useState(false);
   const [newNombre,    setNewNombre]  = useState("");
   const [newCorreo,    setNewCorreo]  = useState("");
   const [newTelefono,  setNewTelefono]= useState("");
@@ -93,15 +97,18 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
     esAdministrador(c) ? "El administrador no puede ser inactivado" : bloqueoEstado(c);
 
   const toggleEstado = async (id: string) => {
+    if (!canEdit || operando) return;
     const cliente = clientes.find(c => c.id === id);
     const motivo = cliente ? bloqueoEstado(cliente) : null;
     if (motivo) { toast.error(motivo); return; }
     if (!cliente) return;
+    setOperando(true);
     try {
       await cambiarEstadoCliente(cliente.numeroDocumento, !cliente.activo);
       await cargarClientes();
       toast.success("Estado del cliente actualizado");
     } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo cambiar el estado."); }
+    finally { setOperando(false); }
   };
 
   const resetCreate = () => {
@@ -122,8 +129,8 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
     // Un correo vacío nunca coincide con otro correo vacío.
     if (!em) return false;
     return (
-      clientes.some(c => c.correo.trim() !== "" && c.correo.trim().toLowerCase() === em) ||
-      usuarios.some(u => u.correo.trim() !== "" && u.correo.trim().toLowerCase() === em)
+      clientes.some(c => c.id !== editItem?.id && c.correo.trim().toLowerCase() === em) ||
+      usuarios.some(u => u.numeroDocumento !== editItem?.numeroDocumento && u.correo.trim().toLowerCase() === em)
     );
   };
   const documentoDuplicado = (tipo: string, numero: string): boolean => {
@@ -152,37 +159,76 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
   // (formato inválido O duplicado de documento/correo).
   const createBloqueado = Object.values(createErrors).some(v => !!v);
 
-  const handleCreate = async () => {
+  const motivoEdicion = (cliente: Cliente) => !cliente.activo
+    ? "Activa el registro primero"
+    : cliente.cuentaProtegida ? "Esta cuenta solo puede editarse desde su perfil" : undefined;
+  const motivoEliminar = (cliente: Cliente) => motivoEdicion(cliente)
+    ?? (esCuentaPropia(cliente) ? "No puedes eliminar tu propia cuenta"
+      : cliente.pedidos > 0 ? "El cliente tiene historial de pedidos" : undefined);
+
+  const abrirEdicion = (cliente: Cliente) => {
+    if (!canEdit || operando || motivoEdicion(cliente)) return;
+    setEditItem(cliente);
+    setNewNombre(cliente.nombre);
+    setNewCorreo(cliente.correo);
+    setNewTelefono(cliente.telefono);
+    setNewTipoDoc(cliente.tipoDocumento);
+    setNewDocumento(cliente.numeroDocumento);
+    setCreateErrors({});
+  };
+  const guardarCliente = async () => {
+    const actual = editItem && clientes.find(c => c.id === editItem.id);
+    if (operando || (editItem ? !canEdit || !actual || motivoEdicion(actual) : !canCreate)) return;
     const errs: { nombre?: string; correo?: string; tipoDocumento?: string; numeroDocumento?: string; telefono?: string } = {};
     if (!newNombre.trim()) errs.nombre = "El nombre es obligatorio";
     else { const v = validarNombre(newNombre); if (v) errs.nombre = v; }
-    if (!newCorreo.trim()) {
+    if (!newCorreo.trim() && (!editItem || editItem.correo)) {
       errs.correo = "El correo es obligatorio";
     } else {
       // Reutiliza las mismas funciones del tiempo real: formato + duplicado.
       const v = errorCorreoAlta(newCorreo);
       if (v) errs.correo = v;
     }
-    const et = validarTelefono(newTelefono);
+    const et = (newTelefono || !editItem || editItem.telefono) ? validarTelefono(newTelefono) : undefined;
     if (et) errs.telefono = et;
-    if (!newTipoDoc.trim()) {
+    if (!editItem && !newTipoDoc.trim()) {
       errs.tipoDocumento = "Selecciona el tipo de documento";
     }
     const dm = newDocumento.trim();
-    if (!dm) {
+    if (!editItem && !dm) {
       errs.numeroDocumento = "El número de documento es obligatorio";
-    } else {
+    } else if (!editItem) {
       const v = errorDocumentoAlta(newTipoDoc, dm);
       if (v) errs.numeroDocumento = v;
     }
     if (Object.keys(errs).length) { setCreateErrors(errs); return; }
 
+    setOperando(true);
     try {
-      await crearCliente({ tipoDocumento: newTipoDoc, numeroDocumento: dm, nombre: normalizarNombre(newNombre), correo: newCorreo.trim(), telefono: newTelefono, estado: newActivo });
+      const datos = { nombre: normalizarNombre(newNombre), correo: newCorreo.trim(), telefono: newTelefono };
+      if (editItem) await editarCliente(editItem.numeroDocumento, { ...datos, correo: datos.correo || null, telefono: datos.telefono || null });
+      else await crearCliente({ ...datos, tipoDocumento: newTipoDoc, numeroDocumento: dm, estado: newActivo });
       await cargarClientes();
-      setShowCreate(false); resetCreate();
-      toast.success(`Cliente ${newNombre.trim()} creado correctamente`);
-    } catch (error) { const mensaje = error instanceof Error ? error.message : "No se pudo crear el cliente."; if (mensaje.toLowerCase().includes("correo ya está registrado")) setCreateErrors(p => ({ ...p, correo: "Este correo ya está registrado" })); else toast.error(mensaje); }
+      cerrarFormulario();
+      toast.success(editItem ? "Cliente actualizado" : "Cliente creado");
+    } catch (error) {
+      const mensaje = error instanceof Error ? error.message : "No se pudo guardar el cliente.";
+      if (mensaje.toLowerCase().includes("correo ya está registrado")) setCreateErrors(p => ({ ...p, correo: mensaje }));
+      else toast.error(mensaje);
+    } finally { setOperando(false); }
+  };
+
+  const borrarCliente = async (id: string) => {
+    const cliente = clientes.find(c => c.id === id);
+    if (!canDelete || operando || !cliente || motivoEliminar(cliente)) return;
+    setOperando(true);
+    try {
+      await eliminarCliente(cliente.numeroDocumento);
+      await cargarClientes();
+      toast.success("Cliente eliminado");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo eliminar el cliente.");
+    } finally { setOperando(false); }
   };
 
   const documentoLegible = (tipo: string, numero: string) =>
@@ -202,36 +248,35 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
     </EstadoPill>
   );
 
-  const [desactivarItem, setDesactivarItem] = useState<Cliente | null>(null);
-  const cerrarCrear = () => { setShowCreate(false); resetCreate(); };
+  const [cambioEstado, setCambioEstado] = useState<Cliente | null>(null);
+  const cerrarFormulario = () => { setShowCreate(false); setEditItem(null); resetCreate(); };
   const chipEstado = filterEstado === "inactivo" ? "inactivo" : "todos";
 
-  /** Icono de estado de la fila: «Desactivar» pide confirmación; «Volver a activar» se hace directo. */
   const botonEstado = (c: Cliente) => {
     if (!canEdit) return null;
     return (
       <BotonIcono
         accion={c.activo ? "desactivar" : "activar"}
-        deshabilitado={!!bloqueoEstado(c)}
+        deshabilitado={operando || !!bloqueoEstado(c)}
         motivo={tooltipEstado(c) ?? undefined}
-        onClick={() => (c.activo ? setDesactivarItem(c) : void toggleEstado(c.id))}
+        onClick={() => setCambioEstado(c)}
       />
     );
   };
 
   const dialogoDesactivar = (
     <DialogoConfirmacion
-      abierto={!!desactivarItem}
-      onCambiarAbierto={a => { if (!a) setDesactivarItem(null); }}
-      titulo={`¿Desactivar a ${desactivarItem?.nombre ?? ""}?`}
-      queVaAPasar={[
+      abierto={!!cambioEstado}
+      onCambiarAbierto={a => { if (!a) setCambioEstado(null); }}
+      titulo={`¿${cambioEstado?.activo ? "Desactivar" : "Activar"} a ${cambioEstado?.nombre ?? ""}?`}
+      queVaAPasar={cambioEstado?.activo ? [
         "Ya no podrá entrar ni comprar por la página",
         "Sus pedidos anteriores no se borran",
         "Lo puedes volver a activar cuando quieras",
-      ]}
-      textoAccion="Sí, desactivar"
-      tono="neutro"
-      onConfirmar={() => { if (desactivarItem) void toggleEstado(desactivarItem.id); }}
+      ] : ["Podrá iniciar sesión y volver a comprar."]}
+      textoAccion={cambioEstado?.activo ? "Sí, desactivar" : "Sí, activar"}
+      tono={cambioEstado?.activo ? "neutro" : "verde"}
+      onConfirmar={() => { if (cambioEstado) void toggleEstado(cambioEstado.id); }}
     />
   );
 
@@ -258,15 +303,12 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
               { etiqueta: "Correo", valor: c.correo || "—" },
               { etiqueta: "Celular", valor: c.telefono || "—" },
             ]} />
-            <p className="pn-campo__ayuda" style={{ fontSize: "1.0625rem", marginTop: "1rem" }}>
-              Los datos los cambia cada persona desde su perfil.
-            </p>
           </SeccionFormulario>
           <SeccionFormulario titulo="Resumen">
             <DatosDetalle datos={[
               { etiqueta: "Pedidos hechos", valor: <span className="tabular-nums" style={{ font: "600 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
             ]} />
-            {puedeVerPedidos && <HistorialPedidos key={c.id} clienteId={c.id} />}
+            {puedeVerPedidos && <HistorialPedidos key={c.id} clienteId={c.id} onVerPedido={onVerPedido} />}
           </SeccionFormulario>
         </div>
         {dialogoDesactivar}
@@ -279,7 +321,6 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
     <div className="pn-contenido">
       <EncabezadoPagina
         titulo="Clientes"
-        descripcion="Quienes compran aquí. Cada cliente cambia sus datos en su perfil"
         acciones={canCreate && (
           <BotonAccion variante="principal" icono={UserPlus} onClick={() => setShowCreate(true)}>Agregar un cliente</BotonAccion>
         )}
@@ -349,6 +390,8 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
               acciones={
                 <div className="pn-acciones-icono">
                   <BotonIcono accion="ver" texto="verDatosPedidos" onClick={() => setDetailItem(c)} />
+                  {canEdit && <BotonIcono accion="editar" deshabilitado={operando || !!motivoEdicion(c)} motivo={motivoEdicion(c)} onClick={() => abrirEdicion(c)} />}
+                  {canDelete && <BotonIcono accion="borrar" deshabilitado={operando || !!motivoEliminar(c)} motivo={motivoEliminar(c)} onClick={() => setDeleteItem(c)} />}
                   {botonEstado(c)}
                 </div>
               }
@@ -357,16 +400,24 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
         )}
       </HojaListado>
       {dialogoDesactivar}
+      <DialogoConfirmacion
+        abierto={!!deleteItem}
+        onCambiarAbierto={abierto => { if (!abierto) setDeleteItem(null); }}
+        titulo={`¿Eliminar a ${deleteItem?.nombre ?? ""}?`}
+        queVaAPasar={["Se eliminará su ficha y su cuenta si no tienen historial asociado."]}
+        textoAccion="Sí, eliminar"
+        tono="rojo"
+        onConfirmar={() => { if (deleteItem) void borrarCliente(deleteItem.id); }}
+      />
 
-      {/* Formulario: Agregar un cliente */}
-      {showCreate && (
-        <Dialog.Root open onOpenChange={a => { if (!a) cerrarCrear(); }}>
+      {(showCreate || editItem) && (
+        <Dialog.Root open onOpenChange={a => { if (!a && !operando) cerrarFormulario(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="pn-dialogo-fondo" />
             <Dialog.Content className="pn-modal pn-modal--medio pn-modal--compacto" aria-describedby={undefined}>
               <DevolverFoco />
               <div className="pn-modal__cab">
-                <Dialog.Title className="pn-modal__titulo">Agregar un cliente</Dialog.Title>
+                <Dialog.Title className="pn-modal__titulo">{editItem ? "Editar cliente" : "Agregar un cliente"}</Dialog.Title>
               </div>
               <SeccionFormulario titulo="Datos del cliente">
                 <div className="pn-grilla">
@@ -374,6 +425,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
                     {(p) => (
                       <select
                         {...p}
+                        disabled={!!editItem}
                         value={newTipoDoc}
                         // P1: al cambiar el tipo se revalida el documento en
                         // tiempo real, porque el formato y el duplicado
@@ -389,6 +441,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
                       <input
                         {...p}
                         type="text"
+                        readOnly={!!editItem}
                         inputMode="numeric"
                         value={newDocumento}
                         autoComplete="off"
@@ -411,7 +464,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
                       />
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Correo" obligatorio error={createErrors.correo}>
+                  <CampoFormulario etiqueta="Correo" obligatorio={!editItem || !!editItem.correo} error={createErrors.correo}>
                     {(p) => (
                       <input
                         {...p}
@@ -423,7 +476,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
                       />
                     )}
                   </CampoFormulario>
-                  <CampoFormulario etiqueta="Celular" obligatorio ayuda="10 números" error={createErrors.telefono}>
+                  <CampoFormulario etiqueta="Celular" obligatorio={!editItem || !!editItem.telefono} ayuda="10 números" error={createErrors.telefono}>
                     {(p) => (
                       <input
                         {...p}
@@ -440,7 +493,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
                       />
                     )}
                   </CampoFormulario>
-                  <div>
+                  {!editItem && <div>
                     <p className="pn-etiqueta">¿Puede comprar desde ya?</p>
                     <OpcionesBotones
                       etiqueta="Estado del cliente"
@@ -448,20 +501,19 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
                       onChange={valor => setNewActivo(valor === "activo")}
                       opciones={[{ valor: "activo", etiqueta: "Sí, activo" }, { valor: "inactivo", etiqueta: "No, inactivo" }]}
                     />
-                  </div>
+                  </div>}
                 </div>
               </SeccionFormulario>
               <div className="pn-dialogo__botones pn-pie-fijo" style={{ marginTop: "0.75rem", justifyContent: "flex-start" }}>
-                <BotonAccion variante="normal" onClick={cerrarCrear}>Cancelar</BotonAccion>
+                <BotonAccion variante="normal" disabled={operando} onClick={cerrarFormulario}>Cancelar</BotonAccion>
                 <BotonAccion
                   variante="principal"
                   // P1: bloqueado mientras haya error de formato o un
                   // documento/correo duplicado.
-                  disabled={createBloqueado}
-                  title={createBloqueado ? "Corrige lo que está en rojo para poder agregarlo" : undefined}
-                  onClick={handleCreate}
+                  disabled={operando || createBloqueado}
+                  onClick={guardarCliente}
                 >
-                  Agregar el cliente
+                  {operando ? "Guardando…" : editItem ? "Guardar cambios" : "Agregar el cliente"}
                 </BotonAccion>
                 <LeyendaObligatorio />
               </div>
@@ -474,7 +526,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
 }
 
 
-function HistorialPedidos({ clienteId }: { clienteId: string }) {
+function HistorialPedidos({ clienteId, onVerPedido }: { clienteId: string; onVerPedido?: (venta: Venta) => void }) {
   const { formatoFecha, formatoMoneda } = useIdioma();
   const [pedidos, setPedidos] = useState<Venta[] | null>(null);
   const [error, setError] = useState(false);
@@ -484,8 +536,7 @@ function HistorialPedidos({ clienteId }: { clienteId: string }) {
     const controller = new AbortController();
     void obtenerVentasPanel(controller.signal).then((ventas) => {
       if (controller.signal.aborted) return;
-      setPedidos(ventas.filter((venta) => venta.clienteId === clienteId)
-        .sort((a, b) => b.fecha.localeCompare(a.fecha) || Number(b.id) - Number(a.id)));
+      setPedidos(ventas.filter((venta) => venta.clienteId === clienteId));
     }).catch(() => {
       if (!controller.signal.aborted) setError(true);
     });
@@ -498,14 +549,17 @@ function HistorialPedidos({ clienteId }: { clienteId: string }) {
 
   const inicio = (pagina - 1) * REGISTROS_POR_PAGINA;
   return (
-    <div className="mt-3 grid gap-2">
-      <ul className="grid gap-2" aria-label="Historial de pedidos">
+    <div className="pn-historial-cliente mt-3 grid gap-2">
+      <ul className="grid gap-1" aria-label="Historial de pedidos" data-paginador-inicio>
         {pedidos.slice(inicio, inicio + REGISTROS_POR_PAGINA).map((venta) => (
           <li key={venta.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border py-2">
             <strong>#{venta.id}</strong>
             <time dateTime={venta.fecha}>{formatoFecha(venta.fecha)}</time>
-            <EstadoPill tono={venta.estado === "Completado" ? "verde" : "gris"}>{venta.estado}</EstadoPill>
+            <EstadoPill tono={venta.estado === "Completado" ? "verde" : venta.estado === "Anulado" ? "gris" : venta.estado === "Devolucion" ? "morado" : "ambar"}>
+              {venta.estado === "Devolucion" ? "Devuelta" : venta.estado}
+            </EstadoPill>
             <span className="tabular-nums">{formatoMoneda(venta.total)}</span>
+            {onVerPedido && <BotonIcono accion="ver" onClick={() => onVerPedido(venta)} />}
           </li>
         ))}
       </ul>

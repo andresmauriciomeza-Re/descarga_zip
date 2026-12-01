@@ -14,9 +14,18 @@
 // unidades base (kg, g, lt, ml, und) + presentaciones de compra
 // (paq, paca, caja, bolsa, sixpack). NO es la lista de unidades base de
 // insumo: eso es `UNIDADES_INSUMO` (más abajo).
-export const UNIDADES = ["kg", "g", "lt", "ml", "und", "paq", "paca", "caja", "bolsa", "sixpack"];
+export const UNIDADES = ["kg", "g", "lt", "ml", "und", "paq", "paca", "caja", "bolsa", "sixpack", "individual", "docena"];
 
-export const PRESENTACIONES_COMPRA = ["paq", "paca", "caja", "bolsa", "sixpack"] as const;
+export const PRESENTACIONES_COMPRA = ["paq", "paca", "caja", "bolsa", "sixpack", "individual", "docena"] as const;
+
+export const PRESENTACIONES_INVENTARIO = {
+  individual: { etiqueta: "Individual", unidades: 1 },
+  sixpack: { etiqueta: "Six pack", unidades: 6 },
+  docena: { etiqueta: "Docena", unidades: 12 },
+  paq: { etiqueta: "Paquete personalizado", unidades: null },
+} as const;
+
+export type PresentacionInventario = keyof typeof PRESENTACIONES_INVENTARIO;
 
 export const esEmpaque = (unidad: string | null | undefined): boolean =>
   (PRESENTACIONES_COMPRA as readonly string[]).includes(String(unidad ?? "").trim());

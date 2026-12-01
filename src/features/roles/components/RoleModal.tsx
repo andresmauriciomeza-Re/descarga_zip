@@ -7,15 +7,15 @@ import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
 import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
-import { AlertCircle, Check, X } from "lucide-react";
-import { DevolverFoco } from "@/shared/components/panel/ConfirmDialog";
+import { AlertCircle } from "lucide-react";
+import { DevolverFoco, DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 
 // ── Formulario crear / cambiar cargo ─────────────────────────────────
 export function RolModal({ title, initialNombre, initialDesc, initialActivo, initialAccesos, onClose, onSave, roles, rolId, accesosPropios }: {
   title: string;
   initialNombre: string; initialDesc: string; initialActivo: boolean; initialAccesos: AccesosMap;
   onClose: () => void;
-  onSave: (nombre: string, desc: string, activo: boolean, accesos: AccesosMap) => void;
+  onSave: (nombre: string, desc: string, activo: boolean, accesos: AccesosMap) => Promise<void>;
   roles: Rol[];
   rolId?: string;
   accesosPropios?: AccesosMap;
@@ -25,6 +25,8 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
   const [activo,     setActivo]     = useState(initialActivo);
   const [accesos,    setAccesos]    = useState<AccesosMap>({ ...initialAccesos });
   const [errors,     setErrors]     = useState<{ nombre?: string; modulos?: string }>({});
+  const [revisar, setRevisar] = useState(false);
+  const [guardando, setGuardando] = useState(false);
 
   // ── P3 — Validación en tiempo real del nombre del rol ──────────────────
   // Se deriva del valor mientras se escribe (no al enviar), igual que en los
@@ -125,13 +127,12 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
     else if (errFemenina) errs.nombre = errFemenina;
     if (selectedSubs.length === 0) errs.modulos = "Marca al menos una casilla para que el cargo pueda hacer algo.";
     if (Object.keys(errs).length) { setErrors(errs); return; }
-    // Al crear y al editar el nombre se guarda con forma genérica y
-    // normalizado ("repartidor" → "Repartidor", "CAJERO " → "Cajero").
-    onSave(formatearNombreRol(aGuardar), desc.trim(), activo, accesos);
+    setRevisar(true);
   };
 
   return (
-    <Dialog.Root open onOpenChange={abierto => { if (!abierto) onClose(); }}>
+    <>
+    <Dialog.Root open onOpenChange={abierto => { if (!abierto && !guardando) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="pn-dialogo-fondo" />
         <Dialog.Content className="pn-modal" aria-describedby={undefined}>
@@ -140,8 +141,7 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
             <Dialog.Title className="pn-modal__titulo">{title}</Dialog.Title>
           </div>
 
-          <div className="pn-cargo-form">
-            <div className="pn-cargo-form__izq">
+          <div className="grid gap-3">
               {/* 1 · Nombre */}
               <SeccionFormulario titulo="¿Cómo se llama el cargo?">
                 <div className="grid gap-4">
@@ -179,13 +179,8 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
                       />
                     )}
                   </CampoFormulario>
-                  <div>
+                  {!rolId && <div>
                     <p className="pn-etiqueta">¿El cargo queda encendido?</p>
-                    {rolId ? (
-                      <p className="pn-campo__ayuda">
-                        Este cargo está apagado. Después de cambiarlo, enciéndelo desde la lista de cargos.
-                      </p>
-                    ) : (
                       <OpcionesBotones
                         etiqueta="Estado del cargo"
                         valor={activo ? "activo" : "inactivo"}
@@ -195,8 +190,7 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
                           { valor: "inactivo", etiqueta: "Apagado" },
                         ]}
                       />
-                    )}
-                  </div>
+                  </div>}
                 </div>
               </SeccionFormulario>
 
@@ -276,58 +270,37 @@ export function RolModal({ title, initialNombre, initialDesc, initialActivo, ini
                   </table>
                 </div>
               </SeccionFormulario>
-            </div>
-
-            {/* Resumen + botones (abajo en celular) */}
-            <aside className="pn-cargo-form__der">
-              <section className="pn-seccion">
-                <h2>Así queda el cargo</h2>
-                <p className="pn-seccion__ayuda">
-                  {nombreTrim ? `El cargo «${nombreTrim}»` : "Este cargo"}{" "}
-                  {selectedSubs.length === 0 ? "todavía no puede hacer nada." : "podrá hacer lo siguiente:"}
-                </p>
-                <div className="pn-resumen">
-                  {AREAS_MATRIZ.map(({ modulo, subs }) => (
-                    <div key={modulo}>
-                      <p className="pn-resumen__area">{modulo}</p>
-                      <ul>
-                        {subs.map(sub => {
-                          const perms = accesos[KEY(modulo, sub)] ?? [];
-                          const si = perms.length > 0;
-                          return (
-                            <li key={sub} className={si ? "pn-resumen__si" : "pn-resumen__no"}>
-                              {si
-                                ? <Check size={22} aria-hidden="true" style={{ color: "var(--verde)" }} />
-                                : <X size={22} aria-hidden="true" style={{ color: "var(--gris-texto)" }} />}
-                              <span>
-                                <strong>{sub}</strong>
-                                {si ? `: ${frasePermisos(perms)}` : ": no"}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </aside>
           </div>
 
           <div className="pn-dialogo__botones pn-dialogo__botones--fin pn-pie-fijo" style={{ marginTop: "1.125rem" }}>
             <LeyendaObligatorio />
-            <BotonAccion variante="normal" onClick={onClose}>Cancelar</BotonAccion>
+            <BotonAccion variante="normal" disabled={guardando} onClick={onClose}>Cancelar</BotonAccion>
             <BotonAccion
               variante="principal"
               onClick={handleSave}
-              disabled={guardarNombreBloqueado}
+              disabled={guardando || guardarNombreBloqueado}
               title={guardarNombreBloqueado ? "Corrige lo que está en rojo para guardar" : undefined}
             >
-              Guardar cargo
+              {guardando ? "Guardando…" : "Guardar cargo"}
             </BotonAccion>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+    {revisar && (
+      <DialogoConfirmacion
+        abierto
+        onCambiarAbierto={setRevisar}
+        titulo={`Revisar permisos de ${formatearNombreRol(nombre)}`}
+        queVaAPasar={selectedSubs.map(({ modulo, sub }) => `${sub}: ${frasePermisos(accesos[KEY(modulo, sub)] ?? [])}`)}
+        textoSeguro="Volver"
+        textoAccion="Confirmar"
+        onConfirmar={() => {
+          setGuardando(true);
+          void onSave(formatearNombreRol(nombre), desc.trim(), activo, accesos).finally(() => setGuardando(false));
+        }}
+      />
+    )}
+    </>
   );
 }

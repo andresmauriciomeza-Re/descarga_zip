@@ -338,10 +338,9 @@ export function CompraForm({
     // semillas, por eso el Monto unitario quedaba en 0.
     setItemId(ins.id);
     setItemNombre(ins.nombre);
-    // P11: la unidad es la del insumo (no hay select de Medida en la compra);
-    // si viniera vacía se guarda "und" para no dejar la fila en blanco.
-    setItemUnidad(ins.unidadMedida?.trim() || "und");
-    setItemPrecio(Number(ins.costoUnitario ?? ins.precioUnitario ?? 0));
+    setItemUnidad(ins.presentacionCompra ?? (ins.unidadMedida?.trim() || "und"));
+    const factor = ins.presentacionCompra ? (ins.unidadesPorPaquete ?? 1) * (ins.pesoMedida ?? 1) : 1;
+    setItemPrecio(Number(ins.costoUnitario ?? ins.precioUnitario ?? 0) * factor);
     setItemIva(ins.iva == null ? undefined : Number(ins.iva));
     // Fase 4: al elegir otro ítem el modo de IVA vuelve a su valor por
     // defecto ("IVA incluido"); cada línea conserva el suyo ya agregada.
@@ -1164,6 +1163,7 @@ export function CompraForm({
                     // Punto 6: el Contenido no pisa la presentación guardada
                     // del insumo (sólo la crea si no existía).
                     contenidoPorLinea
+                    presentacionPredeterminada={itemTipo === "insumo" ? insumos.find(i => i.id === itemId)?.presentacionCompra : undefined}
                     // Peso de medida del insumo elegido (si lo tiene): se
                     // muestra como ayuda bajo la línea del formulario.
                     pesoMedida={

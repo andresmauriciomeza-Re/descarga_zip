@@ -14,4 +14,5 @@ export interface Cliente {
   numeroDocumento: string;
   pedidos: number;
   activo: boolean;
+  cuentaProtegida?: boolean;
 }

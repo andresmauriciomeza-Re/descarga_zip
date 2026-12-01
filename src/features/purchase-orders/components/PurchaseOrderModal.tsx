@@ -235,8 +235,9 @@ export function OrdenModal({
     // el mismo que muestra la lista desplegable. `precioUnitario` es null en las
     // semillas, por eso el Monto unitario quedaba en 0.
     setANombre(ins.nombre);
-    setAUnidad(UNIDADES.includes(ins.unidadMedida) ? ins.unidadMedida : UNIDADES[0]);
-    setAPrecio(Number(ins.costoUnitario ?? ins.precioUnitario ?? 0));
+    setAUnidad(ins.presentacionCompra ?? (UNIDADES.includes(ins.unidadMedida) ? ins.unidadMedida : UNIDADES[0]));
+    const factor = ins.presentacionCompra ? (ins.unidadesPorPaquete ?? 1) * (ins.pesoMedida ?? 1) : 1;
+    setAPrecio(Number(ins.costoUnitario ?? ins.precioUnitario ?? 0) * factor);
     setAIva(ins.iva == null ? undefined : Number(ins.iva));
     setAModoIva("incluido");
     setAInsumoId(ins.id);
@@ -943,6 +944,7 @@ export function OrdenModal({
                     }
                     // Peso de medida del insumo elegido (si lo tiene): se
                     // muestra como ayuda bajo la línea del formulario.
+                    presentacionPredeterminada={aTipoItem === "insumo" ? insumos.find(ins => ins.id === aInsumoId)?.presentacionCompra : undefined}
                     pesoMedida={
                       aTipoItem === "insumo"
                         ? insumos.find((ins) => ins.id === aInsumoId)?.pesoMedida ?? null

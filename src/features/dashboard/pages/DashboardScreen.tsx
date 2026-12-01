@@ -37,6 +37,7 @@ import type { Screen } from "@/shared/utils/screen";
 import { ChartCard } from "@/features/dashboard/components/ChartCard";
 import { FiltroPeriodo } from "@/features/dashboard/components/PeriodFilter";
 import { useIsMobile } from "@/shared/components/ui/use-mobile";
+import { Tooltip as PanelTooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { BotonAccion } from "@/shared/components/buttons/ActionButton";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
@@ -140,6 +141,8 @@ export function DashboardScreen({
   ordenes,
   noConformidades,
   insumos,
+  insumosCargando,
+  errorInsumos,
   ordenesProduccion,
   produccionCargando,
   errorProduccion,
@@ -180,6 +183,8 @@ export function DashboardScreen({
   // Inventarios cableados desde App.tsx (se usan en los próximos indicadores).
   productos: Producto[];
   insumos: Insumo[];
+  insumosCargando: boolean;
+  errorInsumos: string | null;
   proveedores: ProveedorRef[];
   ordenesProduccion: OrdenProduccion[];
   produccionCargando: boolean;
@@ -537,7 +542,7 @@ export function DashboardScreen({
     const ordenesEnCurso = ordenesProduccion.filter(
       (o) => o.estadoOrden === "pendiente" || o.estadoOrden === "en-proceso",
     );
-    const insumosBajo = insumos.filter((i) => i.stockActual < i.stockMinimo);
+    const insumosBajo = insumos.filter((i) => i.estado !== "inactivo" && i.stockActual <= i.stockMinimo);
 
     // ── Tarjetas por MÓDULO + filtro Diario · Semanal · Mensual ────────────
     // Una tarjeta por cada módulo con permiso "Ver" del rol activo, con sus
@@ -929,6 +934,11 @@ export function DashboardScreen({
               <GraficaConteo titulo="Devoluciones" datos={dataDevoluciones}
                 periodo={periodo} onPeriodo={setPeriodo} estado={estadoCargaVentas} error={ventasError} />
             )}
+            {puedeVer(KEY("Compras", "Insumos")) && (
+              <div className="lg:col-span-2">
+                <GraficaStock insumos={insumos} cargando={insumosCargando} error={errorInsumos} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -1012,6 +1022,64 @@ function GraficaConteo({ titulo, datos, periodo, onPeriodo, estado, error }: {
             </BarChart>
           </ResponsiveContainer>
         </div>
+      )}
+    </ChartCard>
+  );
+}
+
+const cantidadStock = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 12 });
+
+function GraficaStock({ insumos, cargando, error }: { insumos: Insumo[]; cargando: boolean; error: string | null }) {
+  const grupos = new Map<string, (Insumo & { stockMaximoObservado: number })[]>();
+  for (const insumo of insumos) {
+    if (insumo.stockMaximoObservado == null) continue;
+    const grupo = grupos.get(insumo.unidadMedida) ?? [];
+    grupo.push({ ...insumo, stockMaximoObservado: insumo.stockMaximoObservado });
+    grupos.set(insumo.unidadMedida, grupo);
+  }
+  const sinHistorial = insumos.length - [...grupos.values()].reduce((total, grupo) => total + grupo.length, 0);
+
+  return (
+    <ChartCard titulo="Stock histórico y actual" etiqueta="Máximo observado desde que comenzó el registro de saldos">
+      {cargando || error ? <EstadoVentas estado={cargando ? "cargando" : "error"} error={error} /> : grupos.size === 0 ? (
+        <SinDatos texto="Todavía no hay saldos históricos registrados." />
+      ) : (
+        <>
+          <div className="pn-stock-historico__leyenda">
+            <span><i aria-hidden="true" /> Máximo observado</span>
+            <span><i aria-hidden="true" /> Stock actual</span>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {[...grupos.entries()].map(([unidad, grupo]) => {
+              const escala = Math.max(1, ...grupo.map(insumo => insumo.stockMaximoObservado));
+              const unidadVisible = unidad === "lt" ? "L" : unidad;
+              const fmt = (cantidad: number) => `${cantidadStock.format(cantidad)} ${unidadVisible}`;
+              return (
+                <section key={unidad} className="pn-stock-historico">
+                  <h4>{unidadVisible}</h4>
+                  {grupo.sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map(insumo => {
+                    const valores = `Máximo observado: ${fmt(insumo.stockMaximoObservado)}. Stock actual: ${fmt(insumo.stockActual)}.`;
+                    return (
+                      <PanelTooltip key={insumo.id}>
+                        <TooltipTrigger asChild>
+                          <button className="pn-stock-historico__fila" type="button" aria-label={`${insumo.nombre}. ${valores}`}>
+                            <span>{insumo.nombre}</span>
+                            <span className="pn-stock-historico__barras" aria-hidden="true">
+                              <i style={{ width: `${100 * insumo.stockMaximoObservado / escala}%` }} />
+                              <i style={{ width: `${100 * insumo.stockActual / escala}%` }} />
+                            </span>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent className="pn-tooltip">{valores}</TooltipContent>
+                      </PanelTooltip>
+                    );
+                  })}
+                </section>
+              );
+            })}
+          </div>
+          {sinHistorial > 0 && <p className="pn-campo__ayuda">{sinHistorial} insumos todavía no tienen historial registrado.</p>}
+        </>
       )}
     </ChartCard>
   );
