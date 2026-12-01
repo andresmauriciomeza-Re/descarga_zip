@@ -14,7 +14,7 @@ import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/componen
 import { cambiarEstadoRol as cambiarEstadoRolApi, crearRol as crearRolApi, editarRol as editarRolApi, eliminarRol as eliminarRolApi, type RolPayloadApi } from "@/shared/services/authService";
 import { useRoles } from "@/features/roles/hooks/useRoles";
 import { type Rol, MENU_TREE, KEY, adaptarRolApi, mensajeError, type AccesosMap } from "@/features/roles/utils/roles";
-import { RolModal } from "@/features/roles/components/RoleModal";
+import { EditorCargo } from "@/features/roles/components/RoleEditor";
 import { DetalleCargo } from "@/features/roles/components/RoleDetail";
 import { type Celda, listaY } from "@/features/roles/utils/roles";
 
@@ -282,6 +282,28 @@ export function GestionConfigScreen({
     );
   }
 
+  if (showCreate && canCreate) {
+    return (
+      <EditorCargo key="create" title="Crear un cargo nuevo"
+        initialNombre="" initialDesc="" initialActivo={true} initialAccesos={{}}
+        roles={roles} accesosPropios={accesosPropios}
+        onClose={() => setShowCreate(false)} onSave={handleCreate}
+      />
+    );
+  }
+
+  if (editItem && canEdit) {
+    return (
+      <EditorCargo key={editItem.id} title={`Cambiar permisos de ${editItem.nombre}`}
+        initialNombre={editItem.nombre} initialDesc={editItem.descripcion}
+        initialActivo={editItem.activo} initialAccesos={editItem.accesos}
+        roles={roles} rolId={editItem.id} accesosPropios={accesosPropios}
+        onClose={() => setEditItem(null)}
+        onSave={(nombre, desc, activo, accesos) => saveRol(editItem.id, nombre, desc, activo, accesos)}
+      />
+    );
+  }
+
   const cargosSistema = paged.filter(esRolBase);
   const cargosPizzeria = paged.filter(r => !esRolBase(r));
   const rolApagar = roles.find(r => r.id === desactivarId) ?? null;
@@ -340,26 +362,6 @@ export function GestionConfigScreen({
         <p className="pn-nota">
           Un cargo que tiene personas asignadas no se puede borrar. Primero cámbiales el cargo en Empleados.
         </p>
-      )}
-
-      {showCreate && (
-        <RolModal key="create" title="Crear un cargo nuevo"
-          initialNombre="" initialDesc="" initialActivo={true} initialAccesos={{}}
-          roles={roles}
-          accesosPropios={accesosPropios}
-          onClose={() => setShowCreate(false)}
-          onSave={handleCreate}
-        />
-      )}
-
-      {editItem && (
-        <RolModal key={editItem.id} title={`Cambiar permisos del cargo ${editItem.nombre}`}
-          initialNombre={editItem.nombre} initialDesc={editItem.descripcion}
-          initialActivo={editItem.activo} initialAccesos={{ ...editItem.accesos }}
-          roles={roles} rolId={editItem.id} accesosPropios={accesosPropios}
-          onClose={() => setEditItem(null)}
-          onSave={(n,d,a,acc) => saveRol(editItem.id,n,d,a,acc)}
-        />
       )}
 
       {detailItem && (

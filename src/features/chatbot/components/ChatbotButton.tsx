@@ -18,6 +18,7 @@ export default function ChatbotButton({
       aria-expanded={isOpen}
       aria-controls="sivpro-chatbot"
       className="
+        sivpro-chatbot-toggle
         fixed bottom-6 right-6 z-50
         flex items-center justify-center gap-3
         rounded-full bg-primary px-6 py-4

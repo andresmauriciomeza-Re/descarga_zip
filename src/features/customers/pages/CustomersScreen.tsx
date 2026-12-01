@@ -420,7 +420,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
                 <Dialog.Title className="pn-modal__titulo">{editItem ? "Editar cliente" : "Agregar un cliente"}</Dialog.Title>
               </div>
               <SeccionFormulario titulo="Datos del cliente">
-                <div className="pn-grilla">
+                <div className={`pn-grilla pn-grilla--dos pn-campos-identidad${editItem ? " pn-campos-identidad--cinco" : ""}`}>
                   <CampoFormulario etiqueta="Tipo de documento" obligatorio error={createErrors.tipoDocumento}>
                     {(p) => (
                       <select
