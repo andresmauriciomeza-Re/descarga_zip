@@ -3231,6 +3231,7 @@ function AppContent() {
           isAdmin &&
           isLoggedIn &&
           restauracionSesionLista &&
+          canViewPermission(loggedInAccesos, KEY("Ventas", "Ventas")) &&
           (
             esSuperAdminSesion ||
             normalizarNombreRol(loggedInRoleName) === "administrador"
@@ -3241,14 +3242,6 @@ function AppContent() {
             ? `${loggedInUserId}:${rolActivoIdValido ?? ""}`
             : null
         }
-        allowedModules={[
-          "ventas",
-          "compras",
-          "insumos",
-          "pedidos",
-          "produccion",
-          "devoluciones",
-        ]}
       />
 
       <style>{`

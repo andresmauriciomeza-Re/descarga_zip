@@ -3,13 +3,15 @@ import {
   useState,
   useReducer,
   useRef,
-  useEffect,
+  useLayoutEffect,
   useCallback,
 } from "react";
 
 import {
   sendChatbotQuestion,
   ChatbotApiError,
+  CHATBOT_MAX_CONTEXT_MESSAGES,
+  CHATBOT_MAX_CONTEXT_MESSAGE_LENGTH,
 } from "../services/chatbotApi";
 
 export interface ChatMessage {
@@ -56,7 +58,7 @@ function createInitialState(): ChatbotState {
     messages: [
       createMessage(
         "assistant",
-        "¡Hola! Soy el asistente virtual de SIVPRO. Puedo ayudarte a consultar información administrativa de la pizzería La Sirena. ¿Qué deseas consultar?",
+        "¡Hola! Soy el asistente virtual de SIVPRO. Puedo ayudarte a consultar información administrativa de la pizzería La Sirena. ¿En qué puedo ayudarte hoy?",
         "welcome"
       ),
     ],
@@ -100,38 +102,25 @@ export default function useChatbot(maxLength?: number) {
   );
 
   const requestRef = useRef<AbortController | null>(null);
-  const busyRef = useRef(false);
-  const generationRef = useRef(0);
-
-  const openChatbot = useCallback(() => {
-    setIsOpen(true);
+  const cancelRequest = useCallback(() => {
+    const controller = requestRef.current;
+    requestRef.current = null;
+    controller?.abort();
   }, []);
+
+  const openChatbot = () => setIsOpen(true);
 
   const closeChatbot = useCallback(() => {
-    setIsOpen(false);
-  }, []);
-
-  const toggleChatbot = useCallback(() => {
-    setIsOpen((previous) => !previous);
-  }, []);
-
-  const clearConversation = useCallback(() => {
-    generationRef.current += 1;
-
-    requestRef.current?.abort();
-    requestRef.current = null;
-    busyRef.current = false;
-
+    cancelRequest();
     dispatch({ type: "RESET" });
-
     setQuestion("");
     setIsOpen(false);
-  }, []);
+  }, [cancelRequest]);
 
   const sendQuestion = async (suggestedQuestion?: string) => {
     const text = (suggestedQuestion ?? question).trim();
 
-    if (!text || busyRef.current) {
+    if (!isOpen || !text || requestRef.current) {
       return;
     }
 
@@ -139,18 +128,16 @@ export default function useChatbot(maxLength?: number) {
       return;
     }
 
-    busyRef.current = true;
-
-    const generation = generationRef.current;
     const controller = new AbortController();
 
     requestRef.current = controller;
 
     const context = state.messages
       .filter((message) => message.kind === "normal")
+      .slice(-CHATBOT_MAX_CONTEXT_MESSAGES)
       .map((message) => ({
         role: message.role,
-        content: message.content,
+        content: message.content.slice(0, CHATBOT_MAX_CONTEXT_MESSAGE_LENGTH),
       }));
 
     dispatch({
@@ -174,26 +161,16 @@ export default function useChatbot(maxLength?: number) {
         controller.signal
       );
 
-      if (
-        controller.signal.aborted ||
-        generation !== generationRef.current
-      ) {
+      if (requestRef.current !== controller) {
         return;
       }
 
       dispatch({
         type: "ADD_MESSAGE",
-        payload: createMessage(
-          "assistant",
-          response.message,
-          response.type === "error" ? "error" : "normal"
-        ),
+        payload: createMessage("assistant", response.message),
       });
     } catch (error) {
-      if (
-        controller.signal.aborted ||
-        generation !== generationRef.current
-      ) {
+      if (requestRef.current !== controller) {
         return;
       }
 
@@ -211,11 +188,7 @@ export default function useChatbot(maxLength?: number) {
         ),
       });
     } finally {
-      if (
-        generation === generationRef.current &&
-        requestRef.current === controller
-      ) {
-        busyRef.current = false;
+      if (requestRef.current === controller) {
         requestRef.current = null;
 
         dispatch({
@@ -226,14 +199,7 @@ export default function useChatbot(maxLength?: number) {
     }
   };
 
-  useEffect(() => {
-    return () => {
-      generationRef.current += 1;
-      requestRef.current?.abort();
-      requestRef.current = null;
-      busyRef.current = false;
-    };
-  }, []);
+  useLayoutEffect(() => cancelRequest, [cancelRequest]);
 
   return {
     isOpen,
@@ -243,8 +209,6 @@ export default function useChatbot(maxLength?: number) {
     setQuestion,
     openChatbot,
     closeChatbot,
-    toggleChatbot,
     sendQuestion,
-    clearConversation,
   };
 }

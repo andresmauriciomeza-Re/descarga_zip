@@ -18,7 +18,8 @@ export default function ChatbotButton({
       aria-expanded={isOpen}
       aria-controls="sivpro-chatbot"
       className="
-        fixed bottom-6 right-6 z-50
+        fixed bottom-[calc(.75rem+env(safe-area-inset-bottom))] right-3 z-50
+        sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-6
         flex items-center justify-center gap-3
         rounded-full bg-primary px-6 py-4
         text-primary-foreground shadow-lg
@@ -28,7 +29,7 @@ export default function ChatbotButton({
         focus-visible:ring-offset-2
       "
     >
-      {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
+      {isOpen ? <X size={24} aria-hidden="true" /> : <MessageCircle size={24} aria-hidden="true" />}
 
       <span className="text-base font-semibold">
         {isOpen ? "Cerrar" : "Asistente"}

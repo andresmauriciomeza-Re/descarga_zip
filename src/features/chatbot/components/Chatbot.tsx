@@ -7,23 +7,20 @@ import ChatbotMessages from "./ChatbotMessages";
 import ChatbotInput from "./ChatbotInput";
 import SuggestedQuestions from "./SuggestedQuestions";
 
-import type { SuggestedModule } from "./SuggestedQuestions";
+import { CHATBOT_MAX_QUESTION_LENGTH } from "../services/chatbotApi";
 import useChatbot from "../hooks/useChatbot";
 
 interface ChatbotProps {
   isAuthorized: boolean;
   sessionKey: string | null;
-  allowedModules?: SuggestedModule[];
   maxQuestionLength?: number;
 }
 
 interface ChatbotPanelProps {
-  allowedModules: SuggestedModule[];
   maxQuestionLength?: number;
 }
 
 function ChatbotPanel({
-  allowedModules,
   maxQuestionLength,
 }: ChatbotPanelProps) {
   const {
@@ -32,8 +29,8 @@ function ChatbotPanel({
     messages,
     isLoading,
     setQuestion,
+    openChatbot,
     closeChatbot,
-    toggleChatbot,
     sendQuestion,
   } = useChatbot(maxQuestionLength);
 
@@ -43,11 +40,11 @@ function ChatbotPanel({
 
   useEffect(() => {
     if (isOpen) {
-      panelRef.current?.focus();
+      panelRef.current?.focus({ preventScroll: true });
     } else if (wasOpen.current) {
       launcherRef.current
         ?.querySelector("button")
-        ?.focus();
+        ?.focus({ preventScroll: true });
     }
 
     wasOpen.current = isOpen;
@@ -59,7 +56,8 @@ function ChatbotPanel({
     }
 
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing) {
+        event.preventDefault();
         closeChatbot();
       }
     };
@@ -86,18 +84,12 @@ function ChatbotPanel({
           aria-modal="false"
           tabIndex={-1}
           className="
-            fixed bottom-24 right-6 z-50
-            flex h-[650px] max-h-[calc(100dvh-120px)]
-            w-[420px] max-w-[calc(100vw-48px)]
-            flex-col overflow-hidden
-            rounded-2xl border bg-background
-            shadow-2xl outline-none
-
-            max-sm:bottom-20
-            max-sm:right-3
-            max-sm:w-[calc(100vw-24px)]
-            max-sm:max-w-none
-            max-sm:max-h-[calc(100dvh-96px)]
+            fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-50
+            sm:bottom-[calc(6rem+env(safe-area-inset-bottom))] sm:right-6
+            grid h-[650px] max-h-[calc(100dvh-5.75rem-env(safe-area-inset-bottom))]
+            sm:max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom))]
+            w-[420px] max-w-[calc(100vw-1.5rem)] grid-rows-[auto_minmax(0,1fr)_auto]
+            overflow-hidden rounded-2xl border bg-background shadow-2xl outline-none
           "
         >
           <ChatbotHeader onClose={closeChatbot} />
@@ -105,17 +97,16 @@ function ChatbotPanel({
           <ChatbotMessages
             messages={messages}
             isLoading={isLoading}
-          />
-
-          {!hasUserMessages && (
-            <SuggestedQuestions
-              disabled={isLoading}
-              allowedModules={allowedModules}
-              onSelect={(text) => {
-                void sendQuestion(text);
-              }}
-            />
-          )}
+          >
+            {!hasUserMessages && (
+              <SuggestedQuestions
+                onSelect={(text) => {
+                  panelRef.current?.focus({ preventScroll: true });
+                  void sendQuestion(text);
+                }}
+              />
+            )}
+          </ChatbotMessages>
 
           <ChatbotInput
             value={question}
@@ -132,7 +123,7 @@ function ChatbotPanel({
       <div ref={launcherRef}>
         <ChatbotButton
           isOpen={isOpen}
-          onClick={toggleChatbot}
+          onClick={isOpen ? closeChatbot : openChatbot}
         />
       </div>
     </>
@@ -142,8 +133,7 @@ function ChatbotPanel({
 export default function Chatbot({
   isAuthorized,
   sessionKey,
-  allowedModules = [],
-  maxQuestionLength,
+  maxQuestionLength = CHATBOT_MAX_QUESTION_LENGTH,
 }: ChatbotProps) {
   if (!isAuthorized || !sessionKey) {
     return null;
@@ -152,8 +142,7 @@ export default function Chatbot({
   return (
     <ChatbotPanel
       key={sessionKey}
-      allowedModules={allowedModules}
-      maxQuestionLength={maxQuestionLength}
+      maxQuestionLength={Math.min(maxQuestionLength, CHATBOT_MAX_QUESTION_LENGTH)}
     />
   );
 }

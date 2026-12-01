@@ -21,7 +21,7 @@ export default function ChatbotInput({
     (maxLength !== undefined && value.length > maxLength);
 
   return (
-    <footer className="shrink-0 border-t bg-background p-4">
+    <footer className="shrink-0 border-t bg-background p-3 sm:p-4 [@media(max-height:520px)]:p-2">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -37,7 +37,8 @@ export default function ChatbotInput({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             placeholder="Escribe tu pregunta..."
-            disabled={isLoading}
+            readOnly={isLoading}
+            aria-describedby="chatbot-input-instructions"
             maxLength={maxLength}
             rows={2}
             onKeyDown={(event) => {
@@ -54,14 +55,14 @@ export default function ChatbotInput({
               }
             }}
             className="
-              min-h-[56px] min-w-0 flex-1 resize-none
+              min-h-12 min-w-0 flex-1 resize-none
               rounded-xl border border-input
               bg-background px-4 py-3
               text-base text-foreground
               placeholder:text-muted-foreground
               focus:outline-none focus:ring-2
               focus:ring-ring
-              disabled:opacity-60
+              read-only:opacity-60
             "
           />
 
@@ -70,7 +71,7 @@ export default function ChatbotInput({
             disabled={isLoading || isInvalid}
             aria-label="Enviar pregunta"
             className="
-              flex h-14 w-14 shrink-0
+              flex h-12 w-12 shrink-0 sm:h-14 sm:w-14
               items-center justify-center rounded-xl
               bg-primary text-primary-foreground
               transition-opacity hover:opacity-90
@@ -83,16 +84,17 @@ export default function ChatbotInput({
             {isLoading ? (
               <LoaderCircle
                 size={23}
-                className="animate-spin"
+                className="motion-safe:animate-spin"
+                aria-hidden="true"
               />
             ) : (
-              <SendHorizontal size={23} />
+              <SendHorizontal size={23} aria-hidden="true" />
             )}
           </button>
         </div>
 
         <div className="mt-2 flex justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
+          <p id="chatbot-input-instructions" className="text-xs text-muted-foreground">
             Enter para enviar · Shift + Enter para otra línea
           </p>
 
@@ -103,10 +105,6 @@ export default function ChatbotInput({
           )}
         </div>
       </form>
-
-      <p className="mt-3 text-center text-xs text-muted-foreground">
-        Asistente virtual SIVPRO · Consultas administrativas
-      </p>
     </footer>
   );
 }
