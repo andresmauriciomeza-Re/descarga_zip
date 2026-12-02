@@ -41,10 +41,20 @@ const LICENCIA_EN_README = ["isarray", "agent-base", "https-proxy-agent", "pg-ty
 
 // Observaciones que dejan un componente como "por verificar".
 const OBSERVACIONES = {
-  buffers: "No declara licencia en package.json, README ni archivo propio; no se localizó un archivo LICENSE en su repositorio. Licencia PENDIENTE DE VERIFICAR.",
+  buffers: "No declara licencia en package.json, README ni archivo propio. Cadena: exceljs@4.4.0 → unzipper@0.10.14 → binary@0.3.0 → buffers@0.1.1. Licencia PENDIENTE DE VERIFICAR.",
   binary: "Declara MIT, pero no publica el texto de la licencia ni el aviso de autoría. Texto PENDIENTE DE VERIFICAR.",
   chainsaw: "Declara MIT/X11, pero no publica el texto de la licencia ni el aviso de autoría. Texto PENDIENTE DE VERIFICAR.",
   "victory-vendor": "El paquete no incluye su propia licencia; la copiada es la del repositorio de origen. Aviso por contrastar (las de las bibliotecas d3 incorporadas sí vienen en el paquete).",
+};
+
+// Elecciones del proyecto para expresiones SPDX con OR. Estas elecciones
+// representan las licencias aplicables; las alternativas no se declaran como
+// licencias utilizadas por S.I.V.PRO.
+const LICENCIAS_ELEGIDAS = {
+  jszip: "MIT",
+  dompurify: "Apache-2.0",
+  "type-fest": "MIT",
+  rgbcolor: "MIT",
 };
 
 const leer = (f) => fs.readFileSync(f, "utf8").replace(/^﻿/, "").replace(/\r\n?/g, "\n").trim();
@@ -95,6 +105,7 @@ function inventariar(raiz, repo) {
         info.license ??
         (typeof meta.license === "string" ? meta.license : meta.license?.type) ??
         meta.licenses?.map((l) => l.type).join(" OR ");
+      const aplicada = LICENCIAS_ELEGIDAS[nombre] ?? declarada;
 
       const textos = instalado ? archivosDeLicencia(dir) : [];
       let origen = textos.length ? "archivo del paquete" : "no disponible";
@@ -113,7 +124,11 @@ function inventariar(raiz, repo) {
       if (!instalado) origen = "no instalado en esta plataforma";
 
       return {
-        repo, nombre, version: info.version, licencia: declarada ?? "SIN DECLARAR", textos, origen,
+        repo, nombre, version: info.version,
+        licencia: aplicada ?? "SIN DECLARAR",
+        licenciaDeclarada: declarada ?? "SIN DECLARAR",
+        licenciaAlternativa: Boolean(LICENCIAS_ELEGIDAS[nombre]),
+        textos, origen,
         ambito: desarrollo ? "desarrollo" : "producción",
         directa: ruta === `node_modules/${nombre}` && directas.has(nombre),
         opcional: Boolean(info.optional || info.devOptional),
@@ -138,9 +153,9 @@ const destino = (p) => {
 // ── Inventario completo (CSV) ──
 const celda = (v) => `"${String(v).replace(/"/g, '""')}"`;
 const csv = [
-  ["repositorio", "paquete", "version", "licencia_declarada", "ambito", "directa", "opcional", "destino", "texto_de_licencia", "observacion"],
+  ["repositorio", "paquete", "version", "licencia_declarada", "licencia_aplicada", "ambito", "directa", "opcional", "destino", "texto_de_licencia", "observacion"],
   ...[...web, ...api].map((p) => [
-    p.repo, p.nombre, p.version, p.licencia, p.ambito, p.directa ? "sí" : "no",
+    p.repo, p.nombre, p.version, p.licenciaDeclarada, p.licencia, p.ambito, p.directa ? "sí" : "no",
     p.opcional ? "sí" : "no", destino(p), p.origen, p.observacion,
   ]),
 ].map((fila) => fila.map(celda).join(",")).join("\n");
@@ -149,7 +164,9 @@ const csv = [
 const REGLA = "=".repeat(78);
 const SUBREGLA = "-".repeat(78);
 const titulo = (t) => `${REGLA}\n${t}\n${REGLA}\n`;
-const etiqueta = (p) => `${p.nombre}@${p.version} — ${p.licencia}`;
+const etiqueta = (p) => `${p.nombre}@${p.version} — ${p.licencia}${
+  p.licenciaAlternativa ? ` (licencia elegida; expresión declarada: ${p.licenciaDeclarada})` : ""
+}`;
 
 /** Agrupa los paquetes cuyos textos son idénticos; cada texto se imprime entero. */
 function bloques(paquetes) {
@@ -187,6 +204,13 @@ concede ni modifica ninguna licencia sobre el código propio de S.I.V.PRO.
 
 Archivo generado con scripts/legal/generar-avisos.mjs a partir de los
 package-lock.json del frontend y del backend. No editar a mano.
+Comando desde la raíz del frontend:
+  node scripts/legal/generar-avisos.mjs ../sivpro-backend
+
+LICENCIAS DUALES
+S.I.V.PRO usa jszip bajo MIT, DOMPurify bajo Apache-2.0, type-fest bajo MIT y
+rgbcolor bajo MIT. Las alternativas declaradas por esos paquetes no se
+consideran licencias aplicables al proyecto.
 
 ALCANCE
   A. Dependencias de producción del frontend. Se listan todas, aunque algunas
@@ -228,9 +252,9 @@ ${titulo("E. BACKEND — DEPENDENCIAS DEL SERVIDOR (no se distribuyen al navegad
 ${bloques(api.filter((p) => p.ambito === "producción"))}
 ${titulo("F. PENDIENTE DE VERIFICACIÓN")}
 ${sinTexto.map((p) => `- [${p.repo}] ${etiqueta(p)}\n  ${p.observacion || "No se localizó el texto de su licencia."}`).join("\n")}
-- Fotografías e imágenes del aplicativo: no se ha documentado el origen, autor ni
-  licencia de cada archivo de src/assets/img/ y public/. Las fotografías tomadas
-  de Unsplash se rigen por https://unsplash.com/license.
+- Fotografías de Unsplash: se utilizan bajo https://unsplash.com/license (licencia
+  no SPDX). Los créditos individuales disponibles se registran en ATTRIBUTIONS.md
+  cuando existen. No se afirma que cada archivo local tenga autoría documentada.
 - Logotipos y marcas de terceros (por ejemplo, de bebidas): pertenecen a sus
   titulares; no se ha documentado autorización específica de uso.
 `;

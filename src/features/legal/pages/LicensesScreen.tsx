@@ -11,6 +11,7 @@ import {
   SECCIONES,
   SERVICIOS,
   TABLA_BACKEND,
+  TABLA_EXTERNAS,
   TABLA_FRONTEND,
   TABLA_HERRAMIENTAS,
   URL_AVISOS_TERCEROS,
@@ -113,13 +114,11 @@ export function LicenciasScreen({ onVolver }: { onVolver: () => void }) {
             <TablaLicencias {...TABLA_FRONTEND} />
             <TablaLicencias {...TABLA_BACKEND} />
             <TablaLicencias {...TABLA_HERRAMIENTAS} />
+            <TablaLicencias {...TABLA_EXTERNAS} />
             <p>
-              Estas herramientas contribuyen a la compilación, procesamiento de recursos, mantenimiento y
-              verificación del aplicativo.
-            </p>
-            <p>
-              Las versiones y licencias deberán contrastarse con los archivos package-lock.json actuales antes
-              de su publicación.
+              Las versiones de las dependencias npm y sus licencias se contrastaron con los archivos
+              package-lock.json de frontend y backend. Las herramientas de desarrollo no se distribuyen con el
+              aplicativo como dependencias de ejecución.
             </p>
           </Seccion>
 
@@ -129,15 +128,33 @@ export function LicenciasScreen({ onVolver }: { onVolver: () => void }) {
               licencias:
             </p>
             <ul className="list-disc space-y-1.5 pl-5">
-              {LICENCIAS.map(({ nombre, resumen, url }) => (
+              {LICENCIAS.filter(({ ambito }) => ambito === "produccion").map(({ nombre, resumen, url, uso, ejemplos }) => (
                 <li key={nombre}>
                   <strong className="font-semibold">{nombre}:</strong> {resumen}{" "}
                   <EnlaceExterno href={url}>
                     Texto oficial<span className="sr-only"> de {nombre}</span>
                   </EnlaceExterno>
+                  <span className="block">Uso: {uso}. Ejemplos: {ejemplos}.</span>
                 </li>
               ))}
             </ul>
+            <h3 className="pt-2 text-base font-bold">Licencias usadas solo en desarrollo</h3>
+            <ul className="list-disc space-y-1.5 pl-5">
+              {LICENCIAS.filter(({ ambito }) => ambito === "desarrollo").map(({ nombre, resumen, url, uso, ejemplos }) => (
+                <li key={nombre}>
+                  <strong className="font-semibold">{nombre}:</strong> {resumen}{" "}
+                  <EnlaceExterno href={url}>
+                    Texto oficial<span className="sr-only"> de {nombre}</span>
+                  </EnlaceExterno>
+                  <span className="block">Uso: {uso}. Ejemplos: {ejemplos}.</span>
+                </li>
+              ))}
+            </ul>
+            <p>
+              Los paquetes jszip 3.10.2, DOMPurify 3.4.16/3.5.0, type-fest 0.16.0 y rgbcolor 1.0.1
+              permiten más de una alternativa de licencia. S.I.V.PRO los utiliza, respectivamente, bajo
+              MIT, Apache-2.0, MIT y MIT; las alternativas no indicadas no se consideran aplicables.
+            </p>
             <p>
               Cada componente conserva las autorizaciones, restricciones, condiciones de distribución y avisos
               de derechos de autor establecidos en su licencia original.
@@ -152,8 +169,14 @@ export function LicenciasScreen({ onVolver }: { onVolver: () => void }) {
               </a>
             </p>
             <p className="text-sm text-muted-foreground">
-              Algunos paquetes tienen su licencia o su aviso de autoría pendiente de verificación; el archivo
-              los identifica expresamente.
+              Pendiente de verificación: buffers 0.1.1 no declara licencia ni incluye un archivo propio. Se
+              instala por la cadena exceljs 4.4.0 → unzipper 0.10.14 → binary 0.3.0 → buffers 0.1.1.
+              También continúan por contrastar los avisos de binary 0.3.0, chainsaw 0.1.0 y victory-vendor
+              36.9.2; los avisos identifican cada caso.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Comando de regeneración, desde la raíz del frontend:{" "}
+              <code>node scripts/legal/generar-avisos.mjs ../sivpro-backend</code>
             </p>
           </Seccion>
 
@@ -163,8 +186,10 @@ export function LicenciasScreen({ onVolver }: { onVolver: () => void }) {
               aplicativo y distribuidas bajo la SIL Open Font License 1.1.
             </p>
             <p>
-              Asimismo, el proyecto incorpora componentes gráficos de Lucide y recursos fotográficos
-              procedentes de Unsplash, conforme a las condiciones de sus respectivas licencias.
+              Asimismo, el proyecto incorpora componentes gráficos de Lucide conforme a la licencia ISC
+              —incluidas las partes derivadas de Feather bajo MIT— y recursos fotográficos de Unsplash conforme
+              a la Unsplash License, que no es una licencia SPDX. Los créditos individuales disponibles se
+              encuentran en ATTRIBUTIONS.md cuando existen.
             </p>
             <p>
               Los nombres comerciales, logotipos, fotografías de productos y demás elementos pertenecientes a
