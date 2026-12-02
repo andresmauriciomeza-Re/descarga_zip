@@ -2,7 +2,7 @@ export interface TablaDatos {
   titulo: string;
   columnas: string[];
   /** La primera celda de cada fila es el encabezado de la fila. */
-  filas: string[][];
+  filas: [string, string, string, string][];
 }
 
 export interface FuenteOficial {

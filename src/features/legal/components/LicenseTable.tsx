@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import type { TablaDatos } from "@/features/legal/types/licenses.types";
+import { EnlaceExterno } from "@/features/legal/components/LicenseSection";
 
 export function TablaLicencias({ titulo, columnas, filas }: TablaDatos) {
   return (
@@ -28,19 +29,17 @@ export function TablaLicencias({ titulo, columnas, filas }: TablaDatos) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filas.map(([nombre, ...resto]) => (
+            {filas.map(([nombre, version, licencia, urlLicencia]) => (
               <TableRow key={nombre}>
                 <th scope="row" className="px-2 sm:px-3 py-2.5 text-left align-top font-medium break-words">
                   {nombre}
                 </th>
-                {resto.map((celda, i) => (
-                  <TableCell
-                    key={columnas[i + 1]}
-                    className="px-2 sm:px-3 py-2.5 align-top whitespace-normal break-words text-muted-foreground"
-                  >
-                    {celda}
-                  </TableCell>
-                ))}
+                <TableCell className="px-2 sm:px-3 py-2.5 align-top whitespace-normal break-words text-muted-foreground">
+                  {version}
+                </TableCell>
+                <TableCell className="px-2 sm:px-3 py-2.5 align-top whitespace-normal break-words text-muted-foreground">
+                  <EnlaceExterno href={urlLicencia}>{licencia}</EnlaceExterno>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
