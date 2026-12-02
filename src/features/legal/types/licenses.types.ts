@@ -21,6 +21,9 @@ export interface LicenciaResumen {
   resumen: string;
   /** Texto completo oficial (SPDX). */
   url: string;
+  ambito: "produccion" | "desarrollo";
+  uso: string;
+  ejemplos: string;
 }
 
 export interface SeccionIndice {
