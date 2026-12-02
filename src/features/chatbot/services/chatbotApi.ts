@@ -1,3 +1,4 @@
+import { isRecord, isUuid, readOrderTurn, readReceipt, type OrderTurn } from "./chatbotOrderContract";
 import { isAxiosError } from "axios";
 import api from "@/shared/services/api";
 
@@ -25,11 +26,12 @@ interface ChatbotMessage {
 
 interface ChatbotResponse extends ChatbotMessage {
   conversationId?: ConversationId;
+  order?: OrderTurn;
   data?: { rows: ReadonlyArray<Record<string, unknown>> };
 }
 
 export class ChatbotApiError extends Error {
-  constructor(message: string, readonly status?: number) {
+  constructor(message: string, readonly status?: number, readonly code?: string) {
     super(message);
     this.name = "ChatbotApiError";
   }
@@ -47,19 +49,12 @@ const httpErrorMessages: Partial<Record<number, string>> = {
   504: "El asistente tardó demasiado en responder. Vuelve a intentarlo.",
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isChatbotMessage(body: unknown): body is ChatbotMessage & Record<string, unknown> {
   return isRecord(body) && resultTypes.some((type) => type === body.type) &&
     typeof body.message === "string" && body.message.trim().length > 0;
 }
 
-function isConversationId(value: unknown): value is ConversationId {
-  return typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
-}
+const invalidResponse = "El asistente devolvió una respuesta con un formato inesperado.";
 
 function chatbotPath(path: string) {
   return (/\/api\/*$/.test(api.defaults.baseURL ?? "") ? CHATBOT_BASE.slice(4) : CHATBOT_BASE) + path;
@@ -107,16 +102,100 @@ export async function sendChatbotQuestion(
     );
   }
 
-  if (!isChatbotMessage(body) || !isConversationId(body.conversationId) ||
+  if (!isChatbotMessage(body) || !isUuid(body.conversationId) ||
       (request.conversationId !== null && request.conversationId !== body.conversationId)) {
-    throw new ChatbotApiError("El asistente devolvió una respuesta con un formato inesperado.");
+    throw new ChatbotApiError(invalidResponse);
   }
 
+  return parseResponse(body, body.conversationId as ConversationId);
+}
+
+function parseResponse(body: ChatbotMessage & Record<string, unknown>, conversationId: ConversationId): ChatbotResponse {
+  const order = readOrderTurn(body.data, body.type);
+  const state = isRecord(body.data) ? body.data.estado : undefined;
+  if (["borrador", "validada", "cancelada"].some((known) => known === state) &&
+      !order) throw new ChatbotApiError(invalidResponse);
   const rows = isRecord(body.data) ? body.data.rows : undefined;
   return {
     type: body.type,
     message: body.message,
-    conversationId: body.conversationId,
+    conversationId,
+    order,
     data: body.type === "success" && Array.isArray(rows) && rows.every(isRecord) ? { rows } : undefined,
   };
+}
+
+function orderPath(conversationId: ConversationId, proposalId: string) {
+  return chatbotPath(`/conversaciones/${conversationId}/propuestas/${proposalId}`);
+}
+
+export interface ConfirmationIdentity {
+  conversationId: ConversationId;
+  proposalId: string;
+  key: string;
+}
+
+async function orderRequest<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    const cause = error instanceof Error && "cause" in error ? error.cause : error;
+    if (!isAxiosError(cause)) throw error;
+    const status = cause.response?.status;
+    const body: unknown = cause.response?.data;
+    const code = isRecord(body) && isRecord(body.error) && typeof body.error.code === "string"
+      ? body.error.code : undefined;
+    throw new ChatbotApiError(
+      code === "PROPUESTA_DESACTUALIZADA"
+        ? "La disponibilidad o los precios cambiaron. Prepara otra propuesta."
+        : orderErrorMessages[status ?? 0] ?? httpErrorMessages[status ?? 0] ??
+          "No se pudo completar la operación con el asistente.",
+      status,
+      code,
+    );
+  }
+}
+
+const orderErrorMessages: Partial<Record<number, string>> = {
+  400: "Revisa los datos del pedido y vuelve a intentarlo.",
+  404: "Todavía no hay un resultado visible para esta confirmación.",
+  409: "Hay un conflicto con la propuesta o una operación sigue en curso.",
+  410: "La propuesta o la conversación ya no está disponible.",
+};
+
+export async function prepareOrder(
+  conversationId: ConversationId, question: string, sessionToken: string, signal: AbortSignal,
+) {
+  const { data } = await orderRequest(() => api.post<unknown>(
+    chatbotPath("/pedidos/propuestas"), { conversationId, question },
+    { sessionToken, signal, timeout: REQUEST_TIMEOUT },
+  ));
+  if (!isChatbotMessage(data) || (data.conversationId !== undefined && data.conversationId !== conversationId)) {
+    throw new ChatbotApiError(invalidResponse);
+  }
+  return parseResponse(data, conversationId);
+}
+
+export async function cancelOrderProposal(
+  conversationId: ConversationId, proposalId: string, sessionToken: string, signal: AbortSignal,
+) {
+  const { status } = await orderRequest(() => api.delete(orderPath(conversationId, proposalId),
+    { sessionToken, signal, timeout: REQUEST_TIMEOUT }));
+  if (status !== 204) throw new ChatbotApiError(invalidResponse);
+}
+
+export async function getOrderConfirmation(
+  identity: ConfirmationIdentity, action: "confirm" | "recover", sessionToken: string, signal: AbortSignal,
+) {
+  const path = orderPath(identity.conversationId, identity.proposalId) + "/confirmacion";
+  const config = {
+    sessionToken, signal, timeout: REQUEST_TIMEOUT, headers: { "Idempotency-Key": identity.key },
+  };
+  const { data } = await orderRequest(() => action === "confirm"
+    ? api.post<unknown>(path, { confirmar: true }, config)
+    : api.get<unknown>(path, config));
+  const receipt = isChatbotMessage(data) && data.type === "success"
+    ? readReceipt(data.data, identity) : undefined;
+  if (!receipt) throw new ChatbotApiError(invalidResponse);
+  return receipt;
 }

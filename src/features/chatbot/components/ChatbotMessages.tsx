@@ -3,17 +3,31 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Bot, UserRound, LoaderCircle, AlertCircle } from "lucide-react";
 import type { ChatMessage } from "../hooks/useChatbot";
 import ChatbotResponseText from "./ChatbotResponseText";
+import { OrderDraft, OrderProposalCard, OrderResult } from "./ChatbotOrder";
 
 interface ChatbotMessagesProps {
   messages: ChatMessage[];
   isLoading: boolean;
   children?: ReactNode;
+  operation: string;
+  renderOrder: {
+    activeOrder?: string;
+    proposalStatus: Record<string, string>;
+    expiredProposal?: string;
+    enabled: boolean;
+    chooseAlternative: (messageId: string, index: number) => void;
+    cancelProposal: (proposalId: string) => void;
+    confirm: (proposalId: string) => void;
+    modify: () => void;
+  };
 }
 
 export default function ChatbotMessages({
   messages,
   isLoading,
   children,
+  operation,
+  renderOrder,
 }: ChatbotMessagesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const shouldScroll = useRef(true);
@@ -58,6 +72,9 @@ export default function ChatbotMessages({
       <div role="log" aria-label="Mensajes" className="space-y-4">
         {messages.map((message) => {
           const isUser = message.role === "user";
+          const order = message.order;
+          const proposal = order?.estado === "validada" ? order : undefined;
+          const active = message.id === renderOrder.activeOrder;
 
           return (
             <div
@@ -121,8 +138,23 @@ export default function ChatbotMessages({
 
                   {isUser ? (
                     <p className="whitespace-pre-wrap">{message.content}</p>
+                  ) : proposal ? (
+                    <OrderProposalCard proposal={proposal} enabled={active && renderOrder.enabled}
+                      status={renderOrder.proposalStatus[proposal.proposalId] ??
+                        (renderOrder.expiredProposal === proposal.proposalId ? "Expirada" : "Vigente")}
+                      modify={renderOrder.modify}
+                      cancel={() => renderOrder.cancelProposal(proposal.proposalId)}
+                      confirm={() => renderOrder.confirm(proposal.proposalId)} />
+                  ) : message.receipt ? (
+                    <OrderResult receipt={message.receipt} />
                   ) : (
-                    <ChatbotResponseText text={message.content} rowCount={message.rowCount} />
+                    <>
+                      <ChatbotResponseText text={message.content} rowCount={message.rowCount} />
+                      {order?.estado === "borrador" && (
+                        <OrderDraft draft={order} enabled={active && renderOrder.enabled}
+                          choose={(index) => renderOrder.chooseAlternative(message.id, index)} />
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -159,7 +191,7 @@ export default function ChatbotMessages({
               aria-hidden="true"
             />
 
-            Consultando información...
+            {operation}
           </div>
         </div>
       )}

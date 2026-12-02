@@ -1,11 +1,12 @@
 
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
-import type { AccesosMap } from "@/features/roles/utils/roles";
+import { KEY, type AccesosMap } from "@/features/roles/utils/roles";
 
 import ChatbotButton from "./ChatbotButton";
 import ChatbotHeader from "./ChatbotHeader";
 import ChatbotMessages from "./ChatbotMessages";
 import ChatbotInput from "./ChatbotInput";
+import { orderButton } from "./ChatbotOrder";
 import SuggestedQuestions from "./SuggestedQuestions";
 
 import { CHATBOT_MAX_QUESTION_LENGTH } from "../services/chatbotApi";
@@ -30,6 +31,8 @@ function ChatbotPanel({
   access,
   closeRef,
 }: ChatbotPanelProps) {
+  const permissions = access[KEY("Ventas", "Ventas")];
+  const canOrder = permissions?.includes("Ver") === true && permissions.includes("Crear");
   const {
     isOpen,
     question,
@@ -39,7 +42,16 @@ function ChatbotPanel({
     openChatbot,
     closeChatbot,
     sendQuestion,
-  } = useChatbot(maxQuestionLength);
+    operation,
+    activeOrder,
+    proposalStatus,
+    expiredProposal,
+    pending,
+    canRetry,
+    chooseAlternative,
+    cancelProposal,
+    resolveConfirmation,
+  } = useChatbot(canOrder, maxQuestionLength);
 
   useImperativeHandle(closeRef, () => closeChatbot, [closeChatbot]);
 
@@ -133,7 +145,25 @@ function ChatbotPanel({
           <ChatbotMessages
             messages={messages}
             isLoading={isLoading}
+            operation={operation}
+            renderOrder={{ activeOrder, proposalStatus, expiredProposal, enabled: canOrder && !isLoading && !pending,
+              chooseAlternative, cancelProposal, confirm: (id) => void resolveConfirmation("confirm", id),
+              modify: () => panelRef.current?.querySelector("textarea")?.focus({ preventScroll: true }),
+            }}
           >
+            {pending && (
+              <section aria-label="Resultado de la confirmación" className="space-y-2 rounded-xl border bg-background p-3">
+                {!isLoading && <p className="text-sm">El resultado del registro está pendiente de verificar.</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={orderButton} disabled={isLoading}
+                    onClick={() => void resolveConfirmation("recover")}>Comprobar resultado</button>
+                  {canRetry && (
+                    <button type="button" className={orderButton} disabled={isLoading}
+                      onClick={() => void resolveConfirmation("confirm")}>Reintentar confirmación</button>
+                  )}
+                </div>
+              </section>
+            )}
             {!hasUserMessages && (
               <SuggestedQuestions
                 access={access}
@@ -152,6 +182,7 @@ function ChatbotPanel({
               void sendQuestion();
             }}
             isLoading={isLoading}
+            blocked={!!pending && canRetry}
             maxLength={maxQuestionLength}
           />
         </section>

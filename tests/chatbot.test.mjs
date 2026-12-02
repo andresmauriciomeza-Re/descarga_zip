@@ -543,3 +543,203 @@ test("mantiene visible el campo cuando el teclado reduce el área visible", asyn
   });
   assert.equal(await dialog(page).getAttribute("data-keyboard"), null);
 });
+
+
+const proposalBase = "**/api/chatbot/conversaciones/" + firstId + "/propuestas/";
+const preparation = "**/api/chatbot/pedidos/propuestas";
+const proposalOne = "c3333333-3333-4333-8333-333333333333";
+const proposalTwo = "d4444444-4444-4444-8444-444444444444";
+
+function preview(proposalId = proposalOne, expiresAt = new Date(Date.now() + 60_000).toISOString()) {
+  return {
+    estado: "validada", proposalId, expiresAt, creadaEn: new Date().toISOString(),
+    cliente: { id: 123, nombre: "Cliente de prueba" },
+    lineas: [{ producto: "Pizza de prueba", cantidad: 2, tamano: "Mediana", precio: 15000, subtotal: 30000 }],
+    total: 30000, metodoSolicitado: "Efectivo",
+  };
+}
+
+async function ordersPage(t, viewport) {
+  const page = await openPage(t, viewport);
+  await openChat(page);
+  await page.evaluate(() => window.setChatbotAccess({ "Ventas::Ventas": ["Ver", "Crear"] }));
+  await dialog(page).getByRole("button", { name: "Preparar un pedido" }).waitFor();
+  return page;
+}
+
+const orderResponse = (route, data, withConversation = true) => route.fulfill({
+  json: {
+    type: data.estado === "borrador" ? "clarification" : "success",
+    message: "Resultado de preparación", data,
+    ...(withConversation ? { conversationId: firstId } : {}),
+  },
+});
+
+test("continúa un borrador nuevo y elige únicamente alternativas vigentes", async (t) => {
+  const page = await ordersPage(t, { width: 320, height: 568 });
+  const panel = dialog(page);
+  const turns = [];
+  await page.route(endpoint, (route) => {
+    turns.push(route.request().postDataJSON());
+    return orderResponse(route, turns.length === 1
+      ? { estado: "borrador", campos: ["pago"] }
+      : { estado: "borrador", campos: ["productos"], alternativas: ["Pizza de prueba"] });
+  });
+  await page.route(preparation, (route) => {
+    turns.push(route.request().postDataJSON());
+    return orderResponse(route, turns.length === 3
+      ? { estado: "borrador", campos: ["cliente"], alternativas: [
+        { id: 123, nombre: "Cliente de prueba", telefono: "PRIVADO" },
+        { id: 456, nombre: "Cliente de prueba" },
+      ] }
+      : preview(), false);
+  });
+
+  await send(page, "Prepara un pedido de dos pizzas medianas");
+  await panel.getByText("Pendiente: Método de pago").waitFor();
+  await send(page, "Efectivo");
+  const product = panel.getByRole("button", { name: "Pizza de prueba", exact: true });
+  await product.click();
+  const customer = panel.getByRole("button", { name: "Cliente de prueba · Cliente #123" });
+  await customer.waitFor();
+  assert.equal(await product.isDisabled(), true);
+  assert.equal(await panel.getByText("PRIVADO").count(), 0);
+  await customer.click();
+  await panel.getByRole("region", { name: "Resumen del pedido" }).waitFor();
+  assert.equal(await customer.isDisabled(), true);
+  assert.deepEqual(turns.map(({ conversationId }) => conversationId), [null, firstId, firstId, firstId]);
+  assert.deepEqual(turns.slice(2).map(({ question }) => question), ["Elige Pizza de prueba", "cliente #123"]);
+  const overflow = await panel.getByRole("region", { name: "Conversación con el asistente" })
+    .evaluate((element) => element.scrollWidth > element.clientWidth);
+  assert.equal(overflow, false);
+});
+
+test("reemplaza la propuesta al editar y cancela únicamente la versión vigente", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  let turns = 0;
+  let cancelled = 0;
+  await page.route(endpoint, (route) => orderResponse(route, preview(++turns === 1 ? proposalOne : proposalTwo)));
+  await page.route(proposalBase + proposalTwo, (route) => {
+    assert.equal(route.request().method(), "DELETE");
+    cancelled++;
+    return route.fulfill({ status: 204 });
+  });
+
+  await send(page, "Prepara el pedido");
+  await panel.getByRole("button", { name: "Modificar" }).click();
+  assert.equal(await questionBox(page).evaluate((node) => node === document.activeElement), true);
+  await send(page, "Mejor que sean tres");
+  await panel.getByText(/Reemplazada · Vigencia/).waitFor();
+  assert.equal(await panel.getByRole("button", { name: "Confirmar pedido" }).count(), 1);
+  await panel.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await panel.getByText("La propuesta fue cancelada.").waitFor();
+  assert.equal(cancelled, 1);
+  assert.equal(await panel.getByRole("button", { name: "Confirmar pedido" }).count(), 0);
+});
+
+test("conserva la clave de idempotencia tras un resultado desconocido y valida el recibo", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  const calls = [];
+  let writes = 0;
+  await page.route(endpoint, (route) => orderResponse(route, preview()));
+  await page.route(proposalBase + proposalOne + "/confirmacion", (route) => {
+    const request = route.request();
+    const method = request.method();
+    calls.push({ method, key: request.headers()["idempotency-key"] });
+    if (method === "GET") return route.fulfill({ status: 404, json: { type: "error" } });
+    assert.deepEqual(request.postDataJSON(), { confirmar: true });
+    if (++writes === 1) return route.fulfill({ status: 503 });
+    return route.fulfill({ status: 200, json: {
+      type: "success", message: "Recibo", data: {
+        conversationId: firstId, proposalId: proposalOne, ventaId: 456,
+        estado: "Por verificar", modalidad: "recogida", horaRecogida: "10:25:00",
+        total: 30000, pago: { metodo: "Efectivo", estado: "Pendiente", recibido: 0 },
+      },
+    } });
+  });
+
+  await send(page, "Prepara el pedido");
+  const confirm = panel.getByRole("button", { name: "Confirmar pedido" });
+  await confirm.evaluate((button) => { button.click(); button.click(); });
+  await panel.getByText("El resultado del registro aún no está confirmado.", { exact: false }).waitFor();
+  assert.equal(await panel.getByRole("region", { name: "Pedido registrado" }).count(), 0);
+  await panel.getByRole("button", { name: "Reintentar confirmación" }).click();
+  await panel.getByRole("heading", { name: "Pedido registrado #456" }).waitFor();
+  assert.deepEqual(calls.map(({ method }) => method), ["POST", "GET", "POST"]);
+  assert.match(calls[0].key, /^[0-9a-f-]{36}$/);
+  assert.equal(new Set(calls.map(({ key }) => key)).size, 1);
+  assert.equal(await confirm.count(), 0);
+  await panel.getByText("Pago: Efectivo · Pendiente").waitFor();
+});
+
+test("desactiva una tarjeta expirada y bloquea acciones sin permiso de creación", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  let turns = 0;
+  await page.route(endpoint, (route) => orderResponse(route, ++turns === 1
+    ? preview(proposalOne, new Date(Date.now() - 1000).toISOString()) : preview(proposalTwo)));
+  await send(page, "Prepara el pedido");
+  await panel.getByText(/Expirada · Vigencia/).waitFor();
+  assert.equal(await panel.getByRole("button", { name: "Confirmar pedido" }).count(), 0);
+  await send(page, "Prepara otro pedido");
+  const confirm = panel.getByRole("button", { name: "Confirmar pedido" });
+  await confirm.waitFor();
+  await page.evaluate(() => window.setChatbotAccess({ "Ventas::Ventas": ["Ver"] }));
+  await confirm.waitFor({ state: "detached" });
+});
+
+test("recupera el recibo de la misma sesión después de cerrar y rechaza un recibo ajeno", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  const keys = [];
+  let reads = 0;
+  await page.route(endpoint, (route) => orderResponse(route, preview()));
+  await page.route(proposalBase + proposalOne + "/confirmacion", (route) => {
+    const request = route.request();
+    keys.push(request.headers()["idempotency-key"]);
+    if (request.method() === "POST") return route.fulfill({ status: 504 });
+    return route.fulfill({ json: {
+      type: "success", message: "Recibo", data: {
+        conversationId: ++reads === 1 ? secondId : firstId, proposalId: proposalOne, ventaId: 456,
+        estado: "Por verificar", modalidad: "recogida", horaRecogida: "10:25:00",
+        total: 30000, pago: { metodo: "Efectivo", estado: "Pendiente", recibido: 0 },
+      },
+    } });
+  });
+
+  await send(page, "Prepara el pedido");
+  await panel.getByRole("button", { name: "Confirmar pedido" }).click();
+  await panel.getByText("El resultado del registro aún no está confirmado.", { exact: false }).waitFor();
+  assert.equal(await panel.getByRole("region", { name: "Pedido registrado" }).count(), 0);
+  await panel.getByRole("button", { name: "Cerrar conversación" }).click();
+  await openChat(page);
+  assert.equal(await panel.getByRole("region", { name: "Resumen del pedido" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Reintentar confirmación" }).count(), 0);
+  await panel.getByRole("button", { name: "Comprobar resultado" }).click();
+  await panel.getByRole("heading", { name: "Pedido registrado #456" }).waitFor();
+  assert.equal(keys.length, 3);
+  assert.equal(new Set(keys).size, 1);
+});
+
+test("invalida una cotización cuando cambian el precio o la disponibilidad", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  let requests = 0;
+  await page.route(endpoint, (route) => orderResponse(route, preview()));
+  await page.route(proposalBase + proposalOne + "/confirmacion", (route) => {
+    requests++;
+    assert.equal(route.request().method(), "POST");
+    return route.fulfill({ status: 409, json: {
+      type: "error", message: "Cambiaron los datos comerciales",
+      error: { statusCode: 409, code: "PROPUESTA_DESACTUALIZADA" },
+    } });
+  });
+  await send(page, "Prepara el pedido");
+  await panel.getByRole("button", { name: "Confirmar pedido" }).click();
+  await panel.getByText("La disponibilidad o los precios cambiaron. Prepara otra propuesta.").waitFor();
+  assert.equal(requests, 1);
+  assert.equal(await panel.getByRole("button", { name: "Confirmar pedido" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Reintentar confirmación" }).count(), 0);
+});

@@ -7,6 +7,7 @@ interface ChatbotInputProps {
   onSend: () => void;
   isLoading: boolean;
   maxLength?: number;
+  blocked?: boolean;
 }
 
 export default function ChatbotInput({
@@ -15,6 +16,7 @@ export default function ChatbotInput({
   onSend,
   isLoading,
   maxLength,
+  blocked,
 }: ChatbotInputProps) {
   const isInvalid =
     !value.trim() ||
@@ -26,7 +28,7 @@ export default function ChatbotInput({
         onSubmit={(event) => {
           event.preventDefault();
 
-          if (!isInvalid && !isLoading) {
+          if (!isInvalid && !isLoading && !blocked) {
             onSend();
           }
         }}
@@ -37,7 +39,7 @@ export default function ChatbotInput({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             placeholder="Escribe tu pregunta..."
-            readOnly={isLoading}
+            readOnly={isLoading || blocked}
             aria-describedby="chatbot-input-instructions"
             maxLength={maxLength}
             rows={2}
@@ -49,7 +51,7 @@ export default function ChatbotInput({
               ) {
                 event.preventDefault();
 
-                if (!isInvalid && !isLoading) {
+                if (!isInvalid && !isLoading && !blocked) {
                   onSend();
                 }
               }
@@ -68,7 +70,7 @@ export default function ChatbotInput({
 
           <button
             type="submit"
-            disabled={isLoading || isInvalid}
+            disabled={isLoading || blocked || isInvalid}
             aria-label="Enviar pregunta"
             className="
               flex h-12 w-12 shrink-0 sm:h-14 sm:w-14
