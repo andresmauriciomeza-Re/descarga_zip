@@ -334,7 +334,9 @@ test("mantiene encabezado y entrada visibles en escritorio y móvil y renderiza 
     { width: 1280, height: 720 },
     { width: 1024, height: 768 },
     { width: 768, height: 1024 },
+    { width: 414, height: 896 },
     { width: 390, height: 844 },
+    { width: 360, height: 640 },
     { width: 375, height: 667 },
     { width: 320, height: 568 },
     { width: 667, height: 375 },
@@ -542,4 +544,497 @@ test("mantiene visible el campo cuando el teclado reduce el área visible", asyn
     visualViewport.dispatchEvent(new Event("resize"));
   });
   assert.equal(await dialog(page).getAttribute("data-keyboard"), null);
+});
+
+
+const proposalBase = "**/api/chatbot/conversaciones/" + firstId + "/propuestas/";
+const preparation = "**/api/chatbot/pedidos/propuestas";
+const proposalOne = "c3333333-3333-4333-8333-333333333333";
+const proposalTwo = "d4444444-4444-4444-8444-444444444444";
+
+function preview(proposalId = proposalOne, expiresAt = new Date(Date.now() + 60_000).toISOString()) {
+  return {
+    estado: "validada", proposalId, expiresAt, creadaEn: new Date().toISOString(),
+    cliente: { id: 123, nombre: "Cliente de prueba" },
+    lineas: [{ producto: "Pizza de prueba", cantidad: 2, tamano: "Mediana", precio: 15000, subtotal: 30000 }],
+    total: 30000, metodoSolicitado: "Efectivo",
+  };
+}
+
+async function ordersPage(t, viewport) {
+  const page = await openPage(t, viewport);
+  await openChat(page);
+  await page.evaluate(() => window.setChatbotAccess({ "Ventas::Ventas": ["Ver", "Crear"] }));
+  await dialog(page).getByRole("button", { name: "Preparar un pedido" }).waitFor();
+  return page;
+}
+
+const orderResponse = (route, data, withConversation = true) => route.fulfill({
+  json: {
+    type: data.estado === "borrador" ? "clarification" : "success",
+    message: "Resultado de preparación", data,
+    ...(withConversation ? { conversationId: firstId } : {}),
+  },
+});
+
+test("continúa un borrador nuevo y elige únicamente alternativas vigentes", async (t) => {
+  const page = await ordersPage(t, { width: 320, height: 568 });
+  const panel = dialog(page);
+  const turns = [];
+  await page.route(endpoint, (route) => {
+    turns.push(route.request().postDataJSON());
+    return orderResponse(route, turns.length === 1
+      ? { estado: "borrador", campos: ["pago"] }
+      : { estado: "borrador", campos: ["productos"], alternativas: ["Pizza de prueba"] });
+  });
+  await page.route(preparation, (route) => {
+    turns.push(route.request().postDataJSON());
+    return orderResponse(route, turns.length === 3
+      ? { estado: "borrador", campos: ["cliente"], alternativas: [
+        { id: 123, nombre: "Cliente de prueba", telefono: "PRIVADO" },
+        { id: 456, nombre: "Cliente de prueba" },
+      ] }
+      : { ...preview(), horaRecogida: "19:00:00" }, false);
+  });
+
+  await send(page, "Prepara un pedido de dos pizzas medianas");
+  await panel.getByText("Pendiente: Método de pago").waitFor();
+  await send(page, "Efectivo");
+  const product = panel.getByRole("button", { name: "Pizza de prueba", exact: true });
+  await product.click();
+  const customer = panel.getByRole("button", { name: "Cliente de prueba · Cliente #123" });
+  await customer.waitFor();
+  assert.equal(await product.isDisabled(), true);
+  assert.equal(await panel.getByText("PRIVADO").count(), 0);
+  await customer.click();
+  await panel.getByRole("region", { name: "Resumen del pedido" }).waitFor();
+  await panel.getByText("Recogida hoy a las 19:00").waitFor();
+  assert.equal(await customer.isDisabled(), true);
+  assert.deepEqual(turns.map(({ conversationId }) => conversationId), [null, firstId, firstId, firstId]);
+  assert.deepEqual(turns.slice(2).map(({ question }) => question), ["Elige Pizza de prueba", "cliente #123"]);
+  const overflow = await panel.getByRole("region", { name: "Conversación con el asistente" })
+    .evaluate((element) => element.scrollWidth > element.clientWidth);
+  assert.equal(overflow, false);
+});
+
+test("reemplaza la propuesta al editar y cancela únicamente la versión vigente", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  let turns = 0;
+  let cancelled = 0;
+  await page.route(endpoint, (route) => orderResponse(route, preview(++turns === 1 ? proposalOne : proposalTwo)));
+  await page.route(proposalBase + proposalTwo, (route) => {
+    assert.equal(route.request().method(), "DELETE");
+    cancelled++;
+    return route.fulfill({ status: 204 });
+  });
+
+  await send(page, "Prepara el pedido");
+  await panel.getByRole("button", { name: "Modificar" }).click();
+  assert.equal(await questionBox(page).evaluate((node) => node === document.activeElement), true);
+  await send(page, "Mejor que sean tres");
+  await panel.getByText(/Reemplazada · Vigencia/).waitFor();
+  assert.equal(await panel.getByRole("button", { name: "Confirmar pedido" }).count(), 1);
+  await panel.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await panel.getByText("La propuesta fue cancelada.").waitFor();
+  assert.equal(cancelled, 1);
+  assert.equal(await panel.getByRole("button", { name: "Confirmar pedido" }).count(), 0);
+});
+
+test("conserva la clave de idempotencia tras un resultado desconocido y valida el recibo", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  const calls = [];
+  let writes = 0;
+  await page.route(endpoint, (route) => orderResponse(route, preview()));
+  await page.route(proposalBase + proposalOne + "/confirmacion", (route) => {
+    const request = route.request();
+    const method = request.method();
+    calls.push({ method, key: request.headers()["idempotency-key"] });
+    if (method === "GET") return route.fulfill({ status: 404, json: { type: "error" } });
+    assert.deepEqual(request.postDataJSON(), { confirmar: true });
+    if (++writes === 1) return route.fulfill({ status: 503 });
+    return route.fulfill({ status: 200, json: {
+      type: "success", message: "Recibo", data: {
+        conversationId: firstId, proposalId: proposalOne, ventaId: 456,
+        estado: "Por verificar", modalidad: "recogida", horaRecogida: "10:25:00",
+        total: 30000, pago: { metodo: "Efectivo", estado: "Pendiente", recibido: 0 },
+      },
+    } });
+  });
+
+  await send(page, "Prepara el pedido");
+  const confirm = panel.getByRole("button", { name: "Confirmar pedido" });
+  await confirm.evaluate((button) => { button.click(); button.click(); });
+  await panel.getByText("El resultado del registro aún no está confirmado.", { exact: false }).waitFor();
+  assert.equal(await panel.getByRole("region", { name: "Pedido registrado" }).count(), 0);
+  await panel.getByRole("button", { name: "Reintentar confirmación" }).click();
+  await panel.getByRole("heading", { name: "Pedido registrado #456" }).waitFor();
+  assert.deepEqual(calls.map(({ method }) => method), ["POST", "GET", "POST"]);
+  assert.match(calls[0].key, /^[0-9a-f-]{36}$/);
+  assert.equal(new Set(calls.map(({ key }) => key)).size, 1);
+  assert.equal(await confirm.count(), 0);
+  await panel.getByText("Pago: Efectivo · Pendiente").waitFor();
+});
+
+test("desactiva una tarjeta expirada y bloquea acciones sin permiso de creación", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  let turns = 0;
+  await page.route(endpoint, (route) => orderResponse(route, ++turns === 1
+    ? preview(proposalOne, new Date(Date.now() - 1000).toISOString()) : preview(proposalTwo)));
+  await send(page, "Prepara el pedido");
+  await panel.getByText(/Expirada · Vigencia/).waitFor();
+  assert.equal(await panel.getByRole("button", { name: "Confirmar pedido" }).count(), 0);
+  await send(page, "Prepara otro pedido");
+  const confirm = panel.getByRole("button", { name: "Confirmar pedido" });
+  await confirm.waitFor();
+  await page.evaluate(() => window.setChatbotAccess({ "Ventas::Ventas": ["Ver"] }));
+  await confirm.waitFor({ state: "detached" });
+});
+
+test("recupera el recibo de la misma sesión después de cerrar y rechaza un recibo ajeno", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  const keys = [];
+  let reads = 0;
+  await page.route(endpoint, (route) => orderResponse(route, preview()));
+  await page.route(proposalBase + proposalOne + "/confirmacion", (route) => {
+    const request = route.request();
+    keys.push(request.headers()["idempotency-key"]);
+    if (request.method() === "POST") return route.fulfill({ status: 504 });
+    return route.fulfill({ json: {
+      type: "success", message: "Recibo", data: {
+        conversationId: ++reads === 1 ? secondId : firstId, proposalId: proposalOne, ventaId: 456,
+        estado: "Por verificar", modalidad: "recogida", horaRecogida: "10:25:00",
+        total: 30000, pago: { metodo: "Efectivo", estado: "Pendiente", recibido: 0 },
+      },
+    } });
+  });
+
+  await send(page, "Prepara el pedido");
+  await panel.getByRole("button", { name: "Confirmar pedido" }).click();
+  await panel.getByText("El resultado del registro aún no está confirmado.", { exact: false }).waitFor();
+  assert.equal(await panel.getByRole("region", { name: "Pedido registrado" }).count(), 0);
+  await panel.getByRole("button", { name: "Cerrar conversación" }).click();
+  await page.evaluate(() => window.setChatbotSession("usuario-a:rol-a", false));
+  await page.getByRole("button", { name: /asistente virtual/i }).waitFor({ state: "hidden" });
+  await page.evaluate(() => window.setChatbotSession("usuario-a:rol-a", true));
+  await openChat(page);
+  assert.equal(await panel.getByRole("region", { name: "Resumen del pedido" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Reintentar confirmación" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Preparar un pedido" }).count(), 0);
+  assert.equal(await questionBox(page).isEditable(), false);
+  await panel.getByRole("button", { name: "Comprobar resultado" }).click();
+  await panel.getByRole("heading", { name: "Pedido registrado #456" }).waitFor();
+  assert.equal(await questionBox(page).isEditable(), true);
+  assert.equal(keys.length, 3);
+  assert.equal(new Set(keys).size, 1);
+});
+
+test("invalida una cotización cuando cambian el precio o la disponibilidad", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  let requests = 0;
+  await page.route(endpoint, (route) => orderResponse(route, preview()));
+  await page.route(proposalBase + proposalOne + "/confirmacion", (route) => {
+    requests++;
+    assert.equal(route.request().method(), "POST");
+    return route.fulfill({ status: 409, json: {
+      type: "error", message: "Cambiaron los datos comerciales",
+      error: { statusCode: 409, code: "PROPUESTA_DESACTUALIZADA" },
+    } });
+  });
+  await send(page, "Prepara el pedido");
+  await panel.getByRole("button", { name: "Confirmar pedido" }).click();
+  await panel.getByText("La disponibilidad o los precios cambiaron. Prepara otra propuesta.").waitFor();
+  assert.equal(requests, 1);
+  assert.equal(await panel.getByRole("button", { name: "Confirmar pedido" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Reintentar confirmación" }).count(), 0);
+});
+
+test("presenta resultados estructurados y envía sugerencias vigentes en el mismo hilo", async (t) => {
+  const page = await openPage(t);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: async (text) => { window.copiedChatbotText = text; } },
+  }));
+  const requests = [];
+  const day = { desde: "2026-12-02", hasta: "2026-12-02" };
+  const prior = { desde: "2026-12-01", hasta: "2026-12-01" };
+  await page.route(endpoint, (route) => {
+    requests.push(route.request().postDataJSON());
+    const data = requests.length === 1 ? {
+      indicadores: [{ id: "total", etiqueta: "Ventas totales", valor: "8000.00",
+        moneda: "COP", unidad: "moneda", definicion: "Ventas completadas", periodo: day }],
+      comparacion: { periodos: [day, prior], valores: ["8000.00", "0.00"], moneda: "COP",
+        unidad: "moneda", estado: "disponible", mismaDuracion: true, diferencia: "8000.00",
+        variacionPorcentual: null },
+      tabla: { columnas: [{ id: "producto", etiqueta: "Producto", tipo: "texto" }],
+        filas: [["Bebida <b>grande</b>"]], limite: 20 },
+      sugerencias: [{ etiqueta: "Ver evolución", pregunta: "Muestra las ventas por día" },
+        { etiqueta: "Duplicada", pregunta: "Muestra las ventas por día" }],
+      interno: "informacion-interna-del-servidor",
+    } : {
+      rows: [{ fecha: "2026-12-02", cantidad: 2, total: "8000.00" }],
+      tabla: { columnas: [
+        { id: "fecha", etiqueta: "Fecha", tipo: "texto" },
+        { id: "cantidad", etiqueta: "Cantidad", tipo: "numero" },
+        { id: "total", etiqueta: "Total", tipo: "decimal", moneda: "COP" },
+      ], filas: [["2026-12-02", 2, "8000.00"]], limite: 20 },
+      serie: { id: "ventas_completadas", granularidad: "dia", moneda: "COP", periodo: day,
+        puntos: [{ fecha: "2026-12-02", cantidad: 2, total: "8000.00" }] },
+    };
+    return route.fulfill({ json: { type: "success", message: "Resultado de ventas", conversationId: firstId, data } });
+  });
+  await openChat(page);
+  await send(page, "Resultados de ventas");
+  const panel = dialog(page);
+  await panel.getByText("Ventas totales", { exact: true }).waitFor();
+  await panel.getByRole("cell", { name: "Bebida <b>grande</b>", exact: true }).waitFor();
+  await panel.getByRole("region", { name: "Comparación" }).getByText("No disponible porque el segundo periodo tiene valor cero.", { exact: true }).waitFor();
+  await panel.getByRole("button", { name: "Copiar respuesta" }).click();
+  await panel.getByText("Respuesta copiada.").waitFor();
+  const copied = await page.evaluate(() => window.copiedChatbotText);
+  assert.match(copied, /Bebida <b>grande<\/b>/);
+  assert.doesNotMatch(copied, /informacion-interna|fixture-original|Ver evolución/);
+  assert.equal(await panel.getByRole("button", { name: "Duplicada" }).count(), 0);
+  if (process.env.SIVPRO_CHATBOT_SCREENSHOTS) {
+    await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "resultados-sivpro-escritorio.png") });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "resultados-sivpro-movil.png") });
+  }
+  const followUp = panel.getByRole("button", { name: "Ver evolución" });
+  await followUp.focus();
+  await followUp.press("Enter");
+  assert.equal(await questionBox(page).evaluate((node) => node === document.activeElement), true);
+  const series = panel.getByRole("region", { name: "Serie de ventas" });
+  await series.getByText(/2 ventas/).waitFor();
+  assert.equal(await panel.getByRole("table", { name: "Resultados" }).count(), 1);
+  if (process.env.SIVPRO_CHATBOT_SCREENSHOTS) {
+    await series.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "sivpro-serie-movil.png") });
+  }
+  assert.equal(await panel.getByRole("button", { name: "Ver evolución" }).count(), 0);
+  assert.deepEqual(requests[1], { question: "Muestra las ventas por día", conversationId: firstId, context: [] });
+
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844], [414, 896],
+    [768, 1024], [1024, 768], [1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const panelBounds = await panel.boundingBox();
+    const inputBounds = await questionBox(page).boundingBox();
+    assert.ok(panelBounds.x >= 0 && panelBounds.x + panelBounds.width <= width + 1);
+    assert.ok(inputBounds.y >= 0 && inputBounds.y + inputBounds.height <= height + 1);
+    for (const name of ["Resultados", "Comparación", "Serie de ventas"]) {
+      const block = panel.getByLabel(name, { exact: true });
+      assert.ok(await block.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), name);
+    }
+  }
+});
+
+test("mantiene el texto cuando los bloques aditivos son inválidos", async (t) => {
+  const page = await openPage(t);
+  await page.route(endpoint, (route) => route.fulfill({ json: {
+    type: "success", message: "Respuesta legada", conversationId: firstId,
+    data: { tabla: { columnas: [{ id: "total", etiqueta: "Total", tipo: "decimal" }],
+      filas: [[{ privado: "valor interno" }]], limite: 20 },
+    indicadores: [{ etiqueta: "Indicador inválido", valor: { secreto: true } }],
+    sugerencias: [{ etiqueta: "Excesiva", pregunta: "x".repeat(501) }],
+    comparacion: { periodos: [], valores: [] }, serie: { puntos: [{ fecha: "2026-02-30" }] } },
+  } }));
+  await openChat(page);
+  await send(page, "Ver ventas");
+  const panel = dialog(page);
+  await panel.getByText("Respuesta legada", { exact: true }).waitFor();
+  assert.equal(await panel.getByRole("table").count(), 0);
+  assert.equal(await panel.getByRole("region", { name: "Comparación" }).count(), 0);
+  assert.equal(await panel.getByRole("region", { name: "Serie de ventas" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Excesiva" }).count(), 0);
+  assert.equal(await panel.getByText(/Indicador inválido|valor interno/).count(), 0);
+});
+
+test("deduplica filas del contrato y conserva el texto legado y los periodos desiguales", async (t) => {
+  const page = await openPage(t);
+  const panel = dialog(page);
+  let turn = 0;
+  const periodos = [{ desde: "2026-12-01", hasta: "2026-12-02" }, { desde: "2026-11-30", hasta: "2026-11-30" }];
+  const rows = [{ estado: "En espera", cantidad: 0 }, { estado: "Por entregar", cantidad: 2 }];
+  const result = {
+    columnas: [{ id: "estado", etiqueta: "Estado", tipo: "texto" }, { id: "cantidad", etiqueta: "Cantidad", tipo: "numero" }],
+    filas: [["En espera", 0], ["Por entregar", 2]],
+    limite: 20,
+  };
+  const comparison = {
+    periodos, valores: ["8000", "2000"], unidad: "moneda", moneda: "COP", mismaDuracion: false,
+    estado: "disponible", diferencia: "6000", variacionPorcentual: null,
+  };
+  const legacyRows = "Registro original uno con contexto\nRegistro original dos con contexto";
+  const responses = [
+    { type: "success", message: "Consulta estructurada\n\n" + legacyRows, data: { tabla: result, rows, comparacion: comparison } },
+    { type: "success", message: "Consulta legada\n\nPrimer registro legado\nSegundo registro legado", data: { rows } },
+    { type: "empty", message: "Consulta sin actividad", data: { comparacion: {
+      ...comparison, estado: "sin_datos", valores: [null, "0"], diferencia: null,
+    } } },
+  ];
+  await page.route(endpoint, (route) => route.fulfill({ json: { conversationId: firstId, ...responses[turn++] } }));
+  await openChat(page);
+  await send(page, "Compara los periodos");
+  const comparisonBlock = panel.getByRole("region", { name: "Comparación" }).first();
+  await comparisonBlock.getByText("No disponible porque los periodos tienen distinta duración.").waitFor();
+  assert.doesNotMatch(await comparisonBlock.innerText(), /Infinity|NaN|0\s+%/);
+  const table = panel.getByRole("table", { name: "Resultados" });
+  assert.equal(await table.evaluate((node) => getComputedStyle(node).display), "table");
+  assert.equal(await table.locator("caption").evaluate((node) => getComputedStyle(node).display), "table-caption");
+  const zero = table.getByRole("cell", { name: "0", exact: true });
+  assert.equal(await zero.getAttribute("headers"), await table.getByRole("columnheader", { name: "Cantidad" }).getAttribute("id"));
+  const original = panel.getByText("Registro original uno con contexto", { exact: true });
+  assert.equal(await original.isVisible(), false);
+  const detail = panel.getByText("Ver detalle del asistente", { exact: true });
+  await detail.focus();
+  await detail.press("Enter");
+  await original.waitFor();
+  await detail.press("Enter");
+  if (process.env.SIVPRO_CHATBOT_SCREENSHOTS) {
+    await table.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "sivpro-comparacion-tabla.png") });
+  }
+  await send(page, "Ver la respuesta anterior");
+  const log = panel.getByRole("log");
+  await log.getByRole("listitem").filter({ hasText: "Primer registro legado" }).waitFor();
+  await send(page, "Consulta sin actividad");
+  const empty = panel.getByRole("region", { name: "Comparación" }).last();
+  await empty.getByText("Sin dato", { exact: true }).waitFor();
+  await empty.getByText("No hay datos suficientes para comparar.", { exact: false }).waitFor();
+  assert.match(await empty.innerText(), /\$\s*0/);
+});
+
+test("la tabla extensa conserva veinte filas, dieciséis columnas y la hora del servicio", async (t) => {
+  const page = await openPage(t, { width: 320, height: 568 });
+  const panel = dialog(page);
+  const columns = [{ id: "horaRecogida", etiqueta: "Hora de recogida", tipo: "texto" },
+    ...Array.from({ length: 15 }, (_, index) => ({ id: "col_" + index, etiqueta: "Columna " + (index + 2), tipo: "texto" }))];
+  const rows = Array.from({ length: 20 }, (_, row) => [row === 0 ? "19:00:00" : null,
+    ...Array.from({ length: 15 }, (_, col) => row === 19 && col === 14 ? "Último campo" : null)]);
+  await page.route(endpoint, (route) => route.fulfill({ json: {
+    conversationId: firstId, type: "success", message: "Horarios de recogida",
+    data: { tabla: { columnas: columns, filas: rows, limite: 20 } },
+  } }));
+  await openChat(page);
+  await send(page, "Horarios de recogida");
+  const table = panel.getByRole("table", { name: "Resultados" });
+  await table.getByRole("cell", { name: "Último campo", exact: true }).waitFor();
+  assert.equal(await table.getByRole("columnheader").count(), 16);
+  assert.equal(await table.getByRole("cell").count(), 320);
+  assert.equal(await table.locator('time[datetime="19:00:00"]').innerText(), "19:00");
+  assert.equal(await table.evaluate((node) => getComputedStyle(node).display), "block");
+  const chat = panel.getByRole("region", { name: "Conversación con el asistente" });
+  assert.ok(await chat.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+});
+
+test("sustituye alternativas por línea y conserva el borrador tras una consulta intermedia", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  const adminTurns = [];
+  const selections = [];
+  let confirmationKey;
+  await page.route(endpoint, (route) => {
+    adminTurns.push(route.request().postDataJSON());
+    if (adminTurns.length === 1) {
+      return orderResponse(route, { estado: "borrador", campos: ["productos"], alternativas: ["Pizza de prueba"] });
+    }
+    return route.fulfill({ json: { conversationId: firstId, type: "success", message: "Ventas consultadas" } });
+  });
+  await page.route(preparation, (route) => {
+    selections.push(route.request().postDataJSON());
+    return orderResponse(route, selections.length === 1
+      ? { estado: "borrador", campos: ["productos"], alternativas: ["Bebida de prueba"] }
+      : { ...preview(), horaRecogida: "15:40:00", lineas: [...preview().lineas,
+        { producto: "Bebida de prueba", cantidad: 1, tamano: null, precio: 4000, subtotal: 4000 }],
+        total: 34000 }, false);
+  });
+  await page.route(proposalBase + proposalOne + "/confirmacion", (route) => {
+    confirmationKey = route.request().headers()["idempotency-key"];
+    assert.deepEqual(route.request().postDataJSON(), { confirmar: true });
+    return route.fulfill({ status: 200, json: { type: "success", message: "Pedido registrado", data: {
+      conversationId: firstId, proposalId: proposalOne, ventaId: 28, estado: "Por verificar", modalidad: "recogida",
+      total: 34000, horaRecogida: "15:40:00", pago: { metodo: "Efectivo", estado: "Pendiente", recibido: 0 },
+    } } });
+  });
+  await send(page, "Una bebida y dos pizzas para recoger dentro de dos horas");
+  const pizza = panel.getByRole("button", { name: "Pizza de prueba", exact: true });
+  await pizza.click();
+  const bebida = panel.getByRole("button", { name: "Bebida de prueba", exact: true });
+  await bebida.waitFor();
+  assert.equal(await pizza.isDisabled(), true);
+  await send(page, "Consulta de ventas");
+  await panel.getByText("Ventas consultadas").waitFor();
+  await bebida.click();
+  const proposal = panel.getByRole("region", { name: "Resumen del pedido" });
+  await proposal.getByText("2 × Pizza de prueba · Mediana").waitFor();
+  await proposal.getByText("1 × Bebida de prueba").waitFor();
+  assert.equal(await proposal.locator('time[datetime="15:40:00"]').innerText(), "15:40");
+  assert.deepEqual(selections, [
+    { question: "Elige Pizza de prueba", conversationId: firstId },
+    { question: "Elige Bebida de prueba", conversationId: firstId },
+  ]);
+  assert.equal(adminTurns[1].conversationId, firstId);
+  assert.equal(confirmationKey, undefined);
+  await proposal.getByRole("button", { name: "Confirmar pedido" }).click();
+  const receipt = panel.getByRole("region", { name: "Pedido registrado" });
+  await receipt.getByText("Pedido registrado #28").waitFor();
+  assert.equal(await receipt.locator('time[datetime="15:40:00"]').innerText(), "15:40");
+  assert.match(confirmationKey, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+});
+
+test("captura la correlación HTTP en memoria y mantiene el mensaje técnico fuera de la conversación", async (t) => {
+  const page = await openPage(t);
+  const requestId = "e5555555-5555-4555-8555-555555555555";
+  await page.route(endpoint, (route) => route.fulfill({ status: 503, headers: { "X-Request-Id": requestId },
+    json: { type: "error", message: "Detalle interno de infraestructura." } }));
+  const failure = await page.evaluate(async () => {
+    const { sendChatbotQuestion } = await import("/src/features/chatbot/services/chatbotApi.ts");
+    try {
+      await sendChatbotQuestion({ question: "Consulta", conversationId: null, context: [] }, "fixture-original",
+        new AbortController().signal);
+    } catch (error) {
+      return { requestId: error.requestId, status: error.status };
+    }
+  });
+  assert.deepEqual(failure, { requestId, status: 503 });
+  await openChat(page);
+  await send(page, "Consulta con fallo");
+  const panel = dialog(page);
+  await panel.getByText("Aviso", { exact: true }).waitFor();
+  await panel.getByText(/servicio no disponible|asistente no está disponible/).waitFor();
+  assert.equal(await panel.getByText(requestId, { exact: false }).count(), 0);
+  assert.equal(await panel.getByText("Detalle interno de infraestructura.").count(), 0);
+});
+
+test("conserva el contraste de los controles del asistente en temas claro y oscuro", async (t) => {
+  const page = await ordersPage(t);
+  const panel = dialog(page);
+  await page.route(endpoint, (route) => orderResponse(route, preview()));
+  await send(page, "Preparar pedido");
+  const confirm = panel.getByRole("button", { name: "Confirmar pedido" });
+  await confirm.waitFor();
+  await questionBox(page).fill("Texto de prueba");
+  const targets = [panel.locator("header"), page.getByRole("button", { name: "Cerrar asistente" }),
+    panel.getByRole("button", { name: "Enviar pregunta" }), confirm];
+  for (const dark of [false, true]) {
+    await page.evaluate((value) => document.documentElement.classList.toggle("dark", value), dark);
+    for (const target of targets) {
+      const ratio = await target.evaluate((node) => {
+        function luminance(cssColor) {
+          const values = cssColor.match(/\d+(?:\.\d+)?/g).slice(0, 3).map((value) => Number(value) / 255);
+          return values.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+            .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+        }
+        const style = getComputedStyle(node);
+        const fg = luminance(style.color);
+        const bg = luminance(style.backgroundColor);
+        return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+      });
+      assert.ok(ratio >= 4.5);
+    }
+  }
 });

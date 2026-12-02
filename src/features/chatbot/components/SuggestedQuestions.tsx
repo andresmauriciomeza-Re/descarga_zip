@@ -58,6 +58,14 @@ export default function SuggestedQuestions({ access, onSelect }: SuggestedQuesti
   const available = questions.filter(({ permissions }) =>
     permissions.every((permission) => canViewPermission(access, permission))
   );
+  if (canViewPermission(access, sales) && access[sales]?.includes("Crear")) {
+    available.unshift({
+      icon: ClipboardList,
+      title: "Preparar un pedido",
+      text: "Prepara un pedido para recoger",
+      permissions: [sales],
+    });
+  }
   const pageCount = Math.ceil(available.length / pageSize);
   const currentPage = Math.min(page, pageCount - 1);
   if (available.length === 0) return null;

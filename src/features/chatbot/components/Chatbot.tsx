@@ -1,11 +1,12 @@
 
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
-import type { AccesosMap } from "@/features/roles/utils/roles";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
+import { KEY, type AccesosMap } from "@/features/roles/utils/roles";
 
 import ChatbotButton from "./ChatbotButton";
 import ChatbotHeader from "./ChatbotHeader";
 import ChatbotMessages from "./ChatbotMessages";
 import ChatbotInput from "./ChatbotInput";
+import { orderButton } from "./ChatbotOrder";
 import SuggestedQuestions from "./SuggestedQuestions";
 
 import { CHATBOT_MAX_QUESTION_LENGTH } from "../services/chatbotApi";
@@ -20,16 +21,20 @@ interface ChatbotProps {
 }
 
 interface ChatbotPanelProps {
+  isAuthorized: boolean;
   access: AccesosMap;
   closeRef?: Ref<() => void>;
   maxQuestionLength?: number;
 }
 
 function ChatbotPanel({
+  isAuthorized,
   maxQuestionLength,
   access,
   closeRef,
 }: ChatbotPanelProps) {
+  const permissions = access[KEY("Ventas", "Ventas")];
+  const canOrder = isAuthorized && permissions?.includes("Ver") === true && permissions.includes("Crear");
   const {
     isOpen,
     question,
@@ -39,7 +44,20 @@ function ChatbotPanel({
     openChatbot,
     closeChatbot,
     sendQuestion,
-  } = useChatbot(maxQuestionLength);
+    operation,
+    activeOrder,
+    proposalStatus,
+    expiredProposal,
+    pending,
+    canRetry,
+    chooseAlternative,
+    cancelProposal,
+    resolveConfirmation,
+  } = useChatbot(canOrder, maxQuestionLength);
+
+  useLayoutEffect(() => {
+    if (!isAuthorized) closeChatbot();
+  }, [isAuthorized, closeChatbot]);
 
   useImperativeHandle(closeRef, () => closeChatbot, [closeChatbot]);
 
@@ -107,6 +125,8 @@ function ChatbotPanel({
     (message) => message.role === "user"
   );
 
+  if (!isAuthorized) return null;
+
   return (
     <>
       {isOpen && (
@@ -125,7 +145,7 @@ function ChatbotPanel({
             data-[keyboard]:bottom-[calc(var(--chatbot-visible-bottom)+.75rem)]
             data-[keyboard]:max-h-[calc(var(--chatbot-visible-height)-1.5rem)]
             w-[420px] max-w-[calc(100vw-1.5rem)] grid-rows-[auto_minmax(0,1fr)_auto]
-            overflow-hidden rounded-2xl border bg-background shadow-2xl outline-none
+            overflow-hidden rounded-2xl border bg-background shadow-lg outline-none
           "
         >
           <ChatbotHeader onClose={closeChatbot} />
@@ -133,8 +153,30 @@ function ChatbotPanel({
           <ChatbotMessages
             messages={messages}
             isLoading={isLoading}
+            followUp={pending ? undefined : (text) => {
+              panelRef.current?.querySelector("textarea")?.focus({ preventScroll: true });
+              void sendQuestion(text);
+            }}
+            operation={operation}
+            renderOrder={{ activeOrder, proposalStatus, expiredProposal, enabled: canOrder && !isLoading && !pending,
+              chooseAlternative, cancelProposal, confirm: (id) => void resolveConfirmation("confirm", id),
+              modify: () => panelRef.current?.querySelector("textarea")?.focus({ preventScroll: true }),
+            }}
           >
-            {!hasUserMessages && (
+            {pending && (
+              <section aria-label="Resultado de la confirmación" className="space-y-2 rounded-xl border bg-background p-3">
+                {!isLoading && <p className="text-sm">El resultado del registro está pendiente de verificar.</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={orderButton} disabled={isLoading}
+                    onClick={() => void resolveConfirmation("recover")}>Comprobar resultado</button>
+                  {canRetry && (
+                    <button type="button" className={orderButton} disabled={isLoading}
+                      onClick={() => void resolveConfirmation("confirm", pending.proposalId)}>Reintentar confirmación</button>
+                  )}
+                </div>
+              </section>
+            )}
+            {!hasUserMessages && !pending && (
               <SuggestedQuestions
                 access={access}
                 onSelect={(text) => {
@@ -152,6 +194,7 @@ function ChatbotPanel({
               void sendQuestion();
             }}
             isLoading={isLoading}
+            blocked={!!pending}
             maxLength={maxQuestionLength}
           />
         </section>
@@ -174,13 +217,14 @@ export default function Chatbot({
   closeRef,
   maxQuestionLength = CHATBOT_MAX_QUESTION_LENGTH,
 }: ChatbotProps) {
-  if (!isAuthorized || !sessionKey) {
+  if (!sessionKey) {
     return null;
   }
 
   return (
     <ChatbotPanel
       key={sessionKey}
+      isAuthorized={isAuthorized}
       access={access}
       closeRef={closeRef}
       maxQuestionLength={Math.min(maxQuestionLength, CHATBOT_MAX_QUESTION_LENGTH)}

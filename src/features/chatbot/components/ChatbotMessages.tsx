@@ -1,22 +1,41 @@
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bot, UserRound, LoaderCircle, AlertCircle } from "lucide-react";
 import type { ChatMessage } from "../hooks/useChatbot";
+import { AdministrativeResponse } from "./ChatbotAdministrativeResponse";
+import ChatbotFollowUp from "./ChatbotFollowUp";
 import ChatbotResponseText from "./ChatbotResponseText";
+import { OrderDraft, OrderProposalCard, OrderResult } from "./ChatbotOrder";
 
 interface ChatbotMessagesProps {
   messages: ChatMessage[];
   isLoading: boolean;
   children?: ReactNode;
+  operation: string;
+  followUp?: (question: string) => void;
+  renderOrder: {
+    activeOrder?: string;
+    proposalStatus: Record<string, string>;
+    expiredProposal?: string;
+    enabled: boolean;
+    chooseAlternative: (messageId: string, index: number) => void;
+    cancelProposal: (proposalId: string) => void;
+    confirm: (proposalId: string) => void;
+    modify: () => void;
+  };
 }
 
 export default function ChatbotMessages({
   messages,
   isLoading,
   children,
+  operation,
+  followUp,
+  renderOrder,
 }: ChatbotMessagesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const shouldScroll = useRef(true);
+  const [hasNewMessages, setHasNewMessages] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -27,8 +46,11 @@ export default function ChatbotMessages({
     if (!hasDialogue && !isLoading) {
       container.scrollTop = 0;
       shouldScroll.current = true;
+      setHasNewMessages(false);
     } else if (shouldScroll.current) {
       container.scrollTop = container.scrollHeight;
+    } else {
+      setHasNewMessages(true);
     }
   }, [messages, isLoading]);
 
@@ -46,6 +68,7 @@ export default function ChatbotMessages({
             container.scrollHeight -
               container.scrollTop -
               container.clientHeight < 100;
+          if (shouldScroll.current) setHasNewMessages(false);
         }
       }}
       className="
@@ -56,8 +79,11 @@ export default function ChatbotMessages({
       "
     >
       <div role="log" aria-label="Mensajes" className="space-y-4">
-        {messages.map((message) => {
+        {messages.map((message, index) => {
           const isUser = message.role === "user";
+          const order = message.order;
+          const proposal = order?.estado === "validada" ? order : undefined;
+          const active = message.id === renderOrder.activeOrder;
 
           return (
             <div
@@ -72,7 +98,7 @@ export default function ChatbotMessages({
                   items-center justify-center rounded-full
                   ${
                     isUser
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-[var(--rojo)] text-white"
                       : "border bg-background text-primary"
                   }
                 `}
@@ -84,7 +110,7 @@ export default function ChatbotMessages({
                 )}
               </div>
 
-              <div className="min-w-0 max-w-[82%]">
+              <div className={message.result ? "min-w-0 flex-1" : "min-w-0 max-w-[82%]"}>
                 <p
                   className={message.kind === "welcome"
                     ? "sr-only"
@@ -100,7 +126,7 @@ export default function ChatbotMessages({
                     text-[15px] leading-relaxed
                     ${
                       isUser
-                        ? "rounded-tr-sm bg-primary text-primary-foreground"
+                        ? "rounded-tr-sm bg-[var(--rojo)] text-white"
                         : "rounded-tl-sm border bg-background text-foreground"
                     }
                     ${
@@ -119,13 +145,42 @@ export default function ChatbotMessages({
                     </div>
                   )}
 
+                  {message.kind === "clarification" && !order && (
+                    <p className="mb-1 text-xs font-semibold text-primary">Aclaración</p>
+                  )}
+                  {message.kind === "refused" && (
+                    <p className="mb-1 text-xs font-semibold text-muted-foreground">Solicitud rechazada</p>
+                  )}
+                  {message.kind === "uncertain" && (
+                    <p className="mb-1 text-xs font-semibold text-primary">Registro por comprobar</p>
+                  )}
                   {isUser ? (
                     <p className="whitespace-pre-wrap">{message.content}</p>
+                  ) : proposal ? (
+                    <OrderProposalCard proposal={proposal} enabled={active && renderOrder.enabled}
+                      status={renderOrder.proposalStatus[proposal.proposalId] ??
+                        (renderOrder.expiredProposal === proposal.proposalId ? "Expirada" : "Vigente")}
+                      modify={renderOrder.modify}
+                      cancel={() => renderOrder.cancelProposal(proposal.proposalId)}
+                      confirm={() => renderOrder.confirm(proposal.proposalId)} />
+                  ) : message.receipt ? (
+                    <OrderResult receipt={message.receipt} />
                   ) : (
-                    <ChatbotResponseText text={message.content} rowCount={message.rowCount} />
+                    <>
+                      {message.result ? (
+                        <AdministrativeResponse result={message.result} text={message.content} rowCount={message.rowCount} />
+                      ) : <ChatbotResponseText text={message.content} rowCount={message.rowCount} />}
+                      {order?.estado === "borrador" && (
+                        <OrderDraft draft={order} enabled={active && renderOrder.enabled}
+                          choose={(index) => renderOrder.chooseAlternative(message.id, index)} />
+                      )}
+                    </>
                   )}
                 </div>
 
+                {index === messages.length - 1 && followUp && message.result && (
+                  <ChatbotFollowUp items={message.result.sugerencias} disabled={isLoading} onSelect={followUp} />
+                )}
                 {message.kind !== "welcome" && (
                   <p className={`mt-1 text-xs text-muted-foreground ${isUser ? "text-right" : ""}`}>
                     {message.time}
@@ -136,6 +191,21 @@ export default function ChatbotMessages({
           );
         })}
       </div>
+
+      {hasNewMessages && (
+        <div className="sticky bottom-0 z-10 flex justify-end">
+          <button type="button" className="rounded-lg border bg-background px-3 py-2 text-xs font-medium text-primary shadow-sm"
+            onClick={() => {
+              const container = containerRef.current;
+              if (!container) return;
+              container.scrollTop = container.scrollHeight;
+              container.focus({ preventScroll: true });
+              setHasNewMessages(false);
+            }}>
+            Ir al último mensaje
+          </button>
+        </div>
+      )}
 
       {children}
 
@@ -159,7 +229,7 @@ export default function ChatbotMessages({
               aria-hidden="true"
             />
 
-            Consultando información...
+            {operation}
           </div>
         </div>
       )}

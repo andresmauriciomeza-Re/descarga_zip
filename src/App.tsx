@@ -3236,10 +3236,7 @@ function AppContent() {
           isLoggedIn &&
           restauracionSesionLista &&
           canViewPermission(loggedInAccesos, KEY("Ventas", "Ventas")) &&
-          (
-            esSuperAdminSesion ||
-            normalizarNombreRol(loggedInRoleName) === "administrador"
-          )
+          String(loggedInRoleName ?? "").trim().toLowerCase() === "administrador"
         }
         sessionKey={
           loggedInUserId
