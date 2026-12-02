@@ -18,6 +18,7 @@ import {
   type ConfirmationIdentity,
   type ConversationId,
 } from "../services/chatbotApi";
+import type { AdministrativeResult } from "../services/chatbotResultsContract";
 import type { OrderReceipt, OrderTurn } from "../services/chatbotOrderContract";
 import { obtenerToken } from "@/shared/services/authService";
 
@@ -26,8 +27,10 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   time: string;
-  kind: "normal" | "welcome" | "error";
+  kind: "normal" | "welcome" | "error" | "clarification" | "refused" | "uncertain";
+  requestId?: string;
   rowCount?: number;
+  result?: AdministrativeResult;
   order?: OrderTurn;
   receipt?: OrderReceipt;
 }
@@ -140,8 +143,11 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
     setActiveOrder(undefined);
   }
 
-  function addMessage(message: string, kind: ChatMessage["kind"] = "normal") {
-    dispatch({ type: "ADD_MESSAGE", payload: createMessage("assistant", message, kind) });
+  function addMessage(message: string, kind: ChatMessage["kind"] = "normal", error?: unknown) {
+    dispatch({ type: "ADD_MESSAGE", payload: {
+      ...createMessage("assistant", message, kind),
+      requestId: error instanceof ChatbotApiError ? error.requestId : undefined,
+    } });
   }
 
   async function runOperation(label: string, execute: (token: string, signal: AbortSignal, current: () => boolean) => Promise<void>) {
@@ -185,11 +191,10 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
 
   async function sendTurn(text: string, explicit = false) {
     if (!text || (maxLength !== undefined && text.length > maxLength)) return;
-    const pendingId = pendingRef.current?.identity.proposalId;
-    if (pendingId && proposalIsCurrent(pendingId)) return;
+    if (canOrder && pendingRef.current?.token === obtenerToken()) return;
     const conversation = conversationRef.current;
     if (explicit && (!canOrder || !conversation)) return;
-    await runOperation(explicit ? "Preparando el pedido..." : "Consultando información...", async (token, signal, current) => {
+    await runOperation(explicit ? "Preparando el pedido..." : "Procesando solicitud...", async (token, signal, current) => {
       dispatch({ type: "ADD_MESSAGE", payload: createMessage("user", text) });
       setQuestion("");
       try {
@@ -198,9 +203,12 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
           : await sendChatbotQuestion({ question: text, context: [], conversationId: conversation?.id ?? null }, token, signal);
         if (!current()) return;
         if (response.conversationId) conversationRef.current = { id: response.conversationId, token };
+        const kind = response.type === "clarification" ? "clarification" : response.type === "error" ? "refused" : "normal";
         const message = {
-          ...createMessage("assistant", response.message),
+          ...createMessage("assistant", response.message, kind),
+          requestId: response.requestId,
           rowCount: response.data?.rows.length,
+          result: response.result,
           order: canOrder ? response.order : undefined,
         };
         if (message.order) {
@@ -219,7 +227,7 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
         }
         if (activeTurn) invalidateOrder(error instanceof ChatbotApiError && error.status === 410
           ? "No disponible" : "Sin vigencia verificada");
-        addMessage(error instanceof ChatbotApiError ? error.message : "No se pudo completar la consulta.", "error");
+        addMessage(error instanceof ChatbotApiError ? error.message : "No se pudo completar la consulta.", "error", error);
       }
     });
   }
@@ -254,7 +262,7 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
         if (!current()) return;
         const status = error instanceof ChatbotApiError ? error.status : undefined;
         if (status !== 429) invalidateOrder("Sin vigencia verificada");
-        addMessage(error instanceof ChatbotApiError ? error.message : "No se pudo verificar la cancelación.", "error");
+        addMessage(error instanceof ChatbotApiError ? error.message : "No se pudo verificar la cancelación.", "error", error);
       }
     });
   }
@@ -264,7 +272,8 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
     const previous = pendingRef.current;
     if (!canOrder || requestRef.current || (!previous &&
       (action !== "confirm" || !proposalId || !conversation || !proposalIsCurrent(proposalId)))) return;
-    if (previous && action === "confirm" && !proposalIsCurrent(previous.identity.proposalId)) return;
+    if (previous && action === "confirm" &&
+        (proposalId !== previous.identity.proposalId || !proposalIsCurrent(previous.identity.proposalId))) return;
 
     await runOperation(action === "confirm" ? "Registrando el pedido..." : "Comprobando el resultado del pedido...",
       async (token, signal, current) => {
@@ -301,15 +310,19 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
         } catch (error) {
           if (!current()) return;
           if (error instanceof ChatbotApiError && (
-            !recovering && (error.code === "PROPUESTA_DESACTUALIZADA" || error.code === "CONFIRMACION_CONFLICTO" ||
-              (!previous && [400, 401, 403, 410].includes(error.status ?? 0)))
+            !recovering && !previous && (error.code === "PROPUESTA_DESACTUALIZADA" ||
+              error.code === "CONFIRMACION_CONFLICTO" || [400, 401, 403, 410].includes(error.status ?? 0))
           )) {
             invalidateOrder("No disponible");
             pendingRef.current = undefined;
             setPending(undefined);
-            addMessage(error.message, "error");
+            addMessage(error.message, "error", error);
           } else {
-            addMessage("El resultado del registro aún no está confirmado. Puedes comprobarlo con la misma solicitud.", "error");
+            if (!recovering && error instanceof ChatbotApiError &&
+                (error.status === 410 || error.code === "PROPUESTA_DESACTUALIZADA" || error.code === "CONFIRMACION_CONFLICTO")) {
+              invalidateOrder("No disponible");
+            }
+            addMessage("El resultado del registro aún no está confirmado. Puedes comprobarlo con la misma solicitud.", "uncertain", error);
           }
         }
       });

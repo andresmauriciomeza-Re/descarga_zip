@@ -16,6 +16,9 @@ const isId = (value: unknown): value is number =>
 const isDate = (value: unknown): value is string =>
   typeof value === "string" && Number.isFinite(Date.parse(value));
 
+const isPickupTime = (value: unknown): value is string =>
+  typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(value);
+
 interface Customer {
   id: number;
   nombre: string;
@@ -43,6 +46,7 @@ export interface OrderProposal {
   lineas: OrderLine[];
   total: number;
   metodoSolicitado: string;
+  horaRecogida?: string;
 }
 
 function readCustomer(value: unknown): Customer | undefined {
@@ -73,14 +77,16 @@ export function readOrderTurn(value: unknown, type: string): OrderTurn | undefin
     return { estado: "borrador", campos, alternativas: choices };
   }
   if (value.estado !== "validada" || type !== "success") return;
-  const { proposalId, expiresAt, creadaEn, total, metodoSolicitado } = value;
+  const { proposalId, expiresAt, creadaEn, total, metodoSolicitado, horaRecogida } = value;
   const cliente = readCustomer(value.cliente);
   if (!isUuid(proposalId) || !isDate(expiresAt) || !isDate(creadaEn) ||
       !isAmount(total) || !isText(metodoSolicitado) || !cliente ||
+      (horaRecogida !== undefined && !isPickupTime(horaRecogida)) ||
       !Array.isArray(value.lineas) || !value.lineas.length) return;
   const lineas = value.lineas.map(readLine);
   if (!lineas.every((line): line is OrderLine => line !== undefined)) return;
-  return { estado: "validada", proposalId, expiresAt, creadaEn, total, metodoSolicitado, cliente, lineas };
+  return { estado: "validada", proposalId, expiresAt, creadaEn, total, metodoSolicitado,
+    horaRecogida: isPickupTime(horaRecogida) ? horaRecogida : undefined, cliente, lineas };
 }
 
 export interface OrderReceipt {
@@ -98,9 +104,9 @@ export function readReceipt(
   if (!isRecord(value) || value.proposalId !== identity.proposalId ||
       value.conversationId !== identity.conversationId) return;
   const { ventaId, estado, pago, modalidad, total, horaRecogida } = value;
-  if (isId(ventaId) && isText(estado) && modalidad === "recogida" && isAmount(total) &&
-      isText(horaRecogida) && isRecord(pago) && isText(pago.metodo) && isText(pago.estado) &&
-      isAmount(pago.recibido)) {
+  if (isId(ventaId) && estado === "Por verificar" && modalidad === "recogida" && isAmount(total) &&
+      isPickupTime(horaRecogida) && isRecord(pago) && isText(pago.metodo) &&
+      pago.estado === "Pendiente" && pago.recibido === 0) {
     return { ventaId, estado, modalidad, total, horaRecogida,
       pago: { metodo: pago.metodo, estado: pago.estado, recibido: pago.recibido } };
   }

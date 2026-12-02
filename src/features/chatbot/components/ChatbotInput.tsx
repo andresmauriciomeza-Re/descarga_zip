@@ -75,7 +75,7 @@ export default function ChatbotInput({
             className="
               flex h-12 w-12 shrink-0 sm:h-14 sm:w-14
               items-center justify-center rounded-xl
-              bg-primary text-primary-foreground
+              bg-[var(--rojo)] text-white
               transition-opacity hover:opacity-90
               disabled:cursor-not-allowed
               disabled:opacity-40
@@ -97,7 +97,7 @@ export default function ChatbotInput({
 
         <div className="mt-2 flex justify-between gap-2">
           <p id="chatbot-input-instructions" className="text-xs text-muted-foreground">
-            Enter para enviar · Shift + Enter para otra línea
+            {blocked ? "Comprueba el resultado del pedido para continuar." : "Enter para enviar · Shift + Enter para otra línea"}
           </p>
 
           {maxLength !== undefined && (

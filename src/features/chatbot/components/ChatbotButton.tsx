@@ -22,8 +22,8 @@ export default function ChatbotButton({
         fixed bottom-[calc(.75rem+env(safe-area-inset-bottom))] right-3 z-50
         sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-6
         flex items-center justify-center gap-3
-        rounded-full bg-primary px-6 py-4
-        text-primary-foreground shadow-lg
+        rounded-full bg-[var(--rojo)] px-6 py-4
+        text-white shadow-lg
         transition-all hover:opacity-90
         focus-visible:outline-none
         focus-visible:ring-2 focus-visible:ring-ring

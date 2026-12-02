@@ -12,9 +12,9 @@ export default function ChatbotHeader({
     <header
       className="
         flex shrink-0 items-center justify-between
-        gap-3 border-b bg-primary px-4 py-2 sm:py-4
+        gap-3 border-b bg-[var(--rojo)] px-4 py-2 sm:py-4
         [@media(max-height:520px)]:py-1
-        text-primary-foreground
+        text-white
       "
     >
       <div className="flex items-center gap-3">
