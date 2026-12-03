@@ -145,7 +145,8 @@ function ChatbotPanel({
             data-[keyboard]:bottom-[calc(var(--chatbot-visible-bottom)+.75rem)]
             data-[keyboard]:max-h-[calc(var(--chatbot-visible-height)-1.5rem)]
             w-[420px] max-w-[calc(100vw-1.5rem)] grid-rows-[auto_minmax(0,1fr)_auto]
-            overflow-hidden rounded-2xl border bg-background shadow-lg outline-none
+            overflow-hidden rounded-2xl border border-border bg-background shadow-xl outline-none
+            focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-ring!
           "
         >
           <ChatbotHeader onClose={closeChatbot} />
@@ -159,23 +160,13 @@ function ChatbotPanel({
             }}
             operation={operation}
             renderOrder={{ activeOrder, proposalStatus, expiredProposal, enabled: canOrder && !isLoading && !pending,
-              chooseAlternative, cancelProposal, confirm: (id) => void resolveConfirmation("confirm", id),
+              chooseAlternative, cancelProposal, confirm: (id) => {
+                panelRef.current?.focus({ preventScroll: true });
+                void resolveConfirmation("confirm", id);
+              },
               modify: () => panelRef.current?.querySelector("textarea")?.focus({ preventScroll: true }),
             }}
           >
-            {pending && (
-              <section aria-label="Resultado de la confirmación" className="space-y-2 rounded-xl border bg-background p-3">
-                {!isLoading && <p className="text-sm">El resultado del registro está pendiente de verificar.</p>}
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className={orderButton} disabled={isLoading}
-                    onClick={() => void resolveConfirmation("recover")}>Comprobar resultado</button>
-                  {canRetry && (
-                    <button type="button" className={orderButton} disabled={isLoading}
-                      onClick={() => void resolveConfirmation("confirm", pending.proposalId)}>Reintentar confirmación</button>
-                  )}
-                </div>
-              </section>
-            )}
             {!hasUserMessages && !pending && (
               <SuggestedQuestions
                 access={access}
@@ -194,7 +185,28 @@ function ChatbotPanel({
               void sendQuestion();
             }}
             isLoading={isLoading}
-            blocked={!!pending}
+            recovery={pending && (
+              <section aria-label="Resultado de la confirmación" className="space-y-2">
+                <p className="text-sm" role="status">
+                  {canOrder ? "El resultado del registro está pendiente de verificar."
+                    : "Necesitas permiso para crear pedidos y comprobar el resultado."}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={orderButton} disabled={isLoading || !canOrder}
+                    onClick={() => {
+                      panelRef.current?.focus({ preventScroll: true });
+                      void resolveConfirmation("recover");
+                    }}>Comprobar resultado</button>
+                  {canRetry && (
+                    <button type="button" className={orderButton} disabled={isLoading}
+                      onClick={() => {
+                        panelRef.current?.focus({ preventScroll: true });
+                        void resolveConfirmation("confirm", pending.proposalId);
+                      }}>Reintentar confirmación</button>
+                  )}
+                </div>
+              </section>
+            )}
             maxLength={maxQuestionLength}
           />
         </section>

@@ -40,7 +40,7 @@ export default function ChatbotResultsTable({ table }: { table: ResultTable }) {
             : filas.length + (filas.length === 1 ? " registro" : " registros")}
         </caption>
         <thead role="rowgroup" className={compact ? "sr-only @min-[16rem]:not-sr-only @min-[16rem]:table-header-group" : "sr-only"}>
-          <tr role="row" className="border-b bg-muted/40">
+          <tr role="row" className="border-b border-border bg-muted/40">
             {columnas.map(({ id, etiqueta }) => (
               <th key={id} id={tableId + id} scope="col" role="columnheader" className="px-2 py-1.5 font-medium">{etiqueta}</th>
             ))}
@@ -49,7 +49,7 @@ export default function ChatbotResultsTable({ table }: { table: ResultTable }) {
         <tbody role="rowgroup" className={compact ? "grid gap-2 @min-[16rem]:table-row-group" : "grid gap-2"}>
           {filas.map((row, index) => (
             <tr key={index} role="row" className={
-              "grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-3 gap-y-1.5 rounded-md border p-2" +
+              "grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-3 gap-y-1.5 rounded-md border border-border p-2 odd:bg-muted/20" +
               (compact ? " @min-[16rem]:table-row @min-[16rem]:border-0 @min-[16rem]:border-b" : "")
             }>
               {row.map((value, cellIndex) => {

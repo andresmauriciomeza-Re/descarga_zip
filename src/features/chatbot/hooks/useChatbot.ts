@@ -49,6 +49,7 @@ function getCurrentTime(): string {
   return new Date().toLocaleTimeString("es-CO", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "America/Bogota",
   });
 }
 
@@ -124,7 +125,8 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
   const [activeOrder, setActiveOrder] = useState<string>();
   const [proposalStatus, setProposalStatus] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<ConfirmationIdentity>();
-  const pendingRef = useRef<{ identity: ConfirmationIdentity; token: string } | undefined>(undefined);
+  // El panel está asociado al usuario y rol activos por la clave de React.
+  const pendingRef = useRef<ConfirmationIdentity | undefined>(undefined);
   const [operation, setOperation] = useState("");
   const [expiredProposal, setExpiredProposal] = useState<string>();
 
@@ -158,14 +160,8 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
       return;
     }
     if (conversationRef.current && conversationRef.current.token !== token) {
-      pendingRef.current = undefined;
-      setPending(undefined);
-      restartConversation("Tu sesión cambió. Puedes comenzar una nueva consulta.");
-      return;
-    }
-    if (pendingRef.current && pendingRef.current.token !== token) {
-      pendingRef.current = undefined;
-      setPending(undefined);
+      restartConversation("Tu sesión cambió.");
+      if (!pendingRef.current) return;
     }
 
     const controller = new AbortController();
@@ -178,9 +174,7 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
     } finally {
       if (requestRef.current === controller) {
         if (obtenerToken() !== token) {
-          pendingRef.current = undefined;
-          setPending(undefined);
-          restartConversation("Tu sesión cambió. Puedes comenzar una nueva consulta.");
+          restartConversation("Tu sesión cambió.");
         } else {
           requestRef.current = null;
           dispatch({ type: "SET_LOADING", payload: false });
@@ -191,7 +185,7 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
 
   async function sendTurn(text: string, explicit = false) {
     if (!text || (maxLength !== undefined && text.length > maxLength)) return;
-    if (canOrder && pendingRef.current?.token === obtenerToken()) return;
+    if (pendingRef.current) return;
     const conversation = conversationRef.current;
     if (explicit && (!canOrder || !conversation)) return;
     await runOperation(explicit ? "Preparando el pedido..." : "Procesando solicitud...", async (token, signal, current) => {
@@ -251,7 +245,7 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
 
   async function cancelProposal(proposalId: string) {
     const conversation = conversationRef.current;
-    if (!conversation || !proposalIsCurrent(proposalId) || (canOrder && pendingRef.current && proposalIsCurrent(pendingRef.current.identity.proposalId))) return;
+    if (!conversation || pendingRef.current || !proposalIsCurrent(proposalId)) return;
     await runOperation("Cancelando la propuesta...", async (token, signal, current) => {
       try {
         await cancelOrderProposal(conversation.id, proposalId, token, signal);
@@ -273,23 +267,23 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
     if (!canOrder || requestRef.current || (!previous &&
       (action !== "confirm" || !proposalId || !conversation || !proposalIsCurrent(proposalId)))) return;
     if (previous && action === "confirm" &&
-        (proposalId !== previous.identity.proposalId || !proposalIsCurrent(previous.identity.proposalId))) return;
+        (proposalId !== previous.proposalId || !proposalIsCurrent(previous.proposalId) ||
+          conversation?.token !== obtenerToken())) return;
 
     await runOperation(action === "confirm" ? "Registrando el pedido..." : "Comprobando el resultado del pedido...",
       async (token, signal, current) => {
-        if (previous && previous.token !== token) return;
-        if (!previous && (!conversation || !proposalId)) return;
-        const identity = previous?.identity ?? {
-          conversationId: conversation!.id, proposalId: proposalId!, key: crypto.randomUUID(),
-        };
-        pendingRef.current = { identity, token };
+        const identity = previous ?? (conversation && proposalId && {
+          conversationId: conversation.id, proposalId, key: crypto.randomUUID(),
+        });
+        if (!identity) return;
+        pendingRef.current = identity;
         setPending(identity);
 
         let recovering = action === "recover";
         try {
-          let receipt: OrderReceipt;
+          let confirmation;
           try {
-            receipt = await getOrderConfirmation(identity, action, token, signal);
+            confirmation = await getOrderConfirmation(identity, action, token, signal);
           } catch (error) {
             const status = error instanceof ChatbotApiError ? error.status : undefined;
             const code = error instanceof ChatbotApiError ? error.code : undefined;
@@ -298,7 +292,7 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
             if (!current() || action !== "confirm" || !canRecover) throw error;
             recovering = true;
             setOperation("Comprobando el resultado del pedido...");
-            receipt = await getOrderConfirmation(identity, "recover", token, signal);
+            confirmation = await getOrderConfirmation(identity, "recover", token, signal);
           }
           if (!current()) return;
           if (activeTurn?.estado === "validada" && activeTurn.proposalId === identity.proposalId) {
@@ -306,7 +300,11 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
           }
           pendingRef.current = undefined;
           setPending(undefined);
-          dispatch({ type: "ADD_MESSAGE", payload: { ...createMessage("assistant", "Pedido registrado."), receipt } });
+          dispatch({ type: "ADD_MESSAGE", payload: {
+            ...createMessage("assistant", "Pedido registrado."),
+            receipt: confirmation.receipt,
+            requestId: confirmation.requestId,
+          } });
         } catch (error) {
           if (!current()) return;
           if (error instanceof ChatbotApiError && (
@@ -322,7 +320,13 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
                 (error.status === 410 || error.code === "PROPUESTA_DESACTUALIZADA" || error.code === "CONFIRMACION_CONFLICTO")) {
               invalidateOrder("No disponible");
             }
-            addMessage("El resultado del registro aún no está confirmado. Puedes comprobarlo con la misma solicitud.", "uncertain", error);
+            const status = error instanceof ChatbotApiError ? error.status : undefined;
+            const detail = status === 403 || status === 401
+              ? " Se necesitan permisos vigentes para comprobarlo."
+              : status === 404 && recovering
+                ? " El recibo todavía no está disponible. Vuelve a comprobarlo en unos momentos."
+                : " Puedes comprobarlo con la misma solicitud.";
+            addMessage("El resultado del registro aún no está confirmado." + detail, "uncertain", error);
           }
         }
       });
@@ -361,7 +365,8 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
   const hadOrderPermission = useRef(canOrder);
   useLayoutEffect(() => {
     if (hadOrderPermission.current && !canOrder) {
-      restartConversation("Cambió tu permiso para preparar pedidos. Puedes comenzar una nueva consulta.");
+      restartConversation(pendingRef.current ? undefined
+        : "Cambió tu permiso para preparar pedidos. Puedes comenzar una nueva consulta.");
     }
     hadOrderPermission.current = canOrder;
   }, [canOrder, restartConversation]);
@@ -381,8 +386,9 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
     activeOrder,
     proposalStatus,
     expiredProposal,
-    pending: canOrder && pendingRef.current?.token === obtenerToken() ? pending : undefined,
-    canRetry: pending ? proposalIsCurrent(pending.proposalId) : false,
+    pending,
+    canRetry: pending !== undefined && proposalIsCurrent(pending.proposalId) &&
+      conversationRef.current?.token === obtenerToken(),
     chooseAlternative,
     cancelProposal,
     resolveConfirmation,

@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import type { OrderProposal, OrderReceipt, OrderTurn } from "../services/chatbotOrderContract";
 
-import { PickupTime } from "./chatbotFormat";
+import { formatAmount, PickupTime } from "./chatbotFormat";
 
-const money = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP" });
 const deadline = new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" });
 export const orderButton = "min-h-10 rounded-lg border border-input px-2 py-1 text-sm font-medium text-primary hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
@@ -55,22 +54,25 @@ export function OrderProposalCard({ proposal, status, enabled, modify, cancel, c
   }, [proposal.expiresAt, status]);
 
   return (
-    <section aria-label="Resumen del pedido" className="space-y-2 text-sm">
+    <section aria-label="Resumen del pedido" className="space-y-2.5 text-sm">
       <h3 className="font-semibold">Resumen del pedido</h3>
       <p>{proposal.cliente.nombre} · Recogida en el local</p>
       {proposal.horaRecogida && (
         <p>Recogida hoy a las <PickupTime value={proposal.horaRecogida} /></p>
       )}
-      <ul className="divide-y border-y">
+      <ul className="divide-y divide-border rounded-lg bg-muted/35 px-2.5">
         {proposal.lineas.map((line, index) => (
           <li key={index} className="py-1.5">
             <p className="font-medium">{line.cantidad} × {line.producto}{line.tamano && " · " + line.tamano}</p>
-            <p>{money.format(line.precio)} por unidad · {money.format(line.subtotal)} subtotal</p>
+            <p>{formatAmount(line.precio, "COP")} por unidad · {formatAmount(line.subtotal, "COP")} subtotal</p>
           </li>
         ))}
       </ul>
       <p>Método solicitado: {proposal.metodoSolicitado}</p>
-      <p className="font-semibold">Total estimado: {money.format(proposal.total)}</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-border pt-2">
+        <span>Total estimado</span>
+        <strong className="text-base tabular-nums">{formatAmount(proposal.total, "COP")}</strong>
+      </div>
       <p aria-live="polite" className="text-xs text-muted-foreground">
         {status === "Vigente" && nearExpiry ? "Próxima a vencer" : status} · Vigencia hasta <time dateTime={proposal.expiresAt}>{deadline.format(new Date(proposal.expiresAt))}</time>
       </p>
@@ -78,7 +80,7 @@ export function OrderProposalCard({ proposal, status, enabled, modify, cancel, c
         <div className="flex flex-wrap gap-2">
           <button type="button" className={orderButton} disabled={!enabled} onClick={modify}>Modificar</button>
           <button type="button" className={orderButton} disabled={!enabled} onClick={cancel}>Cancelar</button>
-          <button type="button" className={orderButton + " bg-[var(--rojo)] text-white! hover:opacity-90"}
+          <button type="button" className={orderButton + " w-full bg-[var(--rojo)] text-white! hover:opacity-90 sm:w-auto"}
             disabled={!enabled} onClick={confirm}>Confirmar pedido</button>
         </div>
       )}
@@ -88,13 +90,13 @@ export function OrderProposalCard({ proposal, status, enabled, modify, cancel, c
 
 export function OrderResult({ receipt }: { receipt: OrderReceipt }) {
   return (
-    <section aria-label="Pedido registrado" className="space-y-1 rounded-lg border-l-2 border-primary bg-muted/30 px-2 py-1 text-sm">
+    <section aria-label="Pedido registrado" className="space-y-1 rounded-lg border-s-2 border-primary bg-muted/30 px-3 py-2 text-sm">
       <h3 className="font-semibold">Pedido registrado #{receipt.ventaId}</h3>
       <p>Estado del pedido: {receipt.estado}</p>
       <p>Recogida en el local · <PickupTime value={receipt.horaRecogida} /></p>
       <p>Pago: {receipt.pago.metodo} · {receipt.pago.estado}</p>
-      <p>Importe recibido: {money.format(receipt.pago.recibido)}</p>
-      <p className="font-semibold">Total definitivo: {money.format(receipt.total)}</p>
+      <p>Importe recibido: {formatAmount(receipt.pago.recibido, "COP")}</p>
+      <p className="font-semibold">Total definitivo: {formatAmount(receipt.total, "COP")}</p>
     </section>
   );
 }

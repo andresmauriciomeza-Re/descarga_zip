@@ -52,8 +52,8 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,tsx,webp,woff2}', 'icons/*.png'],
-        // Excel se descarga solo al exportar: no se guarda por adelantado.
-        globIgnores: ['**/img/**', '**/vendor-excel-*.js'],
+        // Excel y el asistente se descargan al necesitarlos.
+        globIgnores: ['**/img/**', '**/vendor-excel-*.js', '**/Chatbot-*.js'],
         navigateFallback: '/index.html',
         // /legal/ son archivos estáticos: no deben responderse con index.html.
         navigateFallbackDenylist: [/^\/api\//, /^\/legal\//],

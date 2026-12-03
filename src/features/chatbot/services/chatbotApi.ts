@@ -137,7 +137,7 @@ function parseResponse(
   const rows = isRecord(body.data) ? body.data.rows : undefined;
   return {
     type: body.type,
-    requestId: body.type === "error" ? requestId : undefined,
+    requestId,
     message: body.message,
     conversationId,
     order,
@@ -219,11 +219,12 @@ export async function getOrderConfirmation(
   const { data, status, headers } = await orderRequest(() => action === "confirm"
     ? api.post<unknown>(path, { confirmar: true }, config)
     : api.get<unknown>(path, config));
+  const requestId = readRequestId(headers);
   if (status !== 200 && !(action === "confirm" && status === 201)) {
-    throw new ChatbotApiError(invalidResponse, undefined, undefined, readRequestId(headers));
+    throw new ChatbotApiError(invalidResponse, undefined, undefined, requestId);
   }
   const receipt = isChatbotMessage(data) && data.type === "success"
     ? readReceipt(data.data, identity) : undefined;
-  if (!receipt) throw new ChatbotApiError(invalidResponse, undefined, undefined, readRequestId(headers));
-  return receipt;
+  if (!receipt) throw new ChatbotApiError(invalidResponse, undefined, undefined, requestId);
+  return { receipt, requestId };
 }
