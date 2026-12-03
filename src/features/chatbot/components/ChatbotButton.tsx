@@ -16,7 +16,7 @@ export default function ChatbotButton({
       onClick={onClick}
       aria-label={isOpen ? "Cerrar asistente" : "Abrir asistente"}
       aria-expanded={isOpen}
-      aria-controls="sivpro-chatbot"
+      aria-controls={isOpen ? "sivpro-chatbot" : undefined}
       className="
         sivpro-chatbot-toggle
         fixed bottom-[calc(.75rem+env(safe-area-inset-bottom))] right-3 z-50

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { resolve } from "node:path";
+import { once } from "node:events";
+import { createServer as createHttpServer } from "node:http";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
@@ -27,7 +29,7 @@ const fixture = {
     return `
       import { createElement as h, StrictMode, useRef, useState } from "react";
       import { createRoot } from "react-dom/client";
-      import Chatbot from "/src/features/chatbot/components/Chatbot.tsx";
+      import Chatbot from "/src/features/chatbot/components/ChatbotEntry.tsx";
       import "/src/shared/styles/index.css";
       import { guardarToken, borrarToken } from "/src/shared/services/authService.ts";
       import { registrarManejadorCierreSesion } from "/src/shared/services/api.ts";
@@ -38,7 +40,7 @@ const fixture = {
       });
 
       function Fixture() {
-        const [session, setSession] = useState({ key: "usuario-a:rol-a", authorized: true });
+        const [session, setSession] = useState({ key: "usuario-a:rol-a", authorized: !window.chatbotStartsUnauthorized });
         const [module, setModule] = useState("inicio");
         const [access, setAccess] = useState({ "Ventas::Ventas": ["Ver"] });
         const closeRef = useRef(null);
@@ -330,12 +332,14 @@ test("mantiene encabezado y entrada visibles en escritorio y móvil y renderiza 
 
   for (const viewport of [
     { width: 1920, height: 1080 },
+    { width: 1440, height: 900 },
     { width: 1366, height: 768 },
     { width: 1280, height: 720 },
     { width: 1024, height: 768 },
     { width: 768, height: 1024 },
     { width: 414, height: 896 },
     { width: 390, height: 844 },
+    { width: 360, height: 800 },
     { width: 360, height: 640 },
     { width: 375, height: 667 },
     { width: 320, height: 568 },
@@ -800,7 +804,7 @@ test("presenta resultados estructurados y envía sugerencias vigentes en el mism
   assert.doesNotMatch(copied, /informacion-interna|fixture-original|Ver evolución/);
   assert.equal(await panel.getByRole("button", { name: "Duplicada" }).count(), 0);
   if (process.env.SIVPRO_CHATBOT_SCREENSHOTS) {
-    await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "resultados-sivpro-escritorio.png") });
+    await panel.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "resultados-sivpro-escritorio.png") });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "resultados-sivpro-movil.png") });
   }
@@ -818,8 +822,8 @@ test("presenta resultados estructurados y envía sugerencias vigentes en el mism
   assert.equal(await panel.getByRole("button", { name: "Ver evolución" }).count(), 0);
   assert.deepEqual(requests[1], { question: "Muestra las ventas por día", conversationId: firstId, context: [] });
 
-  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844], [414, 896],
-    [768, 1024], [1024, 768], [1366, 768], [1920, 1080]]) {
+  for (const [width, height] of [[320, 568], [360, 800], [360, 640], [375, 667], [390, 844], [414, 896],
+    [768, 1024], [1024, 768], [1366, 768], [1440, 900], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     const panelBounds = await panel.boundingBox();
     const inputBounds = await questionBox(page).boundingBox();
@@ -896,7 +900,7 @@ test("deduplica filas del contrato y conserva el texto legado y los periodos des
   await detail.press("Enter");
   if (process.env.SIVPRO_CHATBOT_SCREENSHOTS) {
     await table.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "sivpro-comparacion-tabla.png") });
+    await panel.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "sivpro-comparacion-tabla.png") });
   }
   await send(page, "Ver la respuesta anterior");
   const log = panel.getByRole("log");
@@ -1008,6 +1012,179 @@ test("captura la correlación HTTP en memoria y mantiene el mensaje técnico fue
   await panel.getByText(/servicio no disponible|asistente no está disponible/).waitFor();
   assert.equal(await panel.getByText(requestId, { exact: false }).count(), 0);
   assert.equal(await panel.getByText("Detalle interno de infraestructura.").count(), 0);
+});
+
+test("el asistente se descarga al habilitar su acceso y conserva la navegación por teclado", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  t.after(() => page.close());
+  await page.addInitScript(() => { window.chatbotStartsUnauthorized = true; });
+  const imports = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.endsWith("/components/Chatbot.tsx")) imports.push(request.url());
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: "networkidle" });
+  const launcher = page.getByRole("button", { name: "Abrir asistente" });
+  assert.equal(await launcher.count(), 0);
+  assert.equal(imports.length, 0);
+
+  await page.evaluate(() => window.setChatbotSession("usuario-a:rol-a", true));
+  await launcher.focus();
+  await launcher.press("Space");
+  const panel = dialog(page);
+  const close = panel.getByRole("button", { name: "Cerrar conversación" });
+  await panel.waitFor();
+  assert.equal(imports.length, 1);
+  assert.equal(await panel.evaluate((node) => node === document.activeElement), true);
+  await page.keyboard.press("Tab");
+  assert.equal(await close.evaluate((node) => node === document.activeElement), true);
+  await page.keyboard.press("Tab");
+  const transcript = panel.getByRole("region", { name: "Conversación con el asistente" });
+  assert.equal(await transcript.evaluate((node) => node === document.activeElement), true);
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await close.evaluate((node) => node === document.activeElement), true);
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  assert.equal(await launcher.evaluate((node) => node === document.activeElement), true);
+});
+
+test("un fallo de descarga del asistente deja disponible el panel", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.route("**/components/Chatbot.tsx", (route) => route.abort());
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: "commit" });
+  await page.getByRole("status").getByText(/No se pudo cargar el asistente/).waitFor();
+  await page.evaluate(() => window.showAnotherModule());
+  await page.getByText("otro módulo", { exact: true }).waitFor();
+});
+
+test("recupera con la identidad original tras desconexión, revocación y renovación del JWT", async (t) => {
+  const page = await ordersPage(t);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const panel = dialog(page);
+  const identities = [];
+  let questions = 0;
+  await page.route(endpoint, (route) => {
+    questions++;
+    return orderResponse(route, preview());
+  });
+  await page.route(proposalBase + proposalOne + "/confirmacion", (route) => {
+    const request = route.request();
+    const { authorization, "idempotency-key": key } = request.headers();
+    identities.push({ method: request.method(), url: request.url(), authorization, key });
+    if (identities.length === 1) return route.abort("connectionreset");
+    if (identities.length === 2) return route.fulfill({ status: 404, json: {
+      type: "error", message: "Sin recibo", error: { code: "CONFIRMACION_SIN_RESULTADO" },
+    } });
+    if (identities.length === 3) return route.fulfill({ status: 403, json: { type: "error", message: "Permiso revocado" } });
+    return route.fulfill({ status: 200, json: { type: "success", message: "Recibo", data: {
+      conversationId: firstId, proposalId: proposalOne, ventaId: 456, estado: "Por verificar",
+      modalidad: "recogida", horaRecogida: "19:00:00", total: 30000,
+      pago: { metodo: "Efectivo", estado: "Pendiente", recibido: 0 },
+    } } });
+  });
+  await send(page, "Prepara el pedido");
+  const proposal = panel.getByRole("region", { name: "Resumen del pedido" });
+  const confirm = proposal.getByRole("button", { name: "Confirmar pedido" });
+  await confirm.focus();
+  if (process.env.SIVPRO_CHATBOT_SCREENSHOTS) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await proposal.scrollIntoViewIfNeeded();
+    await panel.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "sivpro-propuesta-movil.png") });
+    await page.setViewportSize({ width: 320, height: 568 });
+  }
+  await confirm.press("Space");
+  await panel.getByText(/El recibo todavía no está disponible/).waitFor();
+  await page.keyboard.press("Escape");
+  await openChat(page);
+
+  const recover = panel.getByRole("button", { name: "Comprobar resultado" });
+  const controls = panel.getByRole("region", { name: "Resultado de la confirmación" });
+  const bounds = await recover.boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 568);
+  assert.equal(await questionBox(page).isEditable(), false);
+  assert.equal(await panel.getByRole("button", { name: "Reintentar confirmación" }).count(), 0);
+  if (process.env.SIVPRO_CHATBOT_SCREENSHOTS) {
+    await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "sivpro-recuperacion-320.png") });
+  }
+  await page.evaluate(() => window.setChatbotAccess({ "Ventas::Ventas": ["Ver"] }));
+  await controls.getByText(/Necesitas permiso/).waitFor();
+  assert.equal(await recover.isDisabled(), true);
+  await questionBox(page).press("Enter");
+  assert.equal(questions, 1);
+  assert.equal(identities.length, 2);
+
+  await page.evaluate(() => {
+    window.replaceChatbotToken();
+    window.setChatbotAccess({ "Ventas::Ventas": ["Ver", "Crear"] });
+  });
+  await recover.click();
+  await panel.getByText(/Se necesitan permisos vigentes/).waitFor();
+  assert.equal(await questionBox(page).isEditable(), false);
+  await recover.click();
+  const receipt = panel.getByRole("region", { name: "Pedido registrado" });
+  await receipt.getByRole("heading", { name: "Pedido registrado #456" }).waitFor();
+  assert.equal(await questionBox(page).isEditable(), true);
+  assert.deepEqual(identities.map(({ method }) => method), ["POST", "GET", "GET", "GET"]);
+  assert.equal(new Set(identities.map(({ key, url }) => key + url)).size, 1);
+  assert.deepEqual(identities.map(({ authorization }) => authorization), [
+    "Bearer fixture-original", "Bearer fixture-original", "Bearer fixture-replacement", "Bearer fixture-replacement",
+  ]);
+  if (process.env.SIVPRO_CHATBOT_SCREENSHOTS) {
+    await receipt.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "sivpro-recibo-320.png") });
+  }
+});
+
+test("Axios lee X-Request-Id en HTTP real según la exposición CORS del servidor", async (t) => {
+  const page = await openPage(t);
+  const requestId = "e5555555-5555-4555-8555-555555555555";
+  const origin = new URL(server.resolvedUrls.local[0]).origin;
+  let nextStatus = 200;
+  let expose = true;
+  const http = createHttpServer((request, response) => {
+    if (request.headers.origin !== origin) {
+      response.writeHead(403).end();
+      return;
+    }
+    response.setHeader("Access-Control-Allow-Origin", origin);
+    if (request.method === "OPTIONS") {
+      response.setHeader("Access-Control-Allow-Methods", "POST");
+      response.setHeader("Access-Control-Allow-Headers", "authorization, content-type");
+      response.writeHead(204).end();
+      return;
+    }
+    if (expose) response.setHeader("Access-Control-Expose-Headers", "X-Request-Id");
+    response.setHeader("X-Request-Id", requestId);
+    response.setHeader("Content-Type", "application/json");
+    response.writeHead(nextStatus).end(JSON.stringify(nextStatus === 200
+      ? { type: "success", message: "Ventas consultadas", conversationId: firstId }
+      : { type: "error", message: "Detalle técnico del servidor" }));
+  }).listen(0, "127.0.0.1");
+  t.after(() => new Promise((resolve) => { http.close(resolve); http.closeAllConnections(); }));
+  await once(http, "listening");
+  const baseURL = "http://127.0.0.1:" + http.address().port + "/api";
+  async function query() {
+    return await page.evaluate(async (baseURL) => {
+      const { default: api } = await import("/src/shared/services/api.ts");
+      const { sendChatbotQuestion } = await import("/src/features/chatbot/services/chatbotApi.ts");
+      api.defaults.baseURL = baseURL;
+      try {
+        return await sendChatbotQuestion({ question: "Consulta", conversationId: null, context: [] },
+          "fixture-original", new AbortController().signal);
+      } catch (error) {
+        return { status: error.status, requestId: error.requestId, message: error.message };
+      }
+    }, baseURL);
+  }
+
+  assert.equal((await query()).requestId, requestId);
+  nextStatus = 503;
+  const failure = await query();
+  assert.equal(failure.status, 503);
+  assert.equal(failure.requestId, requestId);
+  assert.doesNotMatch(failure.message, /Detalle técnico|e5555555/);
+  expose = false;
+  assert.equal((await query()).requestId, undefined);
 });
 
 test("conserva el contraste de los controles del asistente en temas claro y oscuro", async (t) => {

@@ -75,7 +75,7 @@ import { SCREEN_META } from "@/shared/utils/navigation";
 import { ROLES_STORAGE_KEY, leerRolesPersistidos, respaldarEmpleadosLocales, respaldarCategoriasLocales, respaldarDatosComprasFase3, respaldarDatosProduccionFase2, respaldarNoConformidadesLocales, MIGRACION_FICHAS_FASE1_KEY, leerProductosParaMigracion, respaldarDatosProductosFase1, AUTH_STORAGE_KEYS } from "@/shared/utils/storage";
 import { ADMIN_SCREENS, SCREEN_PERM_KEY } from "@/shared/utils/navigation";
 import { useIdioma } from "@/shared/i18n";
-import Chatbot from "@/features/chatbot/components/Chatbot";
+import Chatbot from "@/features/chatbot/components/ChatbotEntry";
 
 // ─── Code splitting (React.lazy) ───
 // Estas pantallas se importan SOLO como componente (no comparten constants ni

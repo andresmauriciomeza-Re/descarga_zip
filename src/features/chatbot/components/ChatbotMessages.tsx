@@ -72,7 +72,7 @@ export default function ChatbotMessages({
         }
       }}
       className="
-        min-h-0 min-w-0 space-y-4
+        min-h-0 min-w-0 space-y-3
         overflow-y-auto overflow-x-hidden overscroll-contain
         bg-muted/20 p-3 sm:p-4
         focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
@@ -84,6 +84,7 @@ export default function ChatbotMessages({
           const order = message.order;
           const proposal = order?.estado === "validada" ? order : undefined;
           const active = message.id === renderOrder.activeOrder;
+          const hasCard = !!(message.result || message.receipt || order);
 
           return (
             <div
@@ -94,7 +95,7 @@ export default function ChatbotMessages({
             >
               <div
                 className={`
-                  flex h-9 w-9 shrink-0
+                  ${hasCard ? "hidden sm:flex" : "flex"} h-8 w-8 shrink-0
                   items-center justify-center rounded-full
                   ${
                     isUser
@@ -110,7 +111,7 @@ export default function ChatbotMessages({
                 )}
               </div>
 
-              <div className={message.result ? "min-w-0 flex-1" : "min-w-0 max-w-[82%]"}>
+              <div className={hasCard ? "min-w-0 flex-1" : "min-w-0 max-w-[82%]"}>
                 <p
                   className={message.kind === "welcome"
                     ? "sr-only"
@@ -127,11 +128,11 @@ export default function ChatbotMessages({
                     ${
                       isUser
                         ? "rounded-tr-sm bg-[var(--rojo)] text-white"
-                        : "rounded-tl-sm border bg-background text-foreground"
+                        : "rounded-tl-sm border border-border bg-background text-foreground"
                     }
                     ${
                       message.kind === "error"
-                        ? "border-destructive/40"
+                        ? "border-destructive/40 bg-destructive/5"
                         : ""
                     }
                   `}
@@ -194,7 +195,7 @@ export default function ChatbotMessages({
 
       {hasNewMessages && (
         <div className="sticky bottom-0 z-10 flex justify-end">
-          <button type="button" className="rounded-lg border bg-background px-3 py-2 text-xs font-medium text-primary shadow-sm"
+          <button type="button" className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-primary shadow-sm focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               const container = containerRef.current;
               if (!container) return;

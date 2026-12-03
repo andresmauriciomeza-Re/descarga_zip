@@ -1,5 +1,6 @@
 
 import { SendHorizontal, LoaderCircle } from "lucide-react";
+import type { ReactNode } from "react";
 
 interface ChatbotInputProps {
   value: string;
@@ -7,7 +8,7 @@ interface ChatbotInputProps {
   onSend: () => void;
   isLoading: boolean;
   maxLength?: number;
-  blocked?: boolean;
+  recovery?: ReactNode;
 }
 
 export default function ChatbotInput({
@@ -16,14 +17,16 @@ export default function ChatbotInput({
   onSend,
   isLoading,
   maxLength,
-  blocked,
+  recovery,
 }: ChatbotInputProps) {
+  const blocked = !!recovery;
   const isInvalid =
     !value.trim() ||
     (maxLength !== undefined && value.length > maxLength);
 
   return (
-    <footer className="shrink-0 border-t bg-background p-3 sm:p-4 [@media(max-height:520px)]:p-2">
+    <footer className="shrink-0 space-y-2 border-t border-border bg-background p-3 [@media(max-height:520px)]:p-2">
+      {recovery}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -42,7 +45,7 @@ export default function ChatbotInput({
             readOnly={isLoading || blocked}
             aria-describedby="chatbot-input-instructions"
             maxLength={maxLength}
-            rows={2}
+            rows={1}
             onKeyDown={(event) => {
               if (
                 event.key === "Enter" &&
@@ -57,9 +60,9 @@ export default function ChatbotInput({
               }
             }}
             className="
-              min-h-12 min-w-0 flex-1 resize-none
+              min-h-12 max-h-24 min-w-0 flex-1 resize-none overflow-y-auto [field-sizing:content]
               rounded-xl border border-input
-              bg-background px-4 py-3
+              bg-muted/30 px-3 py-3
               text-base text-foreground
               placeholder:text-muted-foreground
               focus:outline-none focus:ring-2
@@ -73,7 +76,7 @@ export default function ChatbotInput({
             disabled={isLoading || blocked || isInvalid}
             aria-label="Enviar pregunta"
             className="
-              flex h-12 w-12 shrink-0 sm:h-14 sm:w-14
+              flex h-12 w-12 shrink-0
               items-center justify-center rounded-xl
               bg-[var(--rojo)] text-white
               transition-opacity hover:opacity-90
@@ -97,7 +100,7 @@ export default function ChatbotInput({
 
         <div className="mt-2 flex justify-between gap-2">
           <p id="chatbot-input-instructions" className="text-xs text-muted-foreground">
-            {blocked ? "Comprueba el resultado del pedido para continuar." : "Enter para enviar · Shift + Enter para otra línea"}
+            {blocked ? "Recupera el pedido para continuar." : "Enter para enviar · Shift + Enter para otra línea"}
           </p>
 
           {maxLength !== undefined && (

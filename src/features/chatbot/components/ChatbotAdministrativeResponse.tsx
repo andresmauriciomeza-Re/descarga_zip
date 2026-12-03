@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import type { AdministrativeResult, ResultTable } from "../services/chatbotResultsContract";
 import ChatbotResponseText from "./ChatbotResponseText";
 import ChatbotResultsTable from "./ChatbotResultsTable";
@@ -37,7 +37,7 @@ function variationLabel(value: ComparisonData) {
 
 function Comparison({ value }: { value: ComparisonData }) {
   return (
-    <section aria-label="Comparación" className="rounded-lg border p-2">
+    <section aria-label="Comparación" className="rounded-lg border border-border bg-muted/20 p-2.5">
       <h3 className="mb-1 font-semibold">Comparación</h3>
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-2">
         {value.periodos.map((item, index) => (
@@ -68,7 +68,7 @@ function Comparison({ value }: { value: ComparisonData }) {
 function Series({ value }: { value: SeriesData }) {
   const max = Math.max(0, ...value.puntos.map(({ total }) => Math.abs(Number(total))));
   return (
-    <section aria-label="Serie de ventas" className="rounded-lg border p-2">
+    <section aria-label="Serie de ventas" className="rounded-lg border border-border bg-muted/20 p-2.5">
       <h3 className="font-semibold">Ventas por día</h3>
       <p className="text-muted-foreground">{formatPeriod(value.periodo)}</p>
       {value.puntos.length === 0 ? <p>Sin ventas para mostrar.</p> : (
@@ -105,7 +105,7 @@ function splitRowText(text: string, rowCount: number | undefined) {
   return { summary: paragraphs.slice(0, -1).join("\n\n"), rows };
 }
 
-export function AdministrativeResponse({ result, text, rowCount }: {
+export const AdministrativeResponse = memo(function AdministrativeResponse({ result, text, rowCount }: {
   result: AdministrativeResult;
   text: string;
   rowCount?: number;
@@ -166,4 +166,4 @@ export function AdministrativeResponse({ result, text, rowCount }: {
       )}
     </>
   );
-}
+});
