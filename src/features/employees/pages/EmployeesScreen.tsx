@@ -2,17 +2,16 @@ import { normalizarTexto, ordenarPorRelevancia } from "@/shared/utils/names";
 import { SelectorBuscable } from "@/shared/components/panel/SearchableSelect";
 import { useState, useMemo, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeft, Briefcase, Lock, UserPlus, Users } from "lucide-react";
+import { Briefcase, Lock, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { ordenarPorIdDescendente } from "@/shared/utils/sortById";
 import { cambiarEstadoEmpleado, crearContratacion, crearEmpleado, editarEmpleado, reenviarInvitacion } from "@/shared/services/employeesService";
 import type { ApiErrorConEstado, CrearEmpleadoResponse } from "@/types/api";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
-import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
-import { DatosDetalle } from "@/shared/components/panel/DetailData";
+import { ColumnaDetalle, DatosDetalle, VentanaDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
@@ -808,25 +807,18 @@ export function GestionEmpleadosScreen({
   );
 
   // ── Detalle ──
-  if (detailItem) {
+  const ventanaDetalle = detailItem && (() => {
     const d = detailItem;
     const anteriores = detalleHistorial.slice(1);
     return (
-      <div className="pn-contenido pn-detalle">
-        <BotonRuta>
-          <BotonAccion icono={ArrowLeft} onClick={() => setDetailItem(null)}>Volver a la lista</BotonAccion>
-        </BotonRuta>
-        <div className="flex flex-wrap items-center gap-5 mb-1">
-          <Avatar e={d} tam={80} />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{d.nombre}</h1>
-              <EstadoTrabajo activo={d.activo} />
-            </div>
-            <p className="pn-seccion__ayuda" style={{ margin: "0.375rem 0 0" }}>{cargoTexto(d.rolIds)} · {contratoTexto(d).toLowerCase()}</p>
-          </div>
-        </div>
-        <div className="pn-detalle-empleado grid gap-4 mt-4 lg:grid-cols-2">
+      <VentanaDetalle
+        onCerrar={() => setDetailItem(null)}
+        antes={<Avatar e={d} tam={56} />}
+        titulo={d.nombre}
+        insignia={<EstadoTrabajo activo={d.activo} />}
+        subtitulo={<>{cargoTexto(d.rolIds)} · {contratoTexto(d).toLowerCase()}</>}
+      >
+        <ColumnaDetalle>
           <SeccionFormulario titulo="Sus datos">
             <DatosDetalle datos={[
               { etiqueta: "Documento", valor: documentoLegible(d.tipoDocumento, d.numeroDocumento) },
@@ -845,7 +837,8 @@ export function GestionEmpleadosScreen({
               { etiqueta: "Termina", valor: d.fechaFinal ? fechaLarga(d.fechaFinal) : "Sin fecha de fin" },
             ]} />
           </SeccionFormulario>
-          <div className="lg:col-span-2">
+        </ColumnaDetalle>
+        <ColumnaDetalle>
           <SeccionFormulario titulo="Contratos anteriores">
             {anteriores.length === 0 ? (
               <p className="pn-seccion__ayuda">Todavía no tiene contratos anteriores.</p>
@@ -870,13 +863,10 @@ export function GestionEmpleadosScreen({
               </div>
             )}
           </SeccionFormulario>
-          </div>
-        </div>
-        {dialogos}
-        {formularios}
-      </div>
+        </ColumnaDetalle>
+      </VentanaDetalle>
     );
-  }
+  })();
 
   // ── Lista ──
   return (
@@ -969,6 +959,7 @@ export function GestionEmpleadosScreen({
           ))
         )}
       </HojaListado>
+      {ventanaDetalle}
       {dialogos}
       {formularios}
     </div>

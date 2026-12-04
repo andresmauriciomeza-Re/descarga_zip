@@ -33,6 +33,7 @@ import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill, type TonoPill } from "@/shared/components/panel/StatusPill";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
+import { ColumnaDetalle, VentanaDetalle } from "@/shared/components/panel/DetailData";
 import { HojaListado, TarjetaFila } from "@/shared/components/panel/RowCard";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 
@@ -515,7 +516,7 @@ export function SuppliersScreen({
   }
 
   // ── Detalle de un proveedor ──
-  if (detailItem) {
+  const ventanaDetalle = detailItem && (() => {
     const s = detailItem;
     const apagado = s.estado === "inactivo";
     const pedidos = ordenes
@@ -523,21 +524,19 @@ export function SuppliersScreen({
       .sort((a, b) => b.fecha.localeCompare(a.fecha))
       .slice(0, 5);
     return (
-      <div className="pn-contenido">
-        <div className="pn-recuadro-marco">
-          <div className="mb-3">
-            <BotonAccion icono={ArrowLeft} onClick={() => setDetailItem(null)}>Volver a la lista</BotonAccion>
-          </div>
-          <div className="pn-recuadro">
-
-            <div className="flex flex-wrap items-center gap-3 mb-6">
-              <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{s.nombre}</h1>
-              <EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Apagado" : "Activo"}</EstadoPill>
-              <TipoPersonaSelector comoEtiqueta valor={s.tipoPersona ?? ""} />
-            </div>
-
-            <DetalleContenido s={s} />
-
+      <VentanaDetalle
+        onCerrar={() => setDetailItem(null)}
+        titulo={s.nombre}
+        insignia={<>
+          <EstadoPill tono={apagado ? "gris" : "verde"}>{apagado ? "Apagado" : "Activo"}</EstadoPill>
+          <TipoPersonaSelector comoEtiqueta valor={s.tipoPersona ?? ""} />
+        </>}
+      >
+        <ColumnaDetalle>
+          <DetalleContenido s={s} parte="datos" />
+        </ColumnaDetalle>
+        <ColumnaDetalle>
+          <DetalleContenido s={s} parte="contacto" />
             {pedidos.length > 0 && (
                 <SeccionFormulario plano titulo="Últimos pedidos">
                   <div className="pn-permisos">
@@ -552,12 +551,10 @@ export function SuppliersScreen({
                   </div>
                 </SeccionFormulario>
             )}
-          </div>
-        </div>
-        {dialogos}
-      </div>
+        </ColumnaDetalle>
+      </VentanaDetalle>
     );
-  }
+  })();
 
   // ── Lista ──
   return (
@@ -634,6 +631,7 @@ export function SuppliersScreen({
           })
         )}
       </HojaListado>
+      {ventanaDetalle}
       {dialogos}
     </div>
   );

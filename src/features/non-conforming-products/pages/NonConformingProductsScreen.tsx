@@ -12,7 +12,7 @@ import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
-import { DatosDetalle } from "@/shared/components/panel/DetailData";
+import { ColumnaDetalle, DatosDetalle, VentanaDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
@@ -876,19 +876,13 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
 
       {/* ── Ver el reporte ── */}
       {viewItem && (
-        <Dialog.Root open onOpenChange={(a) => { if (!a) setViewItem(null); }}>
-          <Dialog.Portal>
-            <Dialog.Overlay className="pn-dialogo-fondo" />
-            <Dialog.Content className="pn-modal pn-modal--medio" aria-describedby={undefined} style={{ width: "min(96vw, 56.25rem)" }} onInteractOutside={e => e.preventDefault()}>
-              <DevolverFoco />
-              <div className="pn-modal__cab">
-                <Dialog.Title className="pn-modal__titulo">Reporte N.° {viewItem.id} · {viewItem.nombre}</Dialog.Title>
-                <EstadoPill tono={viewItem.estado === "Pendiente" ? "ambar" : "verde"}>{viewItem.estado === "Pendiente" ? "Falta completar" : "Cerrado"}</EstadoPill>
-              </div>
-              <p className="pn-seccion__ayuda" style={{ marginTop: "-0.5rem" }}>
-                {ORIGEN_TXT[viewItem.tipo]} · {origenPill(viewItem)} · {fechaCorta(viewItem.fechaRegistro)}
-              </p>
-              <div className="grid gap-4">
+        <VentanaDetalle
+          onCerrar={() => setViewItem(null)}
+          titulo={<>Reporte N.° {viewItem.id} · {viewItem.nombre}</>}
+          insignia={<EstadoPill tono={viewItem.estado === "Pendiente" ? "ambar" : "verde"}>{viewItem.estado === "Pendiente" ? "Falta completar" : "Cerrado"}</EstadoPill>}
+          subtitulo={<>{ORIGEN_TXT[viewItem.tipo]} · {origenPill(viewItem)} · {fechaCorta(viewItem.fechaRegistro)}</>}
+        >
+          <ColumnaDetalle>
                 <SeccionFormulario titulo="Qué pasó">
                   <DatosDetalle datos={[
                     { etiqueta: "De dónde viene", valor: ORIGEN_TXT[viewItem.tipo] },
@@ -904,6 +898,8 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                     {viewItem.descripcionProblema || "Sin descripción"}
                   </div>
                 </SeccionFormulario>
+          </ColumnaDetalle>
+          <ColumnaDetalle>
                 <SeccionFormulario titulo="Cómo se solucionó">
                   {viewItem.estado === "Pendiente" ? (
                     <p className="pn-seccion__ayuda" style={{ margin: 0 }}>Pendiente: todavía falta escribir qué se hizo.</p>
@@ -917,16 +913,11 @@ export function ProductosPerecederosScreen({ ventasSugeridas, insumos, productos
                 </SeccionFormulario>
                 <SeccionFormulario titulo="Foto">
                   {viewItem.evidencia
-                    ? <img src={viewItem.evidencia} alt="Foto del reporte" style={{ maxWidth: "100%", maxHeight: "26.25rem", borderRadius: "1rem", border: "2px solid var(--borde-suave)" }} />
+                    ? <img src={viewItem.evidencia} alt="Foto del reporte" style={{ maxWidth: "100%", maxHeight: "16rem", borderRadius: "1rem", border: "2px solid var(--borde-suave)" }} />
                     : <p className="pn-seccion__ayuda" style={{ margin: 0 }}>Sin foto</p>}
                 </SeccionFormulario>
-              </div>
-              <div className="pn-dialogo__botones" style={{ marginTop: "1.125rem", justifyContent: "flex-start" }}>
-                <BotonAccion variante="oscuro" onClick={() => setViewItem(null)}>Cerrar</BotonAccion>
-              </div>
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+          </ColumnaDetalle>
+        </VentanaDetalle>
       )}
 
       {/* ── Reportar algo que salió mal / cambiar un reporte ── */}

@@ -36,15 +36,6 @@ body:has([data-panel-texto-grande]) {
 .pn-contenido { padding: 1.75rem 2rem 3rem; }
 /* Pantallas de detalle: centradas y con el mismo ancho máximo. */
 .pn-detalle { width: 100%; max-width: 68.75rem; margin-inline: auto; }
-/* Detalle de empleado en escritorio: datos e historial a dos columnas, para
-   verlo sin scroll en 1366×768. */
-@media (min-width: 821px) {
-  .pn-detalle-empleado .pn-seccion { padding: 1rem 1.25rem; }
-  .pn-detalle-empleado .pn-seccion h2 { margin-bottom: 0.75rem; }
-  .pn-detalle-empleado :is(.pn-datos, .pn-permisos) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; }
-  .pn-detalle-empleado .pn-permisos__fila { min-height: 2.75rem; font-size: 1rem; }
-}
-
 /* ── Botón de acción ── */
 .pn-boton {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.625rem;
@@ -790,14 +781,47 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
   .pn-prod__cols td:last-child > * { flex-wrap: wrap; }
 }
 
+/* ═══════════ Ventana de «Ver detalle» (VentanaDetalle) ═══════════ */
+.pn-ventana-detalle__titulo { font: 600 1.625rem/1.2 var(--font-titulo); margin: 0; overflow-wrap: anywhere; }
+.pn-ventana-detalle__subtitulo { font-size: 1.125rem; color: var(--gris-texto); margin: 0.375rem 0 0; overflow-wrap: anywhere; }
+.pn-ventana-detalle__cuerpo { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; padding: 0.75rem 1.25rem; }
+.pn-ventana-detalle__col { display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; }
+.pn-ventana-detalle__col > * { flex: none; }
+.pn-orden table :is(th, td) { padding: 0.375rem 0.75rem; }
+.pn-ventana-detalle :is(thead, th) { text-transform: none; letter-spacing: normal; }
+.pn-ventana-detalle .pn-pill { white-space: nowrap; }
+.pn-ventana-detalle .pn-seccion { padding: 0.875rem 1.125rem; min-width: 0; }
+.pn-ventana-detalle .pn-seccion h2 { font-size: var(--pn-texto-subseccion); margin-bottom: 0.625rem; }
+.pn-ventana-detalle .pn-seccion--plana { padding: 0.75rem 0; }
+.pn-ventana-detalle .pn-seccion--plana:first-child { border-top: 0; padding-top: 0; }
+.pn-ventana-detalle .pn-datos { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 0.625rem 1rem; }
+.pn-ventana-detalle .pn-permisos__fila { min-height: 2.75rem; padding-block: 0.375rem; font-size: 1rem; overflow-wrap: anywhere; }
+.pn-ventana-detalle .pn-dialogo__caja { margin: 0; }
+@media (min-width: 1024px) {
+  .pn-ventana-detalle__cuerpo--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; }
+  .pn-ventana-detalle__cuerpo--dos > .pn-ventana-detalle__col { min-height: 0; overflow-y: auto; }
+}
+@media (max-width: 820px) {
+  .pn-ventana-fondo { padding: 0; }
+  .pn-ventana-detalle { max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+  .pn-ventana-detalle__cuerpo { padding: 0.75rem 0.875rem; }
+}
+
+/* Detalle de una orden de compra: renglones en dos líneas e historial compacto. */
+.pn-ventana-detalle .pn-oc-linea { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.125rem 0.75rem; }
+.pn-oc-linea > :nth-child(even) { justify-self: end; text-align: right; }
+.pn-oc-total { font: 600 1.375rem var(--font-titulo); margin: 0.625rem 0 0; text-align: right; }
+.pn-ventana-detalle .pn-historial li { padding-bottom: 0.5rem; }
+.pn-ventana-detalle .pn-historial__titulo { font-size: 1rem; }
+@media (min-width: 1024px) {
+  /* El total queda fijo; si la lista es larga, se desplaza solo ella. */
+  .pn-oc-pedido > .pn-seccion { flex: 0 1 auto; min-height: 12rem; display: flex; flex-direction: column; }
+  .pn-oc-pedido .pn-oc-lista { min-height: 0; overflow-y: auto; align-content: start; }
+}
+
 /* ═══════════ Ver la orden de producción ═══════════ */
-.pn-orden__cuerpo { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 0.75rem 1.25rem; }
-.pn-orden__col { display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; }
-.pn-orden__col > * { flex: none; }
 .pn-orden__col > .pn-pasos { padding: 0.5rem 0.875rem; }
 .pn-orden__fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 0.5rem 1rem; }
-.pn-orden table :is(th, td) { padding: 0.375rem 0.75rem; }
-.pn-orden .pn-pill { white-space: nowrap; }
 .pn-orden .pn-insumos__fila { grid-template-columns: minmax(0, 1fr) 6rem 6rem 11rem; }
 .pn-orden .pn-insumos__fila > :first-child { grid-column: auto; white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
@@ -811,10 +835,8 @@ html:has(.pn-pagina-con-barra) { scroll-padding: 5.5rem 0 9rem; }
 .pn-orden__extras > :not(summary) { margin-top: 0.625rem; }
 /* Al desplegarlos en una preparación, ocupan el lugar de la tabla. */
 .pn-orden__col:has(> .pn-orden__extras[open]) > .pn-orden__insumos { display: none; }
-/* Dos columnas: el modal no hace scroll; la lista de insumos sí, si es larga. */
+/* Dos columnas: la lista de insumos tiene su propio scroll si es larga. */
 @media (min-width: 1024px) {
-  .pn-orden__cuerpo { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
-  .pn-orden__col { min-height: 0; overflow-y: auto; }
   .pn-orden__col > .pn-orden__insumos { flex: 1 1 11rem; min-height: 9rem; overflow-y: auto; }
   .pn-orden .pn-insumos__tabla { overflow: visible; }
   .pn-orden .pn-insumos__cab { position: sticky; top: 0; z-index: 1; background: var(--muted); }

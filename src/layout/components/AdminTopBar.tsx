@@ -41,6 +41,7 @@ export function AdminTopBar({
     access: "Gestión de acceso",
     perecederos: "Productos no conformes",
     "orden-compra": "Orden de Compra",
+    "orden-detalle": "Orden de Compra",
     "nueva-orden-compra": ordenAEditar ? "Cambiar el pedido" : "Hacer un pedido",
     "gestion-compra": "Gestión de Compras",
     "nueva-compra": "Anotar una factura",
@@ -66,7 +67,7 @@ export function AdminTopBar({
   const moduloNombre = (() => {
     if (current === homeScreen) return undefined;
     const clave: Screen =
-      current === "nueva-orden-compra" ? "orden-compra"
+      current === "nueva-orden-compra" || current === "orden-detalle" || current === "recepcion-compra" ? "orden-compra"
         : current === "nueva-compra" ? "gestion-compra"
           : current;
     const sec = NAV_SECTIONS.find((s) =>

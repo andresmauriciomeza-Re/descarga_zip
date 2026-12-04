@@ -2,13 +2,10 @@ import { type OrdenCompra, type GestionCompra, type OrdenItem, calcTotal, type E
 import { useState, useMemo } from "react";
 import { formatearFechaHora } from "@/shared/utils/time";
 import { type TonoPill, EstadoPill } from "@/shared/components/panel/StatusPill";
-import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
-import { BotonAccion } from "@/shared/components/buttons/ActionButton";
-import { ArrowLeft } from "lucide-react";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
 import { etiquetaModoIvaSimple } from "@/features/purchases/services/vat";
 import { esEmpaque, etiquetaPresentacion } from "@/shared/utils/units";
-import { DatosDetalle, Historial } from "@/shared/components/panel/DetailData";
+import { ColumnaDetalle, DatosDetalle, Historial, VentanaDetalle } from "@/shared/components/panel/DetailData";
 
 export function OrdenDetallePageContenido({
   orden,
@@ -62,47 +59,41 @@ export function OrdenDetallePageContenido({
   const filasFactura = (items: OrdenItem[], noPedido: boolean) => (
     <div className="pn-permisos">
       {items.map(item => (
-        <div key={item.rowId} className="pn-permisos__fila" style={{ gridTemplateColumns: "minmax(0,2fr) minmax(0,2fr) auto auto" }}>
+        <div key={item.rowId} className="pn-permisos__fila pn-oc-linea">
           <strong>{item.nombre}</strong>
+          <strong>{fmtCOP(totalLineaOrden(item))}</strong>
           <span>{item.cantidad} {item.unidad} · {fmtCOP(item.costoUnitario)}</span>
           {noPedido ? <EstadoPill tono="ambar">No se pidió</EstadoPill> : <span />}
-          <strong>{fmtCOP(totalLineaOrden(item))}</strong>
         </div>
       ))}
     </div>
   );
 
   return (
-    <div className="pn-contenido pn-detalle">
-      <BotonRuta>
-        <BotonAccion icono={ArrowLeft} onClick={onBack}>Volver a la lista</BotonAccion>
-      </BotonRuta>
-
-      <div className="flex flex-wrap items-center gap-3 mb-1">
-        <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0 }}>Orden de compra #{numero}</h1>
-        <EstadoPill tono={tonoEstado[orden.estado]}>{orden.estado}</EstadoPill>
-      </div>
-      <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>
-        {orden.proveedor} · {orden.fecha} · {orden.estado} el {fechaEstado}
-      </p>
-      {orden.estado === "Anulado" && orden.motivoAnulacion && (
-        <div className="pn-dialogo__caja pn-dialogo__caja--ambar">
-          <strong>Por qué se anuló:</strong>
-          {orden.motivoAnulacion}
-        </div>
-      )}
-
-      <div className="grid gap-5">
+    <VentanaDetalle
+      onCerrar={onBack}
+      titulo={<>Orden de compra #{numero}</>}
+      insignia={<EstadoPill tono={tonoEstado[orden.estado]}>{orden.estado}</EstadoPill>}
+      subtitulo={<>{orden.proveedor} · {orden.fecha} · {orden.estado} el {fechaEstado}</>}
+    >
+      <ColumnaDetalle className="pn-oc-pedido">
+        {orden.estado === "Anulado" && orden.motivoAnulacion && (
+          <div className="pn-dialogo__caja pn-dialogo__caja--ambar">
+            <strong>Por qué se anuló:</strong>
+            {orden.motivoAnulacion}
+          </div>
+        )}
         <SeccionFormulario titulo="Qué se pidió">
-          <div className="pn-permisos">
+          <div className="pn-permisos pn-oc-lista">
             {orden.items.map(item => {
               const facturado = item.facturado ?? insumosFacturados.has(item.idInsumo);
               return (
-                <div key={item.rowId} className="pn-permisos__fila" style={{ gridTemplateColumns: "minmax(0,2fr) minmax(0,2fr) auto auto" }}>
+                <div key={item.rowId} className="pn-permisos__fila pn-oc-linea">
                   <div>
                     <strong>{item.nombre}</strong>
                     <div style={{ fontSize: "1rem", color: "var(--gris-texto)" }}>{etiquetaModoIvaSimple(item.modoIva ?? "incluido")}</div>
                   </div>
+                  <strong>{fmtCOP(item.subtotal ?? item.cantidad * item.precioUnitario)}</strong>
                   <span>
                     {item.cantidad}
                     {esEmpaque(item.unidad)
@@ -111,16 +102,17 @@ export function OrdenDetallePageContenido({
                     {" · "}{fmtCOP(item.precioUnitario)}
                   </span>
                   <EstadoPill tono={facturado ? "verde" : "ambar"}>{facturado ? "Completo" : "Falta"}</EstadoPill>
-                  <strong>{fmtCOP(item.subtotal ?? item.cantidad * item.precioUnitario)}</strong>
                 </div>
               );
             })}
           </div>
-          <p className="tabular-nums" style={{ font: "600 1.625rem var(--font-titulo)", margin: "1rem 0 0", textAlign: "right" }}>
+          <p className="pn-oc-total tabular-nums">
             Total con IVA: {fmtCOP(orden.total ?? calcTotal(orden.items))}
           </p>
         </SeccionFormulario>
+      </ColumnaDetalle>
 
+      <ColumnaDetalle>
         <SeccionFormulario titulo="Facturas">
           {facturas.length === 0 ? (
             <p className="pn-seccion__ayuda">Todavía no hay facturas de esta orden.</p>
@@ -163,7 +155,7 @@ export function OrdenDetallePageContenido({
                       </p>
                     </div>
                   )}
-                  <p className="tabular-nums" style={{ font: "600 1.625rem var(--font-titulo)", margin: 0, textAlign: "right" }}>
+                  <p className="pn-oc-total tabular-nums" style={{ margin: 0 }}>
                     Total pagado: {fmtCOP(totalPagado)}
                   </p>
                 </div>
@@ -183,7 +175,7 @@ export function OrdenDetallePageContenido({
             />
           </SeccionFormulario>
         )}
-      </div>
-    </div>
+      </ColumnaDetalle>
+    </VentanaDetalle>
   );
 }
