@@ -1,6 +1,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bot, UserRound, LoaderCircle, AlertCircle } from "lucide-react";
+import { Bot, UserRound, LoaderCircle, AlertCircle, LockKeyhole } from "lucide-react";
+import type { AccesosMap } from "@/features/roles/utils/roles";
+import type { Screen } from "@/shared/utils/screen";
 import type { ChatMessage } from "../hooks/useChatbot";
 import { AdministrativeResponse } from "./ChatbotAdministrativeResponse";
 import ChatbotFollowUp from "./ChatbotFollowUp";
@@ -13,6 +15,11 @@ interface ChatbotMessagesProps {
   children?: ReactNode;
   operation: string;
   followUp?: (question: string) => void;
+  access: AccesosMap;
+  accessKey: string;
+  sessionToken?: string;
+  downloadDisabled: boolean;
+  navigateTo?: (screen: Screen) => void;
   renderOrder: {
     activeOrder?: string;
     proposalStatus: Record<string, string>;
@@ -31,6 +38,11 @@ export default function ChatbotMessages({
   children,
   operation,
   followUp,
+  access,
+  accessKey,
+  sessionToken,
+  downloadDisabled,
+  navigateTo,
   renderOrder,
 }: ChatbotMessagesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -85,6 +97,7 @@ export default function ChatbotMessages({
           const proposal = order?.estado === "validada" ? order : undefined;
           const active = message.id === renderOrder.activeOrder;
           const hasCard = !!(message.result || message.receipt || order);
+          const currentAccess = message.resultAccess === accessKey;
 
           return (
             <div
@@ -131,17 +144,17 @@ export default function ChatbotMessages({
                         : "rounded-tl-sm border border-border bg-background text-foreground"
                     }
                     ${
-                      message.kind === "error"
+                      message.kind === "error" || message.kind === "report-error"
                         ? "border-destructive/40 bg-destructive/5"
                         : ""
                     }
                   `}
                 >
-                  {message.kind === "error" && (
+                  {(message.kind === "error" || message.kind === "report-error") && (
                     <div className="mb-2 flex items-center gap-2 text-destructive">
                       <AlertCircle size={18} aria-hidden="true" />
                       <span className="font-medium">
-                        Aviso
+                        {message.kind === "report-error" ? "Error de generación" : "Aviso"}
                       </span>
                     </div>
                   )}
@@ -149,7 +162,12 @@ export default function ChatbotMessages({
                   {message.kind === "clarification" && !order && (
                     <p className="mb-1 text-xs font-semibold text-primary">Aclaración</p>
                   )}
-                  {message.kind === "refused" && (
+                  {message.kind === "permission" && (
+                    <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-primary">
+                      <LockKeyhole aria-hidden="true" className="size-4 shrink-0" /> Permisos insuficientes
+                    </p>
+                  )}
+                  {message.kind === "refused" && !message.result?.restriccion && (
                     <p className="mb-1 text-xs font-semibold text-muted-foreground">Solicitud rechazada</p>
                   )}
                   {message.kind === "uncertain" && (
@@ -169,7 +187,9 @@ export default function ChatbotMessages({
                   ) : (
                     <>
                       {message.result ? (
-                        <AdministrativeResponse result={message.result} text={message.content} rowCount={message.rowCount} />
+                        <AdministrativeResponse result={message.result} text={message.content} rowCount={message.rowCount}
+                          access={access} currentAccess={currentAccess} navigateTo={navigateTo}
+                          sessionToken={sessionToken} downloadDisabled={downloadDisabled} />
                       ) : <ChatbotResponseText text={message.content} rowCount={message.rowCount} />}
                       {order?.estado === "borrador" && (
                         <OrderDraft draft={order} enabled={active && renderOrder.enabled}
@@ -179,7 +199,7 @@ export default function ChatbotMessages({
                   )}
                 </div>
 
-                {index === messages.length - 1 && followUp && message.result && (
+                {index === messages.length - 1 && followUp && message.result && currentAccess && (
                   <ChatbotFollowUp items={message.result.sugerencias} disabled={isLoading} onSelect={followUp} />
                 )}
                 {message.kind !== "welcome" && (

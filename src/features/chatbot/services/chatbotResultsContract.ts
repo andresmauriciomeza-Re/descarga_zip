@@ -1,4 +1,5 @@
 import { isRecord } from "./chatbotOrderContract";
+import { readGuide, readReport, readRestriction } from "./chatbotSupportContract";
 
 const text = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 const number = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -100,17 +101,23 @@ function suggestion(value: unknown) {
 }
 
 export function readAdministrativeResult(value: unknown, type: string) {
-  if (!isRecord(value) || (type !== "success" && type !== "clarification" && type !== "empty")) return;
+  if (!isRecord(value)) return;
+  const restriccion = readRestriction(value.restriccion);
+  const isResult = type === "success" || type === "clarification" || type === "empty";
+  if (!isResult && !restriccion) return;
   const candidates = type === "clarification" && value.estado === undefined
     ? readArray(value.alternativas, (name) => text(name) && name.length <= 300 ? name : undefined, 5)
     : undefined;
-  const suggestions = readArray(value.sugerencias, suggestion, 3);
+  const suggestions = isResult ? readArray(value.sugerencias, suggestion, 3) : undefined;
   const seen = new Set<string>();
   const result = {
-    tabla: table(value.tabla),
-    indicadores: readArray(value.indicadores, indicator),
-    comparacion: comparison(value.comparacion),
-    serie: series(value.serie),
+    tabla: isResult ? table(value.tabla) : undefined,
+    indicadores: isResult ? readArray(value.indicadores, indicator) : undefined,
+    comparacion: isResult ? comparison(value.comparacion) : undefined,
+    serie: isResult ? series(value.serie) : undefined,
+    reporte: type === "success" || type === "empty" ? readReport(value.reporte) : undefined,
+    guia: isResult ? readGuide(value.guia) : undefined,
+    restriccion,
     sugerencias: [...(suggestions ?? []), ...(candidates ?? []).map((name) => ({
       etiqueta: name, pregunta: '"' + name + '"',
     }))].filter(({ pregunta }) => {
@@ -120,7 +127,8 @@ export function readAdministrativeResult(value: unknown, type: string) {
       return true;
     }),
   };
-  if (result.tabla || result.indicadores?.length || result.comparacion || result.serie || result.sugerencias.length) {
+  if (result.tabla || result.indicadores?.length || result.comparacion || result.serie ||
+      result.reporte || result.guia || result.restriccion || result.sugerencias.length) {
     return result;
   }
 }

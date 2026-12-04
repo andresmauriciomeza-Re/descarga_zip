@@ -2,6 +2,7 @@ import { isRecord, isUuid, readOrderTurn, readReceipt, type OrderTurn } from "./
 import { readAdministrativeResult, type AdministrativeResult } from "./chatbotResultsContract";
 import { isAxiosError, type AxiosResponse } from "axios";
 import api from "@/shared/services/api";
+import { isReportDownload, MAX_REPORT_BYTES, XLSX_MIME, type ChatbotReport } from "./chatbotSupportContract";
 
 const CHATBOT_BASE = "/api/chatbot";
 export const CHATBOT_MAX_QUESTION_LENGTH = 500;
@@ -27,6 +28,7 @@ interface ChatbotMessage {
 
 interface ChatbotResponse extends ChatbotMessage {
   conversationId?: ConversationId;
+  reason?: "sin_permiso";
   order?: OrderTurn;
   result?: AdministrativeResult;
   requestId?: string;
@@ -103,16 +105,20 @@ export async function sendChatbotQuestion(
     if (status === 400 || status === 403) {
       return {
         type: "error",
+        reason: status === 403 ? "sin_permiso" : undefined,
         message: isChatbotMessage(responseBody) && responseBody.type === "error" ? responseBody.message : httpErrorMessages[status],
         requestId,
       };
     }
 
+    const code = readErrorCode(responseBody);
+    const reportError = code === "REPORTE_GENERACION" || code === "REPORTE_TAMANO" || code === "REPORTE_CUPO";
     throw new ChatbotApiError(
+      (reportError && isChatbotMessage(responseBody) ? responseBody.message : undefined) ??
       httpErrorMessages[status ?? (cause.code === "ECONNABORTED" || cause.code === "ETIMEDOUT" ? 504 : 0)] ??
         "No se pudo consultar al asistente en este momento. Vuelve a intentarlo.",
       status,
-      undefined,
+      code,
       requestId,
     );
   }
@@ -137,6 +143,7 @@ function parseResponse(
   const rows = isRecord(body.data) ? body.data.rows : undefined;
   return {
     type: body.type,
+    reason: body.type === "error" && body.reason === "sin_permiso" ? body.reason : undefined,
     requestId,
     message: body.message,
     conversationId,
@@ -144,6 +151,54 @@ function parseResponse(
     result: order ? undefined : readAdministrativeResult(body.data, body.type),
     data: body.type === "success" && Array.isArray(rows) && rows.every(isRecord) ? { rows } : undefined,
   };
+}
+
+function readErrorCode(body: unknown): string | undefined {
+  if (isRecord(body) && isRecord(body.error) && typeof body.error.code === "string") return body.error.code;
+}
+
+const downloadErrorMessages: Partial<Record<number, string>> = {
+  401: httpErrorMessages[401],
+  403: "No tienes permiso para descargar el reporte.",
+  404: "El reporte ya no está disponible.",
+  429: "Se alcanzó el límite de solicitudes. Vuelve a intentarlo en unos momentos.",
+  504: "La descarga tardó demasiado. Vuelve a intentarlo.",
+};
+
+export async function downloadChatbotReport(report: ChatbotReport, sessionToken: string, signal: AbortSignal) {
+  if (!isReportDownload(report.id, report.descarga)) throw new ChatbotApiError(invalidResponse);
+  let response: AxiosResponse<Blob>;
+  try {
+    response = await api.get<Blob>(chatbotPath(report.descarga.slice(CHATBOT_BASE.length)), {
+      sessionToken, signal, timeout: REQUEST_TIMEOUT, responseType: "blob",
+    });
+  } catch (error) {
+    const cause = error instanceof Error && "cause" in error ? error.cause : error;
+    if (!isAxiosError(cause) || signal.aborted) throw error;
+    const status = cause.response?.status;
+    const data: unknown = cause.response?.data;
+    let body: unknown;
+    if (data instanceof Blob && data.size <= 16 * 1024 && data.type.startsWith("application/json")) {
+      try {
+        body = JSON.parse(await data.text());
+      } catch {
+        // El estado HTTP sigue disponible si el servidor no envía JSON válido.
+      }
+    }
+    const message = isChatbotMessage(body) && body.type === "error" ? body.message : undefined;
+    throw new ChatbotApiError(message ?? downloadErrorMessages[status ?? 0] ??
+      "No se pudo descargar el reporte. Vuelve a intentarlo.", status,
+      readErrorCode(body), readRequestId(cause.response?.headers));
+  }
+
+  const { data, status, headers } = response;
+  if (status === 200 && data instanceof Blob && data.type === XLSX_MIME &&
+      data.size >= 4 && data.size <= MAX_REPORT_BYTES &&
+      (report.tamanoBytes === undefined || report.tamanoBytes === data.size)) {
+    const signature = new DataView(await data.slice(0, 4).arrayBuffer());
+    if (signature.getUint32(0) === 0x504b0304) return data;
+  }
+  throw new ChatbotApiError("El servidor no devolvió un archivo Excel válido.", status, undefined, readRequestId(headers));
 }
 
 function orderPath(conversationId: ConversationId, proposalId: string) {
@@ -164,8 +219,7 @@ async function orderRequest<T>(request: () => Promise<T>): Promise<T> {
     if (!isAxiosError(cause)) throw error;
     const status = cause.response?.status;
     const body: unknown = cause.response?.data;
-    const code = isRecord(body) && isRecord(body.error) && typeof body.error.code === "string"
-      ? body.error.code : undefined;
+    const code = readErrorCode(body);
     throw new ChatbotApiError(
       code === "PROPUESTA_DESACTUALIZADA"
         ? "La disponibilidad o los precios cambiaron. Prepara otra propuesta."
