@@ -3,10 +3,9 @@ import { AnimatePresence } from "motion/react";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeft as IconoVolver, Tag as IconoTag } from "lucide-react";
+import { Tag as IconoTag } from "lucide-react";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
-import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { BarraFiltros } from "@/shared/components/panel/FilterChips";
 import { CampoFormulario, Asterisco, LeyendaObligatorio } from "@/shared/components/panel/FormField";
@@ -17,6 +16,7 @@ import { OpcionesBotones } from "@/shared/components/buttons/OptionButtons";
 import { HojaListado, TarjetaFila, TextoRecortado } from "@/shared/components/panel/RowCard";
 import { PaginadorGrande } from "@/shared/components/panel/LargePaginator";
 import { SeccionFormulario } from "@/shared/components/panel/FormSection";
+import { ColumnaDetalle, VentanaDetalle } from "@/shared/components/panel/DetailData";
 import { VacioEstado, SinResultados, EsqueletoTarjetas } from "@/shared/components/panel/EmptyState";
 import { MensajeError } from "@/shared/components/FormInputs";
 import { ConfirmDeleteModal } from "@/shared/components/ConfirmDeleteModal";
@@ -492,27 +492,26 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
   );
 
   // ── Detalle ──
-  if (detailItem) {
+  const ventanaDetalle = detailItem && (() => {
     const c = categorias.find(x => x.id === detailItem.id) ?? detailItem;
     return (
-      <div className="pn-contenido pn-detalle">
-        <BotonRuta>
-          <BotonAccion icono={IconoVolver} onClick={() => setDetailItem(null)}>Volver a la lista</BotonAccion>
-        </BotonRuta>
-        <div className="flex flex-wrap items-center gap-4 mb-2">
-          <span aria-hidden="true" style={{ fontSize: "4rem", lineHeight: 1 }}>{c.icono}</span>
-          <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0 }}>Categoría: {c.nombre}</h1>
-          <PillEstado c={c} />
-        </div>
-        <p className="pn-seccion__ayuda" style={{ marginBottom: "1.25rem" }}>{c.descripcion?.trim() || "Todavía no tiene descripción"}</p>
-        <SeccionFormulario titulo="Sus productos">
-          <p style={{ fontSize: "1.375rem", fontWeight: 600, margin: 0 }}>{cuentaMenu(c)}</p>
-          <p className="pn-seccion__ayuda" style={{ margin: "0.5rem 0 0" }}>Para ver y cambiar cada producto, entra a Productos.</p>
-        </SeccionFormulario>
-        {dialogos}
-      </div>
+      <VentanaDetalle
+        unaColumna
+        onCerrar={() => setDetailItem(null)}
+        antes={<span aria-hidden="true" style={{ fontSize: "3rem", lineHeight: 1 }}>{c.icono}</span>}
+        titulo={<>Categoría: {c.nombre}</>}
+        insignia={<PillEstado c={c} />}
+        subtitulo={c.descripcion?.trim() || "Todavía no tiene descripción"}
+      >
+        <ColumnaDetalle>
+          <SeccionFormulario titulo="Sus productos">
+            <p style={{ fontSize: "1.375rem", fontWeight: 600, margin: 0 }}>{cuentaMenu(c)}</p>
+            <p className="pn-seccion__ayuda" style={{ margin: "0.5rem 0 0" }}>Para ver y cambiar cada producto, entra a Productos.</p>
+          </SeccionFormulario>
+        </ColumnaDetalle>
+      </VentanaDetalle>
     );
-  }
+  })();
 
   // ── Lista ──
   return (
@@ -586,6 +585,7 @@ export function CategoriaProductoScreen({ categorias, cargando = false, errorCar
           <p className="pn-nota">Si apagas una categoría, sus productos se esconden del menú de la página. No se borra nada.</p>
         </>
       )}
+      {ventanaDetalle}
       {dialogos}
     </div>
   );

@@ -3,14 +3,13 @@ import type { Venta } from "@/features/sales/utils/sales";
 import { useIdioma } from "@/shared/i18n";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeft, UserPlus, Users } from "lucide-react";
+import { UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvisoBanner } from "@/shared/components/panel/NoticeBanner";
 import { BotonAccion, BotonIcono } from "@/shared/components/buttons/ActionButton";
-import { BotonRuta } from "@/shared/components/buttons/BreadcrumbButton";
 import { BuscadorGrande } from "@/shared/components/panel/LargeSearch";
 import { CampoFormulario, LeyendaObligatorio } from "@/shared/components/panel/FormField";
-import { DatosDetalle } from "@/shared/components/panel/DetailData";
+import { ColumnaDetalle, DatosDetalle, VentanaDetalle } from "@/shared/components/panel/DetailData";
 import { DialogoConfirmacion } from "@/shared/components/panel/ConfirmDialog";
 import { EncabezadoPagina } from "@/shared/components/panel/PageHeader";
 import { EstadoPill } from "@/shared/components/panel/StatusPill";
@@ -281,22 +280,17 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
   );
 
   // ── Detalle de un cliente ──
-  if (detailItem) {
+  const ventanaDetalle = detailItem && (() => {
     // La lista se recarga al cambiar el estado: se toma la versión más nueva.
     const c = clientes.find(x => x.id === detailItem.id) ?? detailItem;
     return (
-      <div className="pn-contenido pn-detalle">
-        <BotonRuta>
-          <BotonAccion icono={ArrowLeft} onClick={() => setDetailItem(null)}>Volver a la lista</BotonAccion>
-        </BotonRuta>
-        <div className="flex flex-wrap items-center gap-5 mb-6">
-          <Avatar c={c} tam={80} />
-          <div className="min-w-0">
-            <h1 style={{ font: "600 var(--pn-texto-pagina)/1.15 var(--font-titulo)", letterSpacing: "-0.01em", margin: 0, overflowWrap: "anywhere" }}>{c.nombre}</h1>
-            <div className="mt-2"><EstadoCompra activo={c.activo} /></div>
-          </div>
-        </div>
-        <div className="grid gap-5">
+      <VentanaDetalle
+        onCerrar={() => setDetailItem(null)}
+        antes={<Avatar c={c} tam={56} />}
+        titulo={c.nombre}
+        insignia={<EstadoCompra activo={c.activo} />}
+      >
+        <ColumnaDetalle>
           <SeccionFormulario titulo="Sus datos">
             <DatosDetalle datos={[
               { etiqueta: "Documento", valor: documentoLegible(c.tipoDocumento, c.numeroDocumento) },
@@ -304,17 +298,18 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
               { etiqueta: "Celular", valor: c.telefono || "—" },
             ]} />
           </SeccionFormulario>
+        </ColumnaDetalle>
+        <ColumnaDetalle>
           <SeccionFormulario titulo="Resumen">
             <DatosDetalle datos={[
               { etiqueta: "Pedidos hechos", valor: <span className="tabular-nums" style={{ font: "600 var(--pn-texto-cifra) var(--font-titulo)" }}>{c.pedidos}</span> },
             ]} />
-            {puedeVerPedidos && <HistorialPedidos key={c.id} clienteId={c.id} onVerPedido={onVerPedido} />}
+            {puedeVerPedidos && <HistorialPedidos key={c.id} clienteId={c.id} onVerPedido={onVerPedido && (venta => { setDetailItem(null); onVerPedido(venta); })} />}
           </SeccionFormulario>
-        </div>
-        {dialogoDesactivar}
-      </div>
+        </ColumnaDetalle>
+      </VentanaDetalle>
     );
-  }
+  })();
 
   // ── Lista ──
   return (
@@ -399,6 +394,7 @@ export function GestionClientesScreen({ canCreate = true, canEdit = true, puedeV
           ))
         )}
       </HojaListado>
+      {ventanaDetalle}
       {dialogoDesactivar}
       <DialogoConfirmacion
         abierto={!!deleteItem}
