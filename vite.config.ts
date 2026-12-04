@@ -53,7 +53,7 @@ export default defineConfig({
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,tsx,webp,woff2}', 'icons/*.png'],
         // Excel y el asistente se descargan al necesitarlos.
-        globIgnores: ['**/img/**', '**/vendor-excel-*.js', '**/Chatbot-*.js'],
+        globIgnores: ['**/img/**', '**/vendor-excel-*.js', '**/vendor-sheetjs-*.js', '**/Chatbot-*.js'],
         navigateFallback: '/index.html',
         // /legal/ son archivos estáticos: no deben responderse con index.html.
         navigateFallbackDenylist: [/^\/api\//, /^\/legal\//],
@@ -88,14 +88,14 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // Separa los vendors pesados en chunks propios para mejorar la
-        // caché y la descarga en paralelo. Conservador y sin catch-all
-        // genérico para evitar chunks circulares (p. ej. recharts↔vendor).
+        // Evita que una dependencia compartida arrastre las gráficas al inicio.
+        onlyExplicitManualChunks: true,
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return;
           const n = id.replace(/\\/g, '/');
           if (/node_modules\/(react|react-dom|scheduler)\//.test(n)) return 'vendor-react';
-          if (/node_modules\/(xlsx|exceljs|cfb|ssf|codepage)\//.test(n)) return 'vendor-excel';
+          if (/node_modules\/exceljs\//.test(n)) return 'vendor-excel';
+          if (/node_modules\/xlsx\//.test(n)) return 'vendor-sheetjs';
           if (/node_modules\/(recharts|victory-vendor|d3-)/.test(n)) return 'vendor-charts';
         },
       },
