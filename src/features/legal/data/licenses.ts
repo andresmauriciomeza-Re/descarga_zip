@@ -35,7 +35,7 @@ export const TABLA_FRONTEND: TablaDatos = {
     ["React Router", "7.18.7", "MIT", "https://github.com/remix-run/react-router/blob/main/LICENSE.md"],
     ["Radix UI (26 paquetes directos @radix-ui/react-*)", "1.1.2–2.2.6", "MIT", "https://github.com/radix-ui/primitives/blob/main/LICENSE"],
     ["Lucide React", "0.487.0", "ISC", "https://github.com/lucide-icons/lucide/blob/main/LICENSE"],
-    ["Axios", "1.20.0", "MIT", "https://github.com/axios/axios/blob/v1.x/LICENSE"],
+    ["Axios", "1.22.0", "MIT", "https://github.com/axios/axios/blob/v1.x/LICENSE"],
     ["Motion", "12.23.24", "MIT", "https://github.com/motiondivision/motion/blob/main/LICENSE.md"],
     ["Recharts", "2.15.2", "MIT", "https://github.com/recharts/recharts/blob/main/LICENSE"],
     ["React Hook Form", "7.55.0", "MIT", "https://github.com/react-hook-form/react-hook-form/blob/master/LICENSE"],
@@ -43,7 +43,7 @@ export const TABLA_FRONTEND: TablaDatos = {
     ["React Resizable Panels", "2.1.7", "MIT", "https://github.com/bvaughn/react-resizable-panels/blob/main/LICENSE.md"],
     ["Date-fns", "3.6.0", "MIT", "https://github.com/date-fns/date-fns/blob/v3.6.0/LICENSE.md"],
     ["ExcelJS", "4.4.0", "MIT", "https://github.com/exceljs/exceljs/blob/master/LICENSE"],
-    ["SheetJS (xlsx)", "0.18.5", "Apache 2.0", "https://github.com/SheetJS/sheetjs/blob/master/LICENSE"],
+    ["SheetJS (xlsx)", "0.20.3", "Apache 2.0", "https://docs.sheetjs.com/docs/miscellany/license/"],
     ["jsPDF", "4.2.1", "MIT", "https://github.com/parallax/jsPDF/blob/master/LICENSE"],
     ["jsPDF AutoTable", "5.0.8", "MIT", "https://github.com/simonbengtsson/jsPDF-AutoTable/blob/master/LICENSE.txt"],
     ["QRCode", "1.5.4", "MIT", "https://github.com/soldair/node-qrcode/blob/master/license"],
@@ -95,7 +95,7 @@ export const TABLA_HERRAMIENTAS: TablaDatos = {
   columnas: COLUMNAS_TECNOLOGIA,
   filas: [
     ["TypeScript", "7.0.2", "Apache 2.0", "https://github.com/microsoft/TypeScript/blob/main/LICENSE.txt"],
-    ["Vite", "6.3.5", "MIT", "https://github.com/vitejs/vite/blob/main/LICENSE"],
+    ["Vite", "6.4.6", "MIT", "https://github.com/vitejs/vite/blob/main/LICENSE"],
     ["Tailwind CSS", "4.1.12", "MIT", "https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE"],
     ["@vitejs/plugin-react", "4.7.0", "MIT", "https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/LICENSE"],
     ["@tailwindcss/vite", "4.1.12", "MIT", "https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE"],
@@ -104,8 +104,8 @@ export const TABLA_HERRAMIENTAS: TablaDatos = {
     ["Sharp", "0.35.5", "Apache 2.0", "https://github.com/lovell/sharp/blob/main/LICENSE"],
     ["libvips (10 paquetes @img/sharp-libvips-*)", "1.3.4", "LGPL 3.0 o posterior", "https://www.npmjs.com/package/@img/sharp-libvips-linux-x64"],
     ["@types/qrcode", "1.5.6", "MIT", "https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/LICENSE"],
-    ["@types/react", "19.3.0", "MIT", "https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/LICENSE"],
-    ["@types/react-dom", "19.3.0", "MIT", "https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/LICENSE"],
+    ["@types/react", "18.3.32", "MIT", "https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/LICENSE"],
+    ["@types/react-dom", "18.3.7", "MIT", "https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/LICENSE"],
   ],
 };
 

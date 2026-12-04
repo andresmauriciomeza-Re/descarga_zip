@@ -11,7 +11,9 @@ export async function exportToExcel<T extends Record<string, unknown>>(
   cols: { key: keyof T & string; label: string }[],
   filename: string
 ): Promise<void> {
-  const XLSX = await cargarParaDescarga(() => import("xlsx"));
+  const XLSX = await cargarParaDescarga(() =>
+    import("xlsx").then(({ utils, writeFileXLSX }) => ({ utils, writeFileXLSX })),
+  );
   const header = cols.map(c => c.label);
   const data = rows.map(row => cols.map(c => {
     const val = row[c.key];
@@ -21,5 +23,5 @@ export async function exportToExcel<T extends Record<string, unknown>>(
   const ws = XLSX.utils.aoa_to_sheet([header, ...data]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Datos");
-  XLSX.writeFile(wb, `${filename}.xlsx`);
+  XLSX.writeFileXLSX(wb, `${filename}.xlsx`);
 }
