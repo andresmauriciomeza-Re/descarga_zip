@@ -27,10 +27,11 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   time: string;
-  kind: "normal" | "welcome" | "error" | "clarification" | "refused" | "uncertain";
+  kind: "normal" | "welcome" | "error" | "report-error" | "clarification" | "refused" | "permission" | "uncertain";
   requestId?: string;
   rowCount?: number;
   result?: AdministrativeResult;
+  resultAccess?: string;
   order?: OrderTurn;
   receipt?: OrderReceipt;
 }
@@ -108,7 +109,7 @@ function chatbotReducer(
   }
 }
 
-export default function useChatbot(canOrder: boolean, maxLength?: number) {
+export default function useChatbot(canOrder: boolean, accessKey: string, maxLength?: number) {
   const [isOpen, setIsOpen] = useState(false);
   const [question, setQuestion] = useState("");
 
@@ -188,7 +189,9 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
     if (pendingRef.current) return;
     const conversation = conversationRef.current;
     if (explicit && (!canOrder || !conversation)) return;
-    await runOperation(explicit ? "Preparando el pedido..." : "Procesando solicitud...", async (token, signal, current) => {
+    const operationLabel = explicit ? "Preparando el pedido..." :
+      /\b(?:excel|xlsx)\b/i.test(text) ? "Procesando solicitud de Excel…" : "Procesando solicitud...";
+    await runOperation(operationLabel, async (token, signal, current) => {
       dispatch({ type: "ADD_MESSAGE", payload: createMessage("user", text) });
       setQuestion("");
       try {
@@ -197,12 +200,14 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
           : await sendChatbotQuestion({ question: text, context: [], conversationId: conversation?.id ?? null }, token, signal);
         if (!current()) return;
         if (response.conversationId) conversationRef.current = { id: response.conversationId, token };
-        const kind = response.type === "clarification" ? "clarification" : response.type === "error" ? "refused" : "normal";
+        const kind = response.reason === "sin_permiso" ? "permission" :
+          response.type === "clarification" ? "clarification" : response.type === "error" ? "refused" : "normal";
         const message = {
           ...createMessage("assistant", response.message, kind),
           requestId: response.requestId,
           rowCount: response.data?.rows.length,
           result: response.result,
+          resultAccess: response.result ? accessKey : undefined,
           order: canOrder ? response.order : undefined,
         };
         if (message.order) {
@@ -221,7 +226,8 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
         }
         if (activeTurn) invalidateOrder(error instanceof ChatbotApiError && error.status === 410
           ? "No disponible" : "Sin vigencia verificada");
-        addMessage(error instanceof ChatbotApiError ? error.message : "No se pudo completar la consulta.", "error", error);
+        const kind = error instanceof ChatbotApiError && error.code === "REPORTE_GENERACION" ? "report-error" : "error";
+        addMessage(error instanceof ChatbotApiError ? error.message : "No se pudo completar la consulta.", kind, error);
       }
     });
   }
@@ -377,6 +383,7 @@ export default function useChatbot(canOrder: boolean, maxLength?: number) {
     isOpen,
     question,
     messages: state.messages,
+    sessionToken: conversationRef.current?.token,
     isLoading: state.isLoading,
     setQuestion,
     openChatbot,

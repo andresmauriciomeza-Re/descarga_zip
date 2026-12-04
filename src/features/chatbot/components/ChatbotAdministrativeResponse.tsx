@@ -1,5 +1,11 @@
 import { memo, useRef, useState } from "react";
 import type { AdministrativeResult, ResultTable } from "../services/chatbotResultsContract";
+import type { AccesosMap } from "@/features/roles/utils/roles";
+import type { Screen } from "@/shared/utils/screen";
+import { labelChatbotPermission } from "../services/chatbotNavigation";
+import ChatbotGuide from "./ChatbotGuide";
+import ChatbotReport from "./ChatbotReport";
+import ChatbotRestriction from "./ChatbotRestriction";
 import ChatbotResponseText from "./ChatbotResponseText";
 import ChatbotResultsTable from "./ChatbotResultsTable";
 import { formatAmount, formatDate, formatPeriod, numbers } from "./chatbotFormat";
@@ -105,19 +111,51 @@ function splitRowText(text: string, rowCount: number | undefined) {
   return { summary: paragraphs.slice(0, -1).join("\n\n"), rows };
 }
 
-export const AdministrativeResponse = memo(function AdministrativeResponse({ result, text, rowCount }: {
+function removeRepeatedText(text: string, { guia, restriccion, reporte }: AdministrativeResult) {
+  if (reporte) {
+    text = text.replace(" Archivo: " + reporte.nombre + ".", "");
+    if (reporte.registros !== undefined) {
+      text = text.replace(" Filas de detalle: " + reporte.registros + ".", "");
+      if (reporte.truncado && reporte.limite !== undefined) {
+        const truncation = " Se exportaron " + reporte.registros + " filas de detalle y se alcanzó el límite de " + reporte.limite + ".";
+        text = text.replace(truncation, "");
+      }
+    }
+  }
+  if (!guia && !restriccion) return text;
+  const repeated = new Set<string>();
+  if (guia) {
+    guia.pasos.forEach((step, index) => repeated.add((index + 1) + ". " + step));
+    repeated.add("Permisos requeridos · " + guia.permisos.map(labelChatbotPermission).join(", "));
+    if (guia.camposObligatorios?.length) repeated.add("Datos obligatorios · " + guia.camposObligatorios.join(", "));
+    if (guia.estados?.length) repeated.add("Estados · " + guia.estados.join(", "));
+  }
+  restriccion?.condiciones.forEach(({ explicacion }) => repeated.add(explicacion));
+  restriccion?.alternativas?.forEach((alternative) => repeated.add(alternative));
+  return text.split(/\r?\n/).filter((line) => !repeated.has(line.trim())).join("\n").trim();
+}
+
+export const AdministrativeResponse = memo(function AdministrativeResponse({
+  result, text, rowCount, access, currentAccess, navigateTo, sessionToken, downloadDisabled,
+}: {
   result: AdministrativeResult;
   text: string;
   rowCount?: number;
+  access: AccesosMap;
+  currentAccess: boolean;
+  navigateTo?: (screen: Screen) => void;
+  sessionToken?: string;
+  downloadDisabled: boolean;
 }) {
   const visible = useRef<HTMLDivElement>(null);
   const [copyStatus, setCopyStatus] = useState("");
-  const { indicadores, comparacion, serie, tabla } = result;
+  const { indicadores, comparacion, serie, tabla, reporte, guia, restriccion } = result;
   const { summary, rows } = splitRowText(text, tabla || serie ? rowCount ?? tabla?.filas.length : undefined);
   const seriesPreview = tabla && serie && isSeriesPreview(tabla, serie);
   const summaryTable = tabla && comparacion && indicadores?.length &&
     tabla.columnas.every(({ id }) => ["periodo", "cantidad", "total", "promedio"].includes(id));
   const hasData = !!(indicadores?.length || comparacion || serie || tabla);
+  const summaryText = removeRepeatedText(summary, result);
 
   async function copy() {
     if (!visible.current) return;
@@ -132,9 +170,12 @@ export const AdministrativeResponse = memo(function AdministrativeResponse({ res
   return (
     <>
       <div ref={visible} className="space-y-2">
-        <ChatbotResponseText text={summary} rowCount={rows ? undefined : rowCount} />
+        {summaryText && <ChatbotResponseText text={summaryText} rowCount={rows ? undefined : rowCount} />}
+        {reporte && <ChatbotReport key={reporte.id} report={reporte} sessionToken={sessionToken} disabled={downloadDisabled} />}
+        {guia && <ChatbotGuide guide={guia} access={access} navigateTo={navigateTo} />}
+        {restriccion && <ChatbotRestriction restriction={restriccion} showAlternatives={currentAccess} />}
         {hasData && (
-          <div className="space-y-2 border-t pt-2 text-xs leading-relaxed">
+          <section aria-label="Consulta administrativa" className="space-y-2 border-t pt-2 text-xs leading-relaxed">
             {!!indicadores?.length && <Indicators items={indicadores} summary={summary} />}
             {comparacion && <Comparison value={comparacion} />}
             {serie && <Series value={serie} />}
@@ -152,7 +193,7 @@ export const AdministrativeResponse = memo(function AdministrativeResponse({ res
                 </ul>
               </details>
             )}
-          </div>
+          </section>
         )}
       </div>
       {hasData && (

@@ -1,6 +1,8 @@
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
 import { KEY, type AccesosMap } from "@/features/roles/utils/roles";
+import { obtenerToken } from "@/shared/services/authService";
+import type { Screen } from "@/shared/utils/screen";
 
 import ChatbotButton from "./ChatbotButton";
 import ChatbotHeader from "./ChatbotHeader";
@@ -18,27 +20,26 @@ interface ChatbotProps {
   access: AccesosMap;
   closeRef?: Ref<() => void>;
   maxQuestionLength?: number;
+  navigateTo?: (screen: Screen) => void;
 }
 
-interface ChatbotPanelProps {
-  isAuthorized: boolean;
-  access: AccesosMap;
-  closeRef?: Ref<() => void>;
-  maxQuestionLength?: number;
-}
+type ChatbotPanelProps = Omit<ChatbotProps, "sessionKey">;
 
 function ChatbotPanel({
   isAuthorized,
   maxQuestionLength,
   access,
   closeRef,
+  navigateTo,
 }: ChatbotPanelProps) {
+  const accessKey = JSON.stringify(Object.keys(access).sort().map((key) => [key, [...access[key]].sort()]));
   const permissions = access[KEY("Ventas", "Ventas")];
   const canOrder = isAuthorized && permissions?.includes("Ver") === true && permissions.includes("Crear");
   const {
     isOpen,
     question,
     messages,
+    sessionToken,
     isLoading,
     setQuestion,
     openChatbot,
@@ -53,7 +54,7 @@ function ChatbotPanel({
     chooseAlternative,
     cancelProposal,
     resolveConfirmation,
-  } = useChatbot(canOrder, maxQuestionLength);
+  } = useChatbot(canOrder, accessKey, maxQuestionLength);
 
   useLayoutEffect(() => {
     if (!isAuthorized) closeChatbot();
@@ -153,6 +154,13 @@ function ChatbotPanel({
 
           <ChatbotMessages
             messages={messages}
+            access={access}
+            accessKey={accessKey}
+            sessionToken={sessionToken}
+            downloadDisabled={!!pending}
+            navigateTo={navigateTo && ((screen) => {
+              if (sessionToken && sessionToken === obtenerToken()) navigateTo(screen);
+            })}
             isLoading={isLoading}
             followUp={pending ? undefined : (text) => {
               panelRef.current?.querySelector("textarea")?.focus({ preventScroll: true });
@@ -227,6 +235,7 @@ export default function Chatbot({
   sessionKey,
   access,
   closeRef,
+  navigateTo,
   maxQuestionLength = CHATBOT_MAX_QUESTION_LENGTH,
 }: ChatbotProps) {
   if (!sessionKey) {
@@ -239,6 +248,7 @@ export default function Chatbot({
       isAuthorized={isAuthorized}
       access={access}
       closeRef={closeRef}
+      navigateTo={navigateTo}
       maxQuestionLength={Math.min(maxQuestionLength, CHATBOT_MAX_QUESTION_LENGTH)}
     />
   );

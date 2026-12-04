@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { resolve } from "node:path";
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 import { once } from "node:events";
 import { createServer as createHttpServer } from "node:http";
 import { chromium } from "playwright";
@@ -29,12 +32,15 @@ const fixture = {
     return `
       import { createElement as h, StrictMode, useRef, useState } from "react";
       import { createRoot } from "react-dom/client";
+      import { BrowserRouter } from "react-router";
+      import { useRouteSync } from "/src/shared/hooks/useRouteSync.ts";
       import Chatbot from "/src/features/chatbot/components/ChatbotEntry.tsx";
       import "/src/shared/styles/index.css";
       import { guardarToken, borrarToken } from "/src/shared/services/authService.ts";
-      import { registrarManejadorCierreSesion } from "/src/shared/services/api.ts";
+      import api, { registrarManejadorCierreSesion } from "/src/shared/services/api.ts";
 
-      guardarToken("fixture-original");
+      if (window.chatbotApiBase) api.defaults.baseURL = window.chatbotApiBase;
+      guardarToken(window.chatbotJwt ?? "fixture-original");
       registrarManejadorCierreSesion(() => {
         window.chatbotAuthFailures = (window.chatbotAuthFailures ?? 0) + 1;
       });
@@ -44,6 +50,12 @@ const fixture = {
         const [module, setModule] = useState("inicio");
         const [access, setAccess] = useState({ "Ventas::Ventas": ["Ver"] });
         const closeRef = useRef(null);
+        const [screen, setScreen] = useState("inicio");
+        const replaceRoute = useRef(false);
+        useRouteSync({
+          screen, pausado: screen === "inicio" && window.location.pathname === "/",
+          reemplazarRef: replaceRoute, alVolver: ({ screen }) => setScreen(screen),
+        });
         window.setChatbotAccess = setAccess;
         window.replaceChatbotToken = () => guardarToken("fixture-replacement");
         window.logoutChatbot = () => {
@@ -55,11 +67,11 @@ const fixture = {
         window.showAnotherModule = () => setModule("otro módulo");
         return h("main", { className: "panel-admin", "data-panel-texto-grande": "" },
           h("p", null, module),
-          h(Chatbot, { isAuthorized: session.authorized, sessionKey: session.key, access, closeRef })
+          h(Chatbot, { isAuthorized: session.authorized, sessionKey: session.key, access, closeRef, navigateTo: setScreen })
         );
       }
 
-      createRoot(document.getElementById("root")).render(h(StrictMode, null, h(Fixture)));
+      createRoot(document.getElementById("root")).render(h(StrictMode, null, h(BrowserRouter, null, h(Fixture))));
     `;
   },
   configureServer(vite) {
@@ -86,7 +98,7 @@ before(async () => {
     plugins: [fixture, react(), tailwindcss()],
     optimizeDeps: {
       noDiscovery: true,
-      include: ["axios", "lucide-react", "react", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime"],
+      include: ["axios", "lucide-react", "react", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime", "react-router"],
     },
     resolve: { alias: { "@": resolve("src") } },
     define: { "import.meta.env.VITE_API_URL": JSON.stringify("/api") },
@@ -101,8 +113,8 @@ after(async () => {
   await server?.close();
 });
 
-async function openPage(t, viewport = { width: 1366, height: 768 }) {
-  const page = await browser.newPage({ viewport });
+async function openPage(t, viewport = { width: 1366, height: 768 }, options = {}) {
+  const page = await browser.newPage({ viewport, ...options });
   t.after(() => page.close());
   page.setDefaultTimeout(10000);
   await page.route(endEndpoint, (route) => route.fulfill({ status: 204 }));
@@ -1213,5 +1225,393 @@ test("conserva el contraste de los controles del asistente en temas claro y oscu
       });
       assert.ok(ratio >= 4.5);
     }
+  }
+});
+
+const reportMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const reportPath = "/api/chatbot/reportes/" + secondId;
+const reportEndpoint = "**" + reportPath;
+const reportName = "SIVPRO-Ventas-2026-12-03-b2222222.xlsx";
+
+function readyReport(overrides = {}) {
+  return {
+    id: secondId, nombre: reportName, mime: reportMime, estado: "listo", descarga: reportPath,
+    generadoEn: new Date(Date.now() - 1000).toISOString(), expiraEn: new Date(Date.now() + 300000).toISOString(),
+    origen: "resultado_anterior", tamanoBytes: 20, registros: 0, truncado: false, limite: 250, ...overrides,
+  };
+}
+
+const supplierGuide = {
+  version: 1, modulo: "Proveedores", tipo: "procedimiento", menu: ["Compras", "Proveedores"],
+  permisos: [["Compras", "Proveedores"], ["Compras", "Proveedores", "Crear"]],
+  pasos: ["Abre Compras.", "Selecciona Proveedores.", "Abre el formulario de registro.", "Guarda la información."],
+  camposObligatorios: ["Documento", "Nombre"], relaciones: ["Compras", "Órdenes de compra"],
+  estados: ["Activo", "Inactivo"],
+  accion: { tipo: "navegar", ruta: "/admin/suppliers", etiqueta: "Abrir Proveedores" },
+};
+
+const supplierRestriction = {
+  version: 1, modulo: "Proveedores", operacion: "eliminar", autorizadoOperacion: false,
+  permisos: [["Compras", "Proveedores", "Eliminar"]],
+  condiciones: [{ id: "PROV-HISTORIAL", condicion: "El proveedor tiene compras asociadas.",
+    explicacion: "SIVPRO conserva al proveedor cuando tiene historial de compras.",
+    justificacion: "sin_justificacion_documentada", alternativas: ["Puedes desactivarlo si no tiene órdenes vigentes."] }],
+  alternativas: ["Puedes desactivarlo si no tiene órdenes vigentes."],
+};
+
+test("presenta reportes vacíos, vence el botón y distingue el fallo de generación", async (t) => {
+  const page = await openPage(t, { width: 320, height: 568 });
+  await page.clock.install();
+  const panel = dialog(page);
+  const responses = [
+    { status: 200, json: { type: "empty", message: "Ventas del periodo consultado. Sin registros.",
+      conversationId: firstId, data: { reporte: readyReport({ truncado: true, tamanoBytes: "incorrecto" }) } } },
+    { status: 503, json: { type: "error", message: "El servidor no pudo generar el Excel.",
+      error: { code: "REPORTE_GENERACION" } } },
+  ];
+  await page.route(endpoint, (route) => route.fulfill(responses.shift()));
+  let downloads = 0;
+  await page.route(reportEndpoint, (route) => { downloads++; return route.abort(); });
+  await openChat(page);
+  await send(page, "Genérame un Excel de ventas");
+  const report = panel.getByRole("region", { name: "Reporte Excel" });
+  await report.getByText(reportName).waitFor();
+  await report.getByText("0 registros de detalle", { exact: true }).waitFor();
+  await report.getByText(/límite de 250 filas/).waitFor();
+  assert.equal(await report.getByText(/bytes/).count(), 0);
+  await page.clock.fastForward(301000);
+  await report.getByRole("status").getByText(/Reporte expirado/).waitFor();
+  assert.equal(await report.getByRole("button", { name: "Descargar Excel" }).count(), 0);
+  assert.equal(downloads, 0);
+  await send(page, "Genérame un Excel nuevo");
+  await panel.getByText("Error de generación", { exact: true }).waitFor();
+  await panel.getByText("El servidor no pudo generar el Excel.", { exact: true }).waitFor();
+});
+
+test("evita descargas duplicadas, cancela y distingue MIME, expiración y permiso revocado", async (t) => {
+  const page = await openPage(t);
+  const panel = dialog(page);
+  // Los identificadores de cada reporte se renuevan al regenerar.
+  const ids = [secondId, "c3333333-3333-4333-8333-333333333333", "d4444444-4444-4444-8444-444444444444"];
+  await page.route(endpoint, (route) => {
+    const id = ids.shift();
+    return route.fulfill({ json: {
+      type: "success", message: "Reporte preparado.", conversationId: firstId,
+      data: { reporte: readyReport({ id, descarga: "/api/chatbot/reportes/" + id }) },
+    } });
+  });
+  const calls = [];
+  await page.route("**/api/chatbot/reportes/*", (route) => {
+    calls.push(route.request());
+    assert.equal(route.request().method(), "GET");
+    assert.equal(route.request().headers().authorization, "Bearer fixture-original");
+    assert.equal(new URL(route.request().url()).search, "");
+    if (calls.length === 1) return;
+    if (calls.length === 2) return route.fulfill({ status: 200, contentType: "text/html", body: "<html>Error</html>" });
+    if (calls.length === 3) return route.fulfill({ status: 404, json: {
+      type: "error", message: "El reporte ya no está disponible.", error: { code: "REPORTE_NO_DISPONIBLE" },
+    } });
+    return route.fulfill({ status: 403, json: {
+      type: "error", message: "Cambió tu permiso de exportación.", error: { code: "REPORTE_PERMISO" },
+    } });
+  });
+  await openChat(page);
+  await send(page, "Excel de ventas");
+  const report = panel.getByRole("region", { name: "Reporte Excel" });
+  const download = report.getByRole("button", { name: "Descargar Excel" });
+  await download.evaluate((button) => { button.click(); button.click(); });
+  await report.getByText("Descargando archivo…").waitFor();
+  const aborted = page.waitForEvent("requestfailed", (request) => request === calls[0]);
+  await report.getByRole("button", { name: "Cancelar descarga" }).click();
+  assert.match((await aborted).failure().errorText, /ABORTED/);
+  assert.equal(calls.length, 1);
+  await report.getByText(/Descarga cancelada/).waitFor();
+
+  await download.click();
+  await report.getByText(/archivo Excel válido/).waitFor();
+  await download.click();
+  await report.getByText(/Pide al asistente que genere un Excel nuevo/).waitFor();
+  assert.equal(await download.count(), 0);
+
+  await send(page, "Genérame el Excel nuevamente");
+  const regenerated = panel.getByRole("region", { name: "Reporte Excel" }).last();
+  await regenerated.getByRole("button", { name: "Descargar Excel" }).click();
+  await regenerated.getByText(/Permisos insuficientes.*Cambió tu permiso de exportación/).waitFor();
+  assert.equal(await regenerated.getByRole("button", { name: "Descargar Excel" }).count(), 0);
+});
+
+test("navega con permisos vigentes y conserva el historial, los seguimientos y las reglas", async (t) => {
+  const page = await openPage(t);
+  const panel = dialog(page);
+  const requests = [];
+  const access = { "Ventas::Ventas": ["Ver"], "Compras::Proveedores": ["Ver", "Crear", "Editar"] };
+  await page.waitForFunction(() => typeof window.setChatbotAccess === "function");
+  await page.evaluate((permissions) => window.setChatbotAccess(permissions), access);
+  const responses = [
+    { type: "success", message: "Ventas del periodo.", data: { sugerencias: [
+      { etiqueta: "Generar Excel de estos resultados", pregunta: "Genérame un Excel de eso." },
+    ] } },
+    { type: "empty", message: "Reporte y guía del asistente.", data: { reporte: readyReport(), guia: supplierGuide } },
+    { type: "success", message: "Instrucciones recibidas.\n" + supplierGuide.pasos.map((step, index) => (index + 1) + ". " + step).join("\n"),
+      data: { guia: { ...supplierGuide, accion: undefined } } },
+    { type: "success", message: supplierRestriction.condiciones[0].explicacion + "\n" + supplierRestriction.alternativas[0],
+      data: { restriccion: supplierRestriction } },
+    { type: "error", reason: "sin_permiso", message: "Falta el permiso de lectura.",
+      data: { restriccion: { ...supplierRestriction, operacion: "acceso", alternativas: [] } } },
+  ];
+  await page.route(endpoint, (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ...responses.shift(), conversationId: firstId } });
+  });
+  await openChat(page);
+  await send(page, "¿Cuánto vendimos este mes?");
+  await panel.getByRole("button", { name: "Generar Excel de estos resultados" }).press("Enter");
+  const guide = panel.getByRole("region", { name: "Guía de Proveedores" }).first();
+  const report = panel.getByRole("region", { name: "Reporte Excel" });
+  await report.getByText(reportName).waitFor();
+  await guide.getByText("Compras → Proveedores").waitFor();
+  assert.equal(await guide.getByRole("listitem").count(), 4);
+  await guide.getByText("Documento · Nombre").waitFor();
+  const navigate = guide.getByRole("button", { name: "Abrir Proveedores" });
+  await navigate.focus();
+  assert.ok(await navigate.evaluate((el) => el.matches(":focus-visible")));
+  await navigate.press("Enter");
+  await page.waitForURL("**/admin/suppliers");
+  await panel.getByText("Ventas del periodo.", { exact: true }).waitFor();
+
+  await page.evaluate(() => window.setChatbotAccess({ "Ventas::Ventas": ["Ver"], "Compras::Proveedores": ["Ver"] }));
+  await navigate.waitFor({ state: "detached" });
+  await page.evaluate((permissions) => window.setChatbotAccess(permissions), access);
+  await navigate.waitFor();
+  await send(page, "¿Cómo funciona ese módulo?");
+  await panel.getByText("Instrucciones recibidas.", { exact: true }).waitFor();
+  assert.equal(await panel.getByText("Abre el formulario de registro.", { exact: true }).count(), 2);
+
+  await send(page, "¿Por qué no puedo eliminar un proveedor?");
+  const restriction = panel.getByRole("region", { name: "Restricción en Proveedores" }).first();
+  await restriction.getByText(supplierRestriction.condiciones[0].condicion).waitFor();
+  await restriction.getByText("Alternativas autorizadas", { exact: true }).waitFor();
+  assert.equal(await panel.getByText(supplierRestriction.alternativas[0], { exact: true }).count(), 1);
+  assert.equal(await panel.getByText("Aviso", { exact: true }).count(), 0);
+  await page.evaluate(() => window.setChatbotAccess({ "Ventas::Ventas": ["Ver"] }));
+  await restriction.getByText("Alternativas autorizadas", { exact: true }).waitFor({ state: "detached" });
+  await send(page, "¿Por qué no puedo entrar?");
+  await panel.getByText("Permisos insuficientes", { exact: true }).waitFor();
+
+  for (const [width, height] of [[320, 568], [360, 800], [360, 640], [375, 667], [390, 844], [414, 896],
+    [768, 1024], [1024, 768], [1366, 768], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const bounds = await panel.boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+    const inputBounds = await questionBox(page).boundingBox();
+    assert.ok(inputBounds.y + inputBounds.height <= height + 1);
+    for (const block of [report, guide, restriction]) {
+      assert.ok(await block.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    }
+  }
+  assert.deepEqual(requests.map(({ conversationId }) => conversationId), [null, firstId, firstId, firstId, firstId]);
+  assert.equal(requests[1].question, "Genérame un Excel de eso.");
+  assert.ok(requests.every(({ context }) => context.length === 0));
+});
+
+test("rechaza descargas y destinos ajenos al catálogo preservando el texto y los bloques válidos", async (t) => {
+  const page = await openPage(t);
+  const panel = dialog(page);
+  await page.waitForFunction(() => typeof window.setChatbotAccess === "function");
+  await page.evaluate(() => window.setChatbotAccess({
+    "Ventas::Ventas": ["Ver"], "Compras::Proveedores": ["Ver", "Crear"], "Compras::Compra": ["Ver", "Crear"],
+  }));
+  const invalidRoutes = ["https://otro.example/admin/suppliers", "//otro.example", "javascript:alert(1)",
+    "/admin/suppliers?accion=eliminar", "/admin/purchase-orders/4", "/admin/purchases/new", "/admin/p%72ofile"];
+  let turn = 0;
+  await page.route(endpoint, (route) => {
+    const path = invalidRoutes[turn++];
+    return route.fulfill({ json: {
+      type: "success", conversationId: firstId, message: "Texto del servidor " + turn,
+      data: { guia: { ...supplierGuide, accion: { ...supplierGuide.accion, ruta: path } },
+        reporte: readyReport({ descarga: path }), restriccion: { ...supplierRestriction, condiciones: [42] } },
+    } });
+  });
+  await openChat(page);
+  for (const index of invalidRoutes.keys()) {
+    await send(page, "Guía " + index);
+    await panel.getByText("Texto del servidor " + (index + 1), { exact: true }).waitFor();
+  }
+  assert.equal(await panel.getByRole("region", { name: "Guía de Proveedores" }).count(), invalidRoutes.length);
+  assert.equal(await panel.getByRole("region", { name: "Reporte Excel" }).count(), 0);
+  assert.equal(await panel.getByRole("region", { name: "Restricción en Proveedores" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "Abrir Proveedores" }).count(), 0);
+  assert.equal(new URL(page.url()).pathname, "/");
+});
+
+
+const backendDirectory = process.env.SIVPRO_BACKEND_DIR;
+
+test("descarga y abre el XLSX del backend en escritorio y móvil con JWT, navegación y reglas reales", {
+  skip: !backendDirectory,
+}, async (t) => {
+  const frontend = server.resolvedUrls.local[0];
+  const fixtureEnvironment = {
+    FRONTEND_URL: new URL(frontend).origin,
+    JWT_SECRET: "secreto-de-prueba-chatbot-local",
+    CLOUDINARY_CLOUD_NAME: "sivpro-local-test",
+    CLOUDINARY_API_KEY: "sivpro-local-test",
+    CLOUDINARY_API_SECRET: "sivpro-local-test",
+  };
+  for (const [key, value] of Object.entries(fixtureEnvironment)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+
+  const backendRequire = createRequire(resolve(backendDirectory, "package.json"));
+  const jwt = backendRequire("jsonwebtoken").sign({ sub: "usuario-sintetico", tv: 0 }, process.env.JWT_SECRET,
+    { algorithm: "HS256", expiresIn: "5m" });
+  const ExcelJS = backendRequire("exceljs");
+  const { pool } = await import(pathToFileURL(resolve(backendDirectory, "src/config/db.js")));
+  let canExport = true;
+  t.mock.method(pool, "query", async (sql, parameters) => {
+    assert.match(sql.trim(), /^SELECT\b/i);
+    if (/u\.token_version/.test(sql)) {
+      assert.deepEqual(parameters, ["usuario-sintetico"]);
+      return { rows: [{ id_usuario: parameters[0], nombre: "Sesión de prueba", estado: true, token_version: 0,
+        id_rol: 1, rol: "Administrador", rol_estado: true }] };
+    }
+    if (/AS es_empleado/.test(sql)) return { rows: [{ id_rol: 1, nombre: "Administrador", es_empleado: false }] };
+    if (/FROM tb_empleado e/.test(sql)) return { rows: [] };
+    assert.match(sql, /FROM tb_roles_permiso/);
+    return { rows: [
+      { modulo: "Ventas", permiso: "Ventas", privilegio: "Ver" },
+      ...(canExport ? [{ modulo: "Ventas", permiso: "Ventas", privilegio: "Descargar Excel" }] : []),
+      { modulo: "Compras", permiso: "Proveedores", privilegio: "Ver" },
+      { modulo: "Compras", permiso: "Proveedores", privilegio: "Editar" },
+    ] };
+  });
+  t.mock.method(pool, "connect", async () => ({
+    async query(sql, parameters) {
+      if (!parameters) {
+        assert.match(sql, /^(BEGIN READ ONLY|COMMIT|ROLLBACK|SET LOCAL)/);
+        return { rows: [] };
+      }
+      assert.match(sql.trim(), /^WITH calendario/);
+      assert.deepEqual(parameters, ["mes", "Completado"]);
+      return { rows: [{ cantidad: 1, total: "28000", desde: "2026-12-01", hasta: "2026-12-03" }] };
+    },
+    release() {},
+  }));
+  const { default: app } = await import(pathToFileURL(resolve(backendDirectory, "src/app.js")));
+  const backend = app.listen(0, "127.0.0.1");
+  t.after(() => new Promise((done) => {
+    backend.close(done);
+    backend.closeAllConnections();
+  }));
+  await once(backend, "listening");
+  const apiBase = "http://127.0.0.1:" + backend.address().port + "/api";
+
+  for (const mobile of [false, true]) {
+    canExport = true;
+    const layout = mobile ? "movil" : "escritorio";
+    const page = await browser.newPage({
+      viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 768 },
+      isMobile: mobile, hasTouch: mobile,
+    });
+    t.after(() => page.close());
+    await page.addInitScript(({ apiBase, jwt }) => {
+      window.chatbotApiBase = apiBase;
+      window.chatbotJwt = jwt;
+      window.revokedReports = [];
+      const revoke = URL.revokeObjectURL.bind(URL);
+      URL.revokeObjectURL = (url) => {
+        window.revokedReports.push(url);
+        revoke(url);
+      };
+    }, { apiBase, jwt });
+    const calls = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url() === apiBase + "/chatbot/consulta") calls.push(request.postDataJSON());
+    });
+    await page.goto(frontend);
+    await page.waitForFunction(() => typeof window.setChatbotAccess === "function");
+    await page.evaluate(() => window.setChatbotAccess({
+      "Ventas::Ventas": ["Ver", "Descargar Excel"], "Compras::Proveedores": ["Ver", "Editar"],
+    }));
+    await openChat(page);
+    const panel = dialog(page);
+    const capture = async (name, section) => {
+      if (!process.env.SIVPRO_CHATBOT_SCREENSHOTS) return;
+      await section.scrollIntoViewIfNeeded();
+      await panel.screenshot({ path: resolve(process.env.SIVPRO_CHATBOT_SCREENSHOTS, "sivpro-" + name + "-" + layout + ".png") });
+    };
+
+    const firstResult = page.waitForResponse((response) => response.url() === apiBase + "/chatbot/consulta");
+    await send(page, "¿Cuánto vendimos este mes?");
+    const first = await (await firstResult).json();
+    assert.equal(first.type, "success");
+    await panel.getByRole("region", { name: "Indicadores" }).waitFor();
+
+    const reportResult = page.waitForResponse((response) => response.url() === apiBase + "/chatbot/consulta");
+    await send(page, "Genérame un Excel de eso.");
+    const { data } = await (await reportResult).json();
+    assert.equal(data.reporte.origen, "resultado_anterior");
+    const report = panel.getByRole("region", { name: "Reporte Excel" });
+    const button = report.getByRole("button", { name: "Descargar Excel" });
+    await button.waitFor();
+    assert.equal(await panel.getByText(data.reporte.nombre, { exact: false }).count(), 1);
+    await capture("excel", report);
+    await page.clock.install();
+    const downloaded = page.waitForEvent("download");
+    const httpDownload = page.waitForResponse((response) => response.url().endsWith(data.reporte.descarga));
+    if (mobile) await button.tap();
+    else await button.press("Enter");
+    const response = await httpDownload;
+    assert.equal(response.status(), 200);
+    assert.equal((await response.request().allHeaders()).authorization, "Bearer " + jwt);
+    assert.equal(response.headers()["content-type"], reportMime);
+    assert.equal(response.headers()["content-disposition"], 'attachment; filename="' + data.reporte.nombre + '"');
+    assert.match(response.headers()["x-request-id"], /^[a-f0-9-]{36}$/);
+    assert.match(response.headers()["cache-control"], /no-store/);
+    const file = await downloaded;
+    assert.equal(file.suggestedFilename(), data.reporte.nombre);
+    assert.equal(await file.failure(), null);
+    const bytes = await readFile(await file.path());
+    assert.equal(bytes.length, data.reporte.tamanoBytes);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(bytes);
+    const summary = workbook.getWorksheet("Resumen").getSheetValues().flat().join(" ");
+    assert.match(summary, /2026-12-01 a 2026-12-03/);
+    assert.match(summary, /28000/);
+    assert.ok(workbook.getWorksheet("Datos"));
+    await report.getByText("Archivo recibido. Descarga iniciada.", { exact: true }).waitFor();
+    await page.clock.fastForward(31000);
+    assert.equal(await page.evaluate(() => window.revokedReports.length), 1);
+    t.diagnostic(layout + ": " + file.suggestedFilename() + " · " + bytes.length + " bytes");
+
+    canExport = false;
+    await button.click();
+    await report.getByText(/Permisos insuficientes/).waitFor();
+    await send(page, "¿Dónde puedo ver esas ventas?");
+    const guide = panel.getByRole("region", { name: "Guía de Ventas" }).first();
+    await guide.getByRole("button", { name: "Abrir Ventas" }).click();
+    await page.waitForURL("**/admin/sales");
+    await send(page, "¿Cómo funciona ese módulo?");
+    const procedure = panel.getByRole("region", { name: "Guía de Ventas" }).last();
+    await procedure.getByRole("heading", { name: /Guía de uso/ }).waitFor();
+    await capture("guia", procedure);
+
+    await send(page, "¿Por qué no puedo eliminar una venta?");
+    await panel.getByText(/No identifiqué una regla verificada/).waitFor();
+    await send(page, "Me aparece que no puedo eliminar un proveedor porque tiene compras asociadas. ¿Por qué?");
+    const restriction = panel.getByRole("region", { name: "Restricción en Proveedores" });
+    await restriction.getByText(/Puedes desactivarlo si no tiene órdenes/).waitFor();
+    await capture("restriccion", restriction);
+    assert.deepEqual(calls.map(({ conversationId }) => conversationId), [null, ...Array(5).fill(first.conversationId)]);
+    const closed = page.waitForResponse((response) => response.request().method() === "DELETE" &&
+      response.url().endsWith("/conversaciones/" + first.conversationId));
+    await panel.getByRole("button", { name: "Cerrar conversación" }).click();
+    assert.equal((await closed).status(), 204);
+    await page.close();
   }
 });

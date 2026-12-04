@@ -3231,6 +3231,9 @@ function AppContent() {
       <Chatbot
         closeRef={cerrarChatbotRef}
         access={loggedInAccesos}
+        navigateTo={(destino) => {
+          if (isAdmin && ADMIN_SCREENS.includes(destino) && puedeVerPantallaPanel(destino)) navigate(destino);
+        }}
         isAuthorized={
           isAdmin &&
           isLoggedIn &&
